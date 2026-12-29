@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router-dom";
 import { useShallow } from "zustand/react/shallow";
 import toast from "react-hot-toast";
 import {
@@ -9,18 +10,13 @@ import {
 } from "../../stores";
 import type {
   Bookmark,
-  BookmarkFormData,
   Collection,
   SortOption,
 } from "../../types";
 import { auth } from "../../firebase";
-import { usePasteBookmark } from "./usePasteBookmark";
+import { useBookmarkDialogs } from "./useBookmarkDialogs";
 import { useFilteredBookmarks } from "./useFilteredBookmarks";
-import {
-  gateAddBookmark,
-  gateAddSubCollection,
-  showLimitToast,
-} from "../../utils/planAccess";
+import { bookmarkSortOptions, manualSort, sortKey } from "../../utils/bookmarkSortOptions";
 
 export const useBookmarksPage = () => {
   const { user, isActive, loading: authLoading, hasCachedSession } = useAuthStore(
@@ -33,16 +29,15 @@ export const useBookmarksPage = () => {
   );
   const { t } = useTranslation();
 
-  const [selectedCollection, setSelectedCollection] = useState("all");
-  const [currentSort, setCurrentSort] = useState<SortOption>({
-    field: "order",
-    direction: "asc",
-    label: t("bookmarks.sortByUserOrder"),
+  const { state } = useLocation();
+  const [selection, setSelection] = useState<string | null>(state?.collection ?? null);
+  const [currentSort, setCurrentSort] = useState<SortOption>(() => {
+    const saved = localStorage.getItem("bookmarkSort");
+    return bookmarkSortOptions.find((option) => sortKey(option) === saved) ?? manualSort;
   });
 
   const {
     collections,
-    addCollection,
     updateCollection,
     deleteCollection,
     setPinned,
@@ -50,7 +45,6 @@ export const useBookmarksPage = () => {
   } = useCollectionStore(
     useShallow((state) => ({
       collections: state.collections,
-      addCollection: state.addCollection,
       updateCollection: state.updateCollection,
       deleteCollection: state.deleteCollection,
       setPinned: state.setPinned,
@@ -59,13 +53,8 @@ export const useBookmarksPage = () => {
   );
 
   const {
-    getFilteredBookmarks,
-    addBookmark,
-    updateBookmark,
-    deleteBookmark,
     reorderBookmarks,
     moveBookmarkToCollection,
-    toggleFavorite,
     updateBookmarkFavicon,
     subscribeToBookmarks,
     setSelectedCollection: setBookmarkSelectedCollection,
@@ -73,13 +62,8 @@ export const useBookmarksPage = () => {
     loading: bookmarksLoading,
   } = useBookmarkStore(
     useShallow((state) => ({
-      getFilteredBookmarks: state.getFilteredBookmarks,
-      addBookmark: state.addBookmark,
-      updateBookmark: state.updateBookmark,
-      deleteBookmark: state.deleteBookmark,
       reorderBookmarks: state.reorderBookmarks,
       moveBookmarkToCollection: state.moveBookmarkToCollection,
-      toggleFavorite: state.toggleFavorite,
       updateBookmarkFavicon: state.updateBookmarkFavicon,
       subscribeToBookmarks: state.subscribeToBookmarks,
       setSelectedCollection: state.setSelectedCollection,
@@ -88,19 +72,9 @@ export const useBookmarksPage = () => {
     }))
   );
 
-  // 핀된 컬렉션을 기본 탭으로
-  useEffect(() => {
-    if (collections.length > 0) {
-      const pinned = collections.find((col) => col.isPinned);
-      if (pinned) {
-        setSelectedCollection((current) =>
-          current === "all" ? pinned.id : current
-        );
-      }
-    }
-  }, [collections]);
-
-  const bookmarks = getFilteredBookmarks();
+  // A pinned collection is a default, not an override of an explicit selection.
+  const selectedCollection = selection ?? collections.find((col) => col.isPinned)?.id ?? "all";
+  const bookmarks = useBookmarkStore(useShallow((store) => store.getFilteredBookmarks()));
   const isAuthPrefetching = authLoading && hasCachedSession;
 
   useEffect(() => {
@@ -130,20 +104,25 @@ export const useBookmarksPage = () => {
     return () => clearTimeout(timer);
   }, [bookmarksLoading]);
 
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [editingBookmark, setEditingBookmark] = useState<Bookmark | null>(null);
   const [viewMode, setViewMode] = useState<"grid" | "list">(() => {
     const saved = localStorage.getItem("bookmarkViewMode");
-    return saved === "grid" || saved === "list" ? saved : "grid";
+    return saved === "grid" ? "grid" : "list";
   });
 
   useEffect(() => {
     localStorage.setItem("bookmarkViewMode", viewMode);
   }, [viewMode]);
 
-  const [searchTerm, setSearchTerm] = useState("");
+  useEffect(() => {
+    localStorage.setItem("bookmarkSort", sortKey(currentSort));
+  }, [currentSort]);
+
+  const [searchTerm, setSearchTerm] = useState<string>(state?.searchTerm ?? "");
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
-  const [showEditModal, setShowEditModal] = useState(false);
+  const setSelectedCollection = (id: string) => {
+    setSelection(id);
+    setSelectedTag(null);
+  };
   const [editingCollection, setEditingCollection] = useState<Collection | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [targetCollectionId, setTargetCollectionId] = useState<string | null>(null);
@@ -152,17 +131,9 @@ export const useBookmarksPage = () => {
   const [isAddCollectionModalOpen, setIsAddCollectionModalOpen] = useState(false);
   const [isAddSubCollectionModalOpen, setIsAddSubCollectionModalOpen] = useState(false);
   const [subCollectionParentId, setSubCollectionParentId] = useState<string | null>(null);
-  const [deleteBookmarkModal, setDeleteBookmarkModal] = useState<{
-    isOpen: boolean;
-    bookmark: Bookmark | null;
-  }>({ isOpen: false, bookmark: null });
-  const [isDeletingBookmark, setIsDeletingBookmark] = useState(false);
-
-  const allTags = useMemo(() => {
-    const tagSet = new Set<string>();
-    bookmarks.forEach((b) => b.tags?.forEach((tag) => tagSet.add(tag)));
-    return Array.from(tagSet).sort();
-  }, [bookmarks]);
+  const dialogs = useBookmarkDialogs(
+    user, isActive !== false && !showDeleteModal && !editingCollection && !isAddCollectionModalOpen && !isAddSubCollectionModalOpen
+  );
 
   const filteredBookmarksData = useFilteredBookmarks(
     bookmarks,
@@ -172,131 +143,13 @@ export const useBookmarksPage = () => {
     collections
   );
 
-  const bookmarksToDisplay = useMemo<Bookmark[]>(() => {
-    if (filteredBookmarksData.isGrouped) {
-      return [
-        ...filteredBookmarksData.selectedCollectionBookmarks,
-        ...filteredBookmarksData.groupedBookmarks.flatMap((g) => g.bookmarks),
-      ];
+  const visibleTags = useMemo(() => {
+    const tags = new Set<string>();
+    for (const bookmark of bookmarks) {
+      bookmark.tags?.forEach((tag) => tags.add(tag));
     }
-    return filteredBookmarksData.bookmarks ?? [];
-  }, [filteredBookmarksData]);
-
-  const visibleTags = useMemo(
-    () => allTags.filter((tag) => bookmarksToDisplay.some((b) => b.tags?.includes(tag))),
-    [allTags, bookmarksToDisplay]
-  );
-
-  const getCollectionDepth = useCallback(
-    (id: string | null): number => {
-      let depth = 0;
-      let current = collections.find((col) => col.id === id);
-      while (current?.parentId) {
-        depth++;
-        const parent = collections.find((col) => col.id === current!.parentId);
-        if (!parent) break;
-        current = parent;
-      }
-      return depth;
-    },
-    [collections]
-  );
-
-  const handleAddCollection = async (
-    name: string,
-    description: string,
-    icon: string,
-    parentId?: string | null,
-    isPinned?: boolean
-  ) => {
-    if (parentId && getCollectionDepth(parentId) >= 2) {
-      toast.error(t("collections.maxDepthExceeded"));
-      return;
-    }
-    const gate = gateAddSubCollection(user, parentId ?? null, collections);
-    if (!gate.ok) {
-      showLimitToast(gate.reason);
-      return;
-    }
-    try {
-      const collectionId = await addCollection(
-        { name, description, icon, parentId: parentId ?? null, isPinned: isPinned ?? false },
-        user?.uid || ""
-      );
-      if (isPinned && collectionId) await setPinned(collectionId, true);
-      toast.success(t("collections.collectionAdded"));
-    } catch (error) {
-      console.error("Error adding collection:", error);
-      toast.error(t("collections.collectionAddError"));
-    }
-  };
-
-  const handleAddBookmark = async (bookmarkData: BookmarkFormData) => {
-    const gate = gateAddBookmark(user, useBookmarkStore.getState().rawBookmarks.length);
-    if (!gate.ok) {
-      showLimitToast(gate.reason);
-      return;
-    }
-    try {
-      await addBookmark(
-        { ...bookmarkData, isFavorite: bookmarkData.isFavorite || false },
-        user?.uid || ""
-      );
-      setIsAddModalOpen(false);
-      toast.success(t("bookmarks.bookmarkAdded"));
-    } catch (error) {
-      console.error("Error adding bookmark:", error);
-      const message = error instanceof Error ? error.message : "알 수 없는 오류";
-      toast.error(`${t("bookmarks.bookmarkAddError")}: ${message}`);
-    }
-  };
-
-  usePasteBookmark({
-    onAddBookmark: handleAddBookmark,
-    onOpenModal: () => setIsAddModalOpen(true),
-    enabled: !!user && isActive !== false,
-  });
-
-  const handleUpdateBookmark = async (id: string, bookmarkData: BookmarkFormData) => {
-    try {
-      await updateBookmark(
-        id,
-        { ...bookmarkData, isFavorite: bookmarkData.isFavorite || false },
-        user?.uid || ""
-      );
-      setEditingBookmark(null);
-      toast.success(t("bookmarks.bookmarkUpdated"));
-    } catch (error) {
-      console.error("Error updating bookmark:", error);
-      toast.error(t("bookmarks.bookmarkUpdateError"));
-    }
-  };
-
-  const handleDeleteBookmark = async (id: string) => {
-    setIsDeletingBookmark(true);
-    try {
-      await deleteBookmark(id);
-      setDeleteBookmarkModal({ isOpen: false, bookmark: null });
-      toast.success(t("bookmarks.bookmarkDeleted"));
-    } catch (error) {
-      console.error("Error deleting bookmark:", error);
-      toast.error(t("bookmarks.bookmarkDeleteError"));
-    } finally {
-      setIsDeletingBookmark(false);
-    }
-  };
-
-  const handleToggleFavorite = async (id: string, isFavorite: boolean) => {
-    try {
-      await toggleFavorite(id, isFavorite, user?.uid || "");
-      toast.success(
-        isFavorite ? t("bookmarks.addToFavorites") : t("bookmarks.removeFromFavorites")
-      );
-    } catch (error) {
-      console.error("Error toggling favorite:", error);
-      toast.error(t("bookmarks.favoriteToggleError"));
-    }
-  };
+    return Array.from(tags).sort();
+  }, [bookmarks]);
 
   const handleRefreshFavicon = async (bookmarkId: string, url: string) => {
     try {
@@ -315,34 +168,20 @@ export const useBookmarksPage = () => {
       setDeletingCollectionId(collectionId);
       try {
         await deleteCollection(collectionId, user?.uid || "");
+        if (selectedCollection === collectionId) {
+          setSelection("all");
+          setSelectedTag(null);
+        }
         toast.success(t("collections.collectionDeleted"));
         setDeletingCollectionId(null);
         setShowDeleteModal(false);
-      } catch (error) {
-        console.error("Error deleting collection:", error);
-        toast.error(t("collections.collectionDeleteError"));
+      } catch {
         setDeletingCollectionId(null);
+        toast.error(t("collections.collectionDeleteError"));
       }
     },
-    [deleteCollection, user?.uid, t]
+    [deleteCollection, selectedCollection, user?.uid, t]
   );
-
-  useEffect(() => {
-    if (!showDeleteModal || !targetCollectionId) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        if (deletingCollectionId !== targetCollectionId) {
-          handleDeleteCollection(targetCollectionId);
-        }
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        setShowDeleteModal(false);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [showDeleteModal, targetCollectionId, deletingCollectionId, handleDeleteCollection]);
 
   const handleUpdateCollection = async (
     collectionId: string,
@@ -358,11 +197,9 @@ export const useBookmarksPage = () => {
         await updateCollection(collectionId, collectionData);
       }
       toast.success(t("collections.collectionUpdated"));
-      setShowEditModal(false);
       setEditingCollection(null);
-    } catch (error) {
-      console.error("Error updating collection:", error);
-      toast.error(t("collections.collectionUpdateError"));
+    } catch {
+      throw new Error(t("collections.collectionSaveError"));
     }
   };
 
@@ -396,7 +233,6 @@ export const useBookmarksPage = () => {
 
   const openEditCollectionModal = useCallback((collection: Collection) => {
     setEditingCollection(collection);
-    setShowEditModal(true);
   }, []);
 
   return {
@@ -416,14 +252,7 @@ export const useBookmarksPage = () => {
     setSelectedTag,
     currentSort,
     setCurrentSort,
-    isAddModalOpen,
-    setIsAddModalOpen,
-    editingBookmark,
-    setEditingBookmark,
-    deleteBookmarkModal,
-    setDeleteBookmarkModal,
-    isDeletingBookmark,
-    showEditModal,
+    dialogs,
     editingCollection,
     setEditingCollection,
     showDeleteModal,
@@ -438,18 +267,12 @@ export const useBookmarksPage = () => {
     subCollectionParentId,
     setSubCollectionParentId,
     filteredBookmarksData,
-    bookmarksToDisplay,
     visibleTags,
-    handleAddBookmark,
-    handleUpdateBookmark,
-    handleDeleteBookmark,
-    handleToggleFavorite,
     handleRefreshFavicon,
     handleDeleteCollection,
     handleUpdateCollection,
     handleReorderBookmarks,
     handleMoveBookmarkToCollection,
-    handleAddCollection,
     openDeleteCollectionModal,
     openEditCollectionModal,
   };

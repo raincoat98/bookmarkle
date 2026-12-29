@@ -1,160 +1,79 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState } from "react";
+import { arrayMove } from "@dnd-kit/sortable";
 
 export type WidgetId = "clock" | "bookmarks" | "quick-actions" | "bible-verse";
+export type VerseSize = "small" | "medium" | "large";
 
 export interface WidgetConfig {
   id: WidgetId;
-  title: string;
   enabled: boolean;
+  size?: VerseSize;
 }
 
-const DEFAULT_WIDGETS: WidgetConfig[] = [
-  { id: "bible-verse", title: "성경말씀", enabled: true },
-  { id: "clock", title: "시계", enabled: true },
-  { id: "bookmarks", title: "북마크", enabled: true },
-  { id: "quick-actions", title: "빠른 작업", enabled: true },
+const defaults: WidgetConfig[] = [
+  { id: "quick-actions", enabled: true },
+  { id: "bookmarks", enabled: true },
+  { id: "clock", enabled: true },
+  { id: "bible-verse", enabled: true, size: "medium" },
 ];
 
-export const useWidgetOrder = (userId: string) => {
-  const [widgets, setWidgets] = useState<WidgetConfig[]>(DEFAULT_WIDGETS);
+function loadWidgets(key: string): WidgetConfig[] {
+  try {
+    const saved: WidgetConfig[] = JSON.parse(localStorage.getItem(key) ?? "[]");
+    const remaining = new Map(defaults.map((widget) => [widget.id, widget]));
+    const widgets: WidgetConfig[] = [];
+    for (const item of saved) {
+      const widget = remaining.get(item.id);
+      if (!widget) continue;
+      remaining.delete(item.id);
+      const next = { ...widget, enabled: item.enabled !== false };
+      if (item.id === "bible-verse" && (item.size === "small" || item.size === "large")) {
+        next.size = item.size;
+      }
+      widgets.push(next);
+    }
+    return widgets.concat([...remaining.values()]);
+  } catch {
+    return defaults;
+  }
+}
+
+// DashboardOverview is keyed by userId. Read preferences before mounting any hidden widgets.
+export function useWidgetOrder(userId: string) {
+  const storageKey = `widget-order-${userId}`;
+  const [widgets, setWidgets] = useState(() => userId ? loadWidgets(storageKey) : defaults);
   const [isEditMode, setIsEditMode] = useState(false);
 
-  // 로컬 스토리지 키
-  const storageKey = useMemo(() => `widget-order-${userId}`, [userId]);
-
-  // 위젯 설정 병합 함수
-  const mergeWidgetConfigs = useCallback(
-    (savedWidgets: WidgetConfig[]): WidgetConfig[] => {
-      const validWidgets = savedWidgets.filter((widget) =>
-        DEFAULT_WIDGETS.some((defaultWidget) => defaultWidget.id === widget.id)
-      );
-
-      // 새로운 위젯 추가
-      const mergedWidgets = [...validWidgets];
-      DEFAULT_WIDGETS.forEach((defaultWidget) => {
-        const exists = mergedWidgets.find(
-          (widget) => widget.id === defaultWidget.id
-        );
-        if (!exists) {
-          mergedWidgets.push(defaultWidget);
-        }
-      });
-
-      return mergedWidgets;
-    },
-    []
-  );
-
-  // 위젯 설정 로드
-  const loadWidgetConfig = useCallback(() => {
-    if (!userId) return DEFAULT_WIDGETS;
-
+  const save = (next: WidgetConfig[]) => {
+    setWidgets(next);
+    if (!userId) return;
     try {
-      const savedOrder = localStorage.getItem(storageKey);
-      if (!savedOrder) return DEFAULT_WIDGETS;
-
-      const parsedOrder: WidgetConfig[] = JSON.parse(savedOrder);
-      return mergeWidgetConfigs(parsedOrder);
+      localStorage.setItem(storageKey, JSON.stringify(next));
     } catch (error) {
-      console.error("위젯 순서 로드 실패:", error);
-      return DEFAULT_WIDGETS;
+      console.error("위젯 설정 저장 실패:", error);
     }
-  }, [userId, storageKey, mergeWidgetConfigs]);
+  };
 
-  // 위젯 설정 저장
-  const saveWidgetConfig = useCallback(
-    (newWidgets: WidgetConfig[]) => {
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(newWidgets));
-        setWidgets(newWidgets);
-      } catch (error) {
-        console.error("위젯 순서 저장 실패:", error);
-      }
-    },
-    [storageKey]
-  );
-
-  // 위젯 순서 로드
-  useEffect(() => {
-    const loadedWidgets = loadWidgetConfig();
-    setWidgets(loadedWidgets);
-  }, [loadWidgetConfig]);
-
-  // 위젯 순서 변경
-  const reorderWidgets = useCallback(
-    (newWidgets: WidgetConfig[]) => {
-      saveWidgetConfig(newWidgets);
-    },
-    [saveWidgetConfig]
-  );
-
-  // 위젯 활성화/비활성화
-  const toggleWidget = useCallback(
-    (widgetId: WidgetId) => {
-      const newWidgets = widgets.map((widget) =>
-        widget.id === widgetId
-          ? { ...widget, enabled: !widget.enabled }
-          : widget
-      );
-      saveWidgetConfig(newWidgets);
-    },
-    [widgets, saveWidgetConfig]
-  );
-
-  // 위젯 순서 초기화
-  const resetWidgetOrder = useCallback(() => {
-    saveWidgetConfig(DEFAULT_WIDGETS);
-  }, [saveWidgetConfig]);
-
-  // 위젯 이동 유틸리티 함수
-  const moveWidget = useCallback(
-    (widgetId: WidgetId, direction: "up" | "down") => {
-      const currentIndex = widgets.findIndex((w) => w.id === widgetId);
-      const newIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
-
-      if (newIndex < 0 || newIndex >= widgets.length) return;
-
-      const newWidgets = [...widgets];
-      [newWidgets[currentIndex], newWidgets[newIndex]] = [
-        newWidgets[newIndex],
-        newWidgets[currentIndex],
-      ];
-      saveWidgetConfig(newWidgets);
-    },
-    [widgets, saveWidgetConfig]
-  );
-
-  // 위젯을 위로 이동
-  const moveWidgetUp = useCallback(
-    (widgetId: WidgetId) => {
-      moveWidget(widgetId, "up");
-    },
-    [moveWidget]
-  );
-
-  // 위젯을 아래로 이동
-  const moveWidgetDown = useCallback(
-    (widgetId: WidgetId) => {
-      moveWidget(widgetId, "down");
-    },
-    [moveWidget]
-  );
-
-  // 활성화된 위젯들만 필터링
-  const enabledWidgets = useMemo(
-    () => widgets.filter((widget) => widget.enabled || isEditMode),
-    [widgets, isEditMode]
-  );
+  const move = (id: WidgetId, offset: number) => {
+    const index = widgets.findIndex((item) => item.id === id);
+    const target = index + offset;
+    if (index >= 0 && target >= 0 && target < widgets.length) save(arrayMove(widgets, index, target));
+  };
 
   return {
     widgets,
-    enabledWidgets,
+    enabledWidgets: isEditMode ? widgets : widgets.filter((item) => item.enabled),
     isEditMode,
     setIsEditMode,
-    reorderWidgets,
-    toggleWidget,
-    resetWidgetOrder,
-    moveWidgetUp,
-    moveWidgetDown,
+    reorderWidgets: save,
+    toggleWidget: (id: WidgetId) => save(widgets.map((item) =>
+      item.id === id ? { ...item, enabled: !item.enabled } : item
+    )),
+    setVerseSize: (size: VerseSize) => save(widgets.map((item) =>
+      item.id === "bible-verse" ? { ...item, size } : item
+    )),
+    resetWidgetOrder: () => save(defaults),
+    moveWidgetUp: (id: WidgetId) => move(id, -1),
+    moveWidgetDown: (id: WidgetId) => move(id, 1),
   };
-};
+}

@@ -1,188 +1,185 @@
-import React, { useMemo, useState } from "react";
-import type { Bookmark, Collection, SortOption } from "../../../types";
-import { sortBookmarks } from "../../../utils/sortBookmarks";
+import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { X } from "lucide-react";
+import { TagFilter } from "../filters/TagFilter";
+import type { Bookmark, Collection } from "../../../types";
+import type { FilteredBookmarksData } from "../../../hooks/bookmark/useFilteredBookmarks";
 import { useBookmarkActions } from "../../../hooks/bookmark/useBookmarkActions";
-import { BookmarkListHeader } from "../headers/BookmarkListHeader";
-import { BookmarkGridView } from "./BookmarkGridView";
+import { sortBookmarks } from "../../../utils/sortBookmarks";
+import { EmptyBookmarkState, type BookmarkEmptyProps } from "../EmptyBookmarkState";
+import { BookmarkListHeader, type BookmarkListControls } from "../headers/BookmarkListHeader";
+import { BookmarkActionSheet } from "../items/BookmarkActionSheet";
+import { SubCollectionToggle } from "../SubCollectionToggle";
+import { BookmarkGridView, type BookmarkDragActions } from "./BookmarkGridView";
+import { BookmarkSection, type SectionOptions } from "./BookmarkSection";
 import { GroupedBookmarkView } from "./GroupedBookmarkView";
-import { EmptyBookmarkState } from "../EmptyBookmarkState";
-import { BookmarkSection } from "./BookmarkSection";
 
-interface BookmarkListProps {
-  bookmarks: Bookmark[];
+interface BookmarkListProps extends BookmarkListControls, BookmarkEmptyProps, BookmarkDragActions {
+  data: FilteredBookmarksData;
+  collections: Collection[];
+  toolbar: ReactNode;
   onEdit: (bookmark: Bookmark) => void;
   onDelete: (bookmark: Bookmark) => void;
-  onDirectDelete: (bookmark: Bookmark) => void;
   onToggleFavorite: (id: string, isFavorite: boolean) => void;
-  onReorder: (newBookmarks: Bookmark[]) => void;
-  onMoveBookmark?: (bookmarkId: string, newCollectionId: string | null, allBookmarksNewOrder: Bookmark[]) => Promise<void>;
-  selectedCollectionId?: string;
-  onRefreshFavicon?: (bookmarkId: string, url: string) => Promise<string>;
-  collections?: Collection[];
-  searchTerm: string;
-  viewMode: "grid" | "list";
-  currentSort: SortOption;
-  onSortChange: (sort: SortOption) => void;
-  groupedBookmarks?: {
-    isGrouped: boolean;
-    selectedCollectionBookmarks?: Bookmark[];
-    selectedCollectionName?: string;
-    groupedBookmarks?: {
-      collectionId: string;
-      collectionName: string;
-      bookmarks: Bookmark[];
-    }[];
-  };
-  loading?: boolean;
-  collectionLabel?: string;
+  onRefreshFavicon: (bookmarkId: string, url: string) => Promise<string>;
 }
 
-export const BookmarkList: React.FC<BookmarkListProps> = ({
-  bookmarks,
+// Only mount one sortable tree, including when switching between desktop and touch layouts.
+const desktop = window.matchMedia("(min-width: 640px)");
+const subscribe = (notify: () => void) => {
+  desktop.addEventListener("change", notify);
+  return () => desktop.removeEventListener("change", notify);
+};
+
+export const BookmarkList = ({
+  data,
+  collections,
+  tags,
+  selectedTag,
+  onSelectTag,
+  toolbar,
   onEdit,
   onDelete,
-  onDirectDelete,
   onToggleFavorite,
   onReorder,
   onMoveBookmark,
-  selectedCollectionId,
   onRefreshFavicon,
-  collections = [],
-  searchTerm,
   viewMode,
+  onViewModeChange,
   currentSort,
   onSortChange,
-  groupedBookmarks,
-  loading = false,
+  loading,
   collectionLabel,
-}) => {
-  // 필터링 및 정렬된 북마크
-  const filteredAndSortedBookmarks = useMemo(() => {
-    let filtered = bookmarks;
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
-      filtered = filtered.filter(
-        (bookmark) =>
-          bookmark.title.toLowerCase().includes(term) ||
-          bookmark.url.toLowerCase().includes(term) ||
-          (bookmark.description &&
-            bookmark.description.toLowerCase().includes(term))
-      );
-    }
-
-    return sortBookmarks(filtered, currentSort);
-  }, [bookmarks, searchTerm, currentSort]);
-
-  // 그룹화된 북마크 정렬 처리
-  const sortedGroupedBookmarks = useMemo(() => {
-    if (!groupedBookmarks?.isGrouped) return undefined;
-
-    // showSubCollections는 GroupedBookmarkView 내부에서 관리
-    return {
-      ...groupedBookmarks,
-      selectedCollectionBookmarks: sortBookmarks(
-        groupedBookmarks.selectedCollectionBookmarks || [],
-        currentSort
-      ),
-      groupedBookmarks: groupedBookmarks.groupedBookmarks?.map((group) => ({
-        ...group,
-        bookmarks: sortBookmarks(group.bookmarks, currentSort),
-      })),
-    };
-  }, [groupedBookmarks, currentSort]);
-
-  // 북마크 액션 훅 사용
+  ...emptyProps
+}: BookmarkListProps) => {
+  const { t } = useTranslation();
+  const wide = useSyncExternalStore(subscribe, () => desktop.matches);
+  const layout = !wide && viewMode === "grid" ? "icons" : viewMode;
   const [isEditMode, setIsEditMode] = useState(false);
+  const [actionTarget, setActionTarget] = useState<Bookmark | null>(null);
+  const [showChildren, setShowChildren] = useState(() => localStorage.getItem("showSubCollections") !== "false");
+  const { faviconLoadingStates, handleRefreshFavicon } = useBookmarkActions({ onRefreshFavicon });
 
-  const { faviconLoadingStates, handleRefreshFavicon } = useBookmarkActions({
-    onRefreshFavicon,
-  });
+  const { parent, groups, visible, total } = useMemo(() => {
+    const parent = sortBookmarks(
+      data.isGrouped ? data.selectedCollectionBookmarks : data.bookmarks,
+      currentSort
+    );
+    const groups = data.isGrouped ? data.groupedBookmarks : [];
+    if (!showChildren || groups.length === 0) {
+      const total = groups.reduce((count, group) => count + group.bookmarks.length, parent.length);
+      return { parent, groups, visible: parent, total };
+    }
+    const sortedGroups = groups.map((group) => ({
+      ...group,
+      bookmarks: sortBookmarks(group.bookmarks, currentSort),
+    }));
+    const visible = parent.concat(...sortedGroups.map((group) => group.bookmarks));
+    return { parent, groups: sortedGroups, visible, total: visible.length };
+  }, [data, currentSort, showChildren]);
 
-  // 파비콘 새로고침 핸들러 래퍼
-  const handleRefreshFaviconWrapper = async (bookmark: Bookmark) => {
-    await handleRefreshFavicon(bookmark);
+  const toggleChildren = () => {
+    localStorage.setItem("showSubCollections", String(!showChildren));
+    setShowChildren(!showChildren);
+  };
+  const canReorder = currentSort.field === "order" && visible.length > 1;
+  const editing = canReorder && layout === "icons" && isEditMode;
+  const options: SectionOptions = {
+    layout,
+    collections,
+    faviconLoadingStates,
+    canReorder,
+    isEditMode: editing,
+    onEditModeChange: setIsEditMode,
+    onActions: setActionTarget,
+    onDelete,
+    onToggleFavorite,
   };
 
-  // 로딩 중일 때 스켈레톤 표시
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <BookmarkListHeader
-          totalCount={0}
-          currentSort={currentSort}
-          onSortChange={onSortChange}
-          loading={true}
-        />
-        <BookmarkSection
-          bookmarks={[]}
-          isLoading={true}
-          showSectionSkeleton={false}
-          viewMode={viewMode}
-          onEdit={onEdit}
-          onDelete={onDelete}
-          onRefreshFavicon={handleRefreshFaviconWrapper}
-          faviconLoadingStates={faviconLoadingStates}
-          collections={collections}
-          onToggleFavorite={onToggleFavorite}
-        />
-      </div>
-    );
-  }
-
-  // 그룹화된 북마크가 있는 경우 그룹화된 뷰 렌더링
-  if (sortedGroupedBookmarks?.isGrouped) {
-    return (
-      <GroupedBookmarkView
-        sortedGroupedBookmarks={sortedGroupedBookmarks}
-        groupedBookmarks={groupedBookmarks}
-        collections={collections}
-        viewMode={viewMode}
-        currentSort={currentSort}
-        onSortChange={onSortChange}
-        loading={loading}
-        onEdit={onEdit}
-        onDelete={onDelete}
-        onDirectDelete={onDirectDelete}
-        onToggleFavorite={onToggleFavorite}
-        onReorder={onReorder}
-        onMoveBookmark={onMoveBookmark}
-        selectedCollectionId={selectedCollectionId}
-        onRefreshFavicon={handleRefreshFaviconWrapper}
-        faviconLoadingStates={faviconLoadingStates}
-      />
-    );
-  }
-
-  // 일반 북마크 리스트 렌더링
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-4 sm:gap-5">
       <BookmarkListHeader
-        totalCount={filteredAndSortedBookmarks.length}
-        currentSort={currentSort}
-        onSortChange={onSortChange}
-        loading={loading}
+        key={wide ? "desktop" : "mobile"}
+        wide={wide}
+        tags={tags}
+        selectedTag={selectedTag}
+        onSelectTag={onSelectTag}
         collectionLabel={collectionLabel}
-        isEditMode={isEditMode}
-        onToggleEditMode={() => setIsEditMode((v) => !v)}
-      />
-
-      {filteredAndSortedBookmarks.length > 0 ? (
+        totalCount={total}
+        loading={loading}
+        currentSort={currentSort}
+        onSortChange={(sort) => {
+          setIsEditMode(false);
+          onSortChange(sort);
+        }}
+        viewMode={viewMode}
+        onViewModeChange={(mode) => {
+          setIsEditMode(false);
+          onViewModeChange(mode);
+        }}
+        isEditMode={editing}
+        onToggleEditMode={
+          layout === "icons" && canReorder
+            ? () => setIsEditMode(!isEditMode)
+            : undefined
+        }
+      >
+        {groups.length > 0 && (
+          <SubCollectionToggle showSubCollections={showChildren} onToggle={toggleChildren} />
+        )}
+      </BookmarkListHeader>
+      <div className="sticky top-0 z-20 -my-2 bg-[var(--canvas)] py-2">{toolbar}</div>
+      {wide ? (
+        <TagFilter tags={tags} selectedTag={selectedTag} onSelectTag={onSelectTag} />
+      ) : (selectedTag || currentSort.field !== "order" || (layout === "icons" && canReorder)) && (
+        <div className="flex items-center gap-2 text-[13px] text-[var(--muted)]">
+          {currentSort.field !== "order" ? t(currentSort.label) : layout === "icons" && canReorder && (
+            <span className="shrink-0">{editing ? `${t("bookmarks.editMode")} · ${t("common.drag")}` : t("bookmarks.longPressHint")}</span>
+          )}
+          {selectedTag && (
+            <button type="button" onClick={() => onSelectTag(null)} className="flex min-h-9 min-w-0 items-center gap-2 rounded-lg bg-[var(--selected)] px-3 text-[var(--accent)]">
+              <span className="truncate">#{selectedTag}</span><X size={14} className="shrink-0" />
+            </button>
+          )}
+        </div>
+      )}
+      {loading ? (
+        <BookmarkSection bookmarks={parent} options={options} loading />
+      ) : !total ? (
+        <EmptyBookmarkState {...emptyProps} />
+      ) : (
         <BookmarkGridView
-          bookmarks={filteredAndSortedBookmarks}
-          viewMode={viewMode}
+          bookmarks={visible}
+          canReorder={canReorder}
+          grouped={data.isGrouped}
+          layout={layout}
+          onReorder={onReorder}
+          onMoveBookmark={onMoveBookmark}
+        >
+          <div className="space-y-4">
+            {parent.length > 0 && <BookmarkSection bookmarks={parent} options={options} />}
+            {groups.length > 0 && (
+              <GroupedBookmarkView
+                groups={groups}
+                options={options}
+                hiddenCount={total - visible.length}
+                onShow={toggleChildren}
+              />
+            )}
+          </div>
+        </BookmarkGridView>
+      )}
+      {actionTarget && (
+        <BookmarkActionSheet
+          bookmark={actionTarget}
+          collections={collections}
+          faviconLoading={!!faviconLoadingStates[actionTarget.id]}
+          onClose={() => setActionTarget(null)}
           onEdit={onEdit}
           onDelete={onDelete}
-          onDirectDelete={onDirectDelete}
           onToggleFavorite={onToggleFavorite}
-          onReorder={onReorder}
-          onRefreshFavicon={handleRefreshFaviconWrapper}
-          faviconLoadingStates={faviconLoadingStates}
-          collections={collections}
-          isEditMode={isEditMode}
-          onEditModeChange={setIsEditMode}
+          onRefreshFavicon={handleRefreshFavicon}
         />
-      ) : (
-        <EmptyBookmarkState searchTerm={searchTerm} />
       )}
     </div>
   );

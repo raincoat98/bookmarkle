@@ -46,7 +46,7 @@ export default defineConfig({
           { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
           {
-            src: "/icons/icon-512.png",
+            src: "/icons/maskable-512.png",
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable",
@@ -56,6 +56,7 @@ export default defineConfig({
       workbox: {
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // 4MB
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+        globIgnores: ["og-image.png"],
         // 즉시 활성화: 새 SW가 설치되면 대기 없이 바로 적용
         skipWaiting: true,
         clientsClaim: true,

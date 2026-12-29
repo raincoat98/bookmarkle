@@ -68,7 +68,6 @@ interface UseSettingsProps {
   user: User | null;
   rawBookmarks: Bookmark[];
   collections: Collection[];
-  theme: string;
   setTheme: (theme: "light" | "dark" | "auto") => void;
   onImportData?: (importData: ImportPreviewData) => Promise<void>;
   onRestoreBackup?: (backupData: {
@@ -93,7 +92,6 @@ export const useSettings = ({
   const chromeBookmarkFileInputRef = useRef<HTMLInputElement>(null);
 
   // 상태 관리
-  const [activeTab, setActiveTab] = useState("general");
   const getInitialNotificationSetting = (
     key: "notifications" | "systemNotifications",
     fallback?: boolean
@@ -254,9 +252,8 @@ export const useSettings = ({
         })
       );
 
-      toast.error(t("notifications.permissionDenied"));
     }
-  }, [browserNotificationPermission.denied, systemNotifications, user?.uid, t]);
+  }, [browserNotificationPermission.denied, systemNotifications, user?.uid]);
   const [backupSettings, setBackupSettings] = useState<BackupSettings>(() =>
     loadBackupSettings()
   );
@@ -301,15 +298,13 @@ export const useSettings = ({
       setBackupStatus(getBackupStatus(fetched.length));
     } catch (e) {
       console.error("백업 목록 동기화 실패:", e);
+      toast.error(t("settings.backupLoadError"));
     }
-  }, [user?.uid]);
+  }, [user?.uid, t]);
 
   // 테마 변경 핸들러
   const handleThemeChange = (newTheme: "light" | "dark" | "auto") => {
     setTheme(newTheme);
-    const themeText =
-      newTheme === "dark" ? "다크" : newTheme === "auto" ? "자동" : "라이트";
-    toast.success(`테마가 ${themeText} 모드로 변경되었습니다.`);
   };
 
   // 알림 토글 핸들러
@@ -538,21 +533,14 @@ export const useSettings = ({
 
   // 기본 페이지 변경 핸들러
   const handleDefaultPageChange = async (page: string) => {
-    setDefaultPage(page);
-    if (user?.uid) {
-      await setUserDefaultPage(user.uid, page);
-    }
-    localStorage.setItem("defaultPage", page);
-    window.dispatchEvent(new Event("localStorageChange"));
-    toast.success(
-      `기본 페이지가 ${
-        page === "dashboard" ? "대시보드" : "북마크 목록"
-      }으로 설정되었습니다.`
-    );
-    if (page === "bookmarks") {
-      navigate("/bookmarks");
-    } else {
-      navigate("/");
+    try {
+      if (user?.uid) await setUserDefaultPage(user.uid, page);
+      setDefaultPage(page);
+      localStorage.setItem("defaultPage", page);
+      window.dispatchEvent(new Event("localStorageChange"));
+      toast.success(t("settings.settingsSaved"));
+    } catch {
+      toast.error(t("settings.settingsSaveError"));
     }
   };
 
@@ -717,7 +705,7 @@ export const useSettings = ({
       return;
     }
     await updateProfile(currentUser, { displayName });
-    toast.success("이름이 변경되었습니다.");
+    toast.success(t("settings.settingsSaved"));
   };
 
   // 계정 삭제 핸들러
@@ -772,8 +760,6 @@ export const useSettings = ({
 
   return {
     // 상태
-    activeTab,
-    setActiveTab,
     notifications,
     systemNotifications,
     browserNotificationPermission,

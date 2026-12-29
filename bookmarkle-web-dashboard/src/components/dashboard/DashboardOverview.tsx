@@ -1,41 +1,19 @@
-import React, { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  DndContext,
-  DragOverlay,
-  KeyboardSensor,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
+  DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors,
+  type DragEndEvent,
 } from "@dnd-kit/core";
-import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
-import {
-  SortableContext,
-  arrayMove,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
-import {
-  ArrowLeftRight,
-  ArrowUpDown,
-  BookOpen,
-  RotateCcw,
-  Settings,
-} from "lucide-react";
+import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
+import { ArrowLeftRight, ArrowUpDown, Check, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
-
 import { SortableWidget } from "./SortableWidget";
 import { QuickActions } from "./widgets/QuickActions";
 import { BookmarksWidget } from "./widgets/BookmarksWidget";
 import { ClockWidget } from "./widgets/ClockWidget";
 import { BibleVerseWidget } from "./widgets/BibleVerseWidget";
 import { NotificationDropdown } from "./NotificationDropdown";
-import {
-  useWidgetOrder,
-  type WidgetConfig,
-} from "../../hooks/widget/useWidgetOrder";
+import { useWidgetOrder, type WidgetConfig } from "../../hooks/widget/useWidgetOrder";
 import type { Bookmark, Collection } from "../../types";
-import { useAuthStore } from "../../stores";
 
 interface DashboardOverviewProps {
   bookmarks: Bookmark[];
@@ -50,264 +28,120 @@ interface DashboardOverviewProps {
   collectionsLoading?: boolean;
 }
 
-const useIsMobile = (breakpoint = 768) => {
-  const [isMobile, setIsMobile] = useState(false);
+const swapKey = "bookmarksWidget_swapped";
 
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < breakpoint);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, [breakpoint]);
-
-  return isMobile;
-};
-
-const readSwappedInitial = (): boolean => {
-  try {
-    return localStorage.getItem("bookmarksWidget_swapped") === "true";
-  } catch {
-    return false;
-  }
-};
-
-export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
-  bookmarks,
-  collections,
-  onEdit,
-  onDelete,
-  onToggleFavorite,
-  onAddBookmark,
-  onAddCollection,
-  userId,
-  bookmarksLoading = false,
-  collectionsLoading = false,
-}) => {
+export function DashboardOverview({
+  bookmarks, collections, onEdit, onDelete, onToggleFavorite, onAddBookmark,
+  onAddCollection, userId, bookmarksLoading, collectionsLoading,
+}: DashboardOverviewProps) {
   const { t } = useTranslation();
   const {
-    widgets,
-    enabledWidgets,
-    isEditMode,
-    setIsEditMode,
-    reorderWidgets,
-    toggleWidget,
-    resetWidgetOrder,
-    moveWidgetUp,
-    moveWidgetDown,
+    widgets, enabledWidgets, isEditMode, setIsEditMode, reorderWidgets,
+    toggleWidget, resetWidgetOrder, moveWidgetUp, moveWidgetDown, setVerseSize,
   } = useWidgetOrder(userId);
-
-  const { user } = useAuthStore();
-  const isMobile = useIsMobile();
+  const [swapped, setSwapped] = useState(() => {
+    try { return localStorage.getItem(swapKey) === "true"; } catch { return false; }
+  });
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobile(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  const [activeWidgetId, setActiveWidgetId] = useState<string | null>(null);
-  const [bookmarkPanelSwapped, setBookmarkPanelSwapped] =
-    useState(readSwappedInitial);
-  const activeWidget = widgets.find((w) => w.id === activeWidgetId) ?? null;
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const from = widgets.findIndex((widget) => widget.id === active.id);
+    const to = widgets.findIndex((widget) => widget.id === over.id);
+    if (from !== -1 && to !== -1) reorderWidgets(arrayMove(widgets, from, to));
+  };
 
-  const handleWidgetDragStart = useCallback((event: DragStartEvent) => {
-    setActiveWidgetId(String(event.active.id));
-  }, []);
+  const swapPanels = (next: boolean) => {
+    setSwapped(next);
+    try { localStorage.setItem(swapKey, String(next)); } catch { /* Session only. */ }
+  };
 
-  const handleWidgetDragEnd = useCallback(
-    (event: DragEndEvent) => {
-      setActiveWidgetId(null);
-      const { active, over } = event;
+  const labels = {
+    clock: t("dashboard.clock"),
+    bookmarks: t("bookmarks.title"),
+    "quick-actions": t("dashboard.quickActions"),
+    "bible-verse": t("dashboard.todaysBibleVerse"),
+  };
 
-      if (!over || active.id === over.id) return;
-
-      const oldIndex = widgets.findIndex((item) => item.id === active.id);
-      const newIndex = widgets.findIndex((item) => item.id === over.id);
-
-      if (oldIndex === -1 || newIndex === -1) return;
-
-      reorderWidgets(arrayMove(widgets, oldIndex, newIndex));
-    },
-    [widgets, reorderWidgets]
-  );
-
-  const renderWidget = useCallback(
-    (widget: WidgetConfig) => {
-      switch (widget.id) {
-        case "clock":
-          return <ClockWidget />;
-        case "bookmarks":
-          return (
-            <BookmarksWidget
-              bookmarks={bookmarks}
-              collections={collections}
-              onEdit={onEdit}
-              onDelete={onDelete}
-              onToggleFavorite={onToggleFavorite}
-              loading={bookmarksLoading}
-              isEditMode={isEditMode}
-              swapped={bookmarkPanelSwapped}
-            />
-          );
-        case "quick-actions":
-          return (
-            <QuickActions
-              onAddBookmark={onAddBookmark}
-              onAddCollection={onAddCollection}
-              loading={collectionsLoading}
-            />
-          );
-        case "bible-verse":
-          return <BibleVerseWidget />;
-        default:
-          return null;
-      }
-    },
-    [
-      bookmarks,
-      collections,
-      onEdit,
-      onDelete,
-      onToggleFavorite,
-      onAddBookmark,
-      onAddCollection,
-      bookmarksLoading,
-      collectionsLoading,
-      bookmarkPanelSwapped,
-      isEditMode,
-    ]
-  );
-
-  const toggleSwap = () => {
-    const next = !bookmarkPanelSwapped;
-    setBookmarkPanelSwapped(next);
-    try {
-      localStorage.setItem("bookmarksWidget_swapped", String(next));
-    } catch {
-      /* no-op */
+  const renderWidget = ({ id, size }: WidgetConfig) => {
+    switch (id) {
+      case "clock": return <ClockWidget />;
+      case "bible-verse": return <BibleVerseWidget size={size ?? "medium"} onResize={setVerseSize} />;
+      case "quick-actions": return (
+        <QuickActions onAddBookmark={onAddBookmark} onAddCollection={onAddCollection} loading={collectionsLoading} />
+      );
+      case "bookmarks": return (
+        <BookmarksWidget
+          bookmarks={bookmarks} collections={collections} loading={bookmarksLoading} swapped={swapped}
+          onEdit={onEdit} onDelete={onDelete} onToggleFavorite={onToggleFavorite}
+        />
+      );
     }
   };
 
-  const widgetLabel = (id: string) => {
-    if (id === "bookmarks") return "북마크";
-    if (id === "clock") return "시계 / 날씨";
-    if (id === "bible-verse") return "오늘의 성경말씀";
-    if (id === "quick-actions") return "빠른 실행";
-    return id;
-  };
-
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-0">
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-          {t("dashboard.title")}
-        </h2>
-        <div className="flex items-center flex-wrap gap-2 justify-end sm:justify-start">
-          <NotificationDropdown userId={user?.uid} isMobile={isMobile} />
-
-          <button
-            onClick={() => setIsEditMode(!isEditMode)}
-            className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-sm transition-colors whitespace-nowrap ${
-              isEditMode
-                ? "bg-violet-600 text-white hover:bg-violet-700"
-                : "bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-white/10"
-            }`}
-          >
-            <Settings className="w-4 h-4" />
-            {isEditMode
-              ? t("dashboard.editComplete")
-              : t("dashboard.editWidget")}
-          </button>
+    <>
+      <header className="flex items-center justify-between gap-2 mb-5 sm:mb-6">
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">{t("dashboard.title")}</h1>
+        <div className="flex items-center gap-2">
+          {!isEditMode && <NotificationDropdown userId={userId} isMobile={isMobile} />}
           {isEditMode && (
-            <button
-              onClick={resetWidgetOrder}
-              className="px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-white/5 text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-white/10 flex items-center gap-1.5 text-sm transition-colors whitespace-nowrap"
-            >
-              <RotateCcw className="w-4 h-4" />
-              {t("dashboard.reset")}
+            <button className="icon-button" title={t("dashboard.reset")} onClick={() => {
+              resetWidgetOrder();
+              swapPanels(false);
+            }}>
+              <RotateCcw size={17} />
             </button>
           )}
+          <button
+            onClick={() => setIsEditMode(!isEditMode)}
+            className={isEditMode ? "primary-button" : "tool-button"}
+            aria-pressed={isEditMode}
+            aria-label={t(isEditMode ? "dashboard.editComplete" : "dashboard.editWidget")}
+          >
+            {isEditMode ? <Check size={16} /> : <SlidersHorizontal size={16} />}
+            <span className="hidden min-[380px]:inline">{t(isEditMode ? "dashboard.editComplete" : "dashboard.editWidget")}</span>
+          </button>
         </div>
-      </div>
+      </header>
 
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragStart={handleWidgetDragStart}
-        onDragEnd={handleWidgetDragEnd}
-      >
-        <SortableContext
-          items={enabledWidgets.map((widget) => widget.id)}
-          strategy={verticalListSortingStrategy}
-        >
-          <div className="space-y-4 sm:space-y-6 lg:space-y-8">
+      {!enabledWidgets.length && (
+        <p className="surface py-12 px-4 text-center text-sm text-[var(--muted)]">{t("dashboard.noWidgets")}</p>
+      )}
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+        <SortableContext items={enabledWidgets.map((widget) => widget.id)} strategy={rectSortingStrategy}>
+          <div className="flex flex-wrap gap-4 lg:gap-5">
             {enabledWidgets.map((widget, index) => (
               <SortableWidget
-                key={widget.id}
-                id={widget.id}
-                enabled={widget.enabled}
-                isEditMode={isEditMode}
-                isMobile={isMobile}
+                key={widget.id} widget={widget} label={labels[widget.id]}
+                isEditMode={isEditMode} isMobile={isMobile}
                 onToggle={() => toggleWidget(widget.id)}
-                onMoveUp={() => moveWidgetUp(widget.id)}
-                onMoveDown={() => moveWidgetDown(widget.id)}
-                canMoveUp={index > 0}
-                canMoveDown={index < enabledWidgets.length - 1}
-                animationDelay={index * 0.05}
-                editControls={
-                  widget.id === "bookmarks" ? (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleSwap();
-                      }}
-                      className="flex items-center gap-1 px-2 py-1 rounded-lg bg-white dark:bg-white/[0.08] shadow-sm hover:bg-violet-50 dark:hover:bg-violet-500/10 transition-colors"
-                    >
-                      <ArrowLeftRight className="hidden lg:block w-3.5 h-3.5 text-violet-500 dark:text-violet-400" />
-                      <ArrowUpDown className="lg:hidden w-3.5 h-3.5 text-violet-500 dark:text-violet-400" />
-                      <span className="hidden lg:inline text-xs text-violet-600 dark:text-violet-400 font-medium">
-                        좌우 전환
-                      </span>
-                      <span className="lg:hidden text-xs text-violet-600 dark:text-violet-400 font-medium">
-                        위아래 전환
-                      </span>
-                    </button>
-                  ) : undefined
-                }
+                onMoveUp={index ? () => moveWidgetUp(widget.id) : undefined}
+                onMoveDown={index < enabledWidgets.length - 1 ? () => moveWidgetDown(widget.id) : undefined}
+                editControls={widget.id === "bookmarks" && (
+                  <button className="icon-button" onClick={() => swapPanels(!swapped)} title={t("dashboard.swap")}>
+                    <ArrowLeftRight className="hidden md:block" size={17} />
+                    <ArrowUpDown className="md:hidden" size={17} />
+                  </button>
+                )}
               >
                 {renderWidget(widget)}
               </SortableWidget>
             ))}
           </div>
         </SortableContext>
-
-        <DragOverlay dropAnimation={{ duration: 180, easing: "ease" }}>
-          {activeWidget && (
-            <div className="opacity-90 scale-[1.02] shadow-2xl rounded-xl ring-2 ring-violet-500/50 pointer-events-none">
-              <div className="bg-white dark:bg-[#111113] rounded-xl border border-violet-200 dark:border-violet-500/30 px-5 py-4 flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-violet-100 dark:bg-violet-500/20 flex items-center justify-center flex-shrink-0">
-                  <BookOpen className="w-4 h-4 text-violet-600 dark:text-violet-400" />
-                </div>
-                <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  {widgetLabel(activeWidget.id)}
-                </p>
-              </div>
-            </div>
-          )}
-        </DragOverlay>
       </DndContext>
-
-      {isEditMode && (
-        <div className="flex items-start gap-2 px-4 py-3 bg-violet-50 dark:bg-violet-950/20 border border-violet-100 dark:border-violet-900/40 rounded-lg text-xs text-violet-600 dark:text-violet-400">
-          <Settings className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-          <div className="space-y-0.5">
-            <p>{t("dashboard.editModeTip1")}</p>
-            <p className="hidden md:block">{t("dashboard.editModeTip2")}</p>
-            <p className="md:hidden">{t("dashboard.editModeTip3")}</p>
-          </div>
-        </div>
-      )}
-    </div>
+    </>
   );
-};
+}

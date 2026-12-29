@@ -1,157 +1,60 @@
-import React from "react";
-import { Folder } from "lucide-react";
-import type { Bookmark, Collection } from "../../../types";
+import type { Bookmark } from "../../../types";
+import type { BookmarkItemProps } from "../items/BookmarkItem";
 import { SortableBookmarkCard } from "../items/SortableBookmarkCard";
 import { SortableBookmarkListItem } from "../items/SortableBookmarkListItem";
 import { BookmarkCardSkeleton } from "../skeletons/BookmarkCardSkeleton";
 import { BookmarkListItemSkeleton } from "../skeletons/BookmarkListItemSkeleton";
 import { MobileIconSkeleton } from "../skeletons/MobileIconSkeleton";
-import { useTranslation } from "react-i18next";
+import { MobileIconView } from "./MobileIconView";
+
+export interface SectionOptions extends Omit<BookmarkItemProps, "bookmark" | "faviconLoading"> {
+  layout: "grid" | "list" | "icons";
+  isEditMode: boolean;
+  onEditModeChange: (value: boolean) => void;
+  onDelete: (bookmark: Bookmark) => void;
+  faviconLoadingStates: Record<string, boolean>;
+}
 
 interface BookmarkSectionProps {
   bookmarks: Bookmark[];
-  sectionTitle?: string;
-  sectionIcon?: string;
-  isSubSection?: boolean;
-  isLoading?: boolean;
-  showSectionSkeleton?: boolean;
-  viewMode: "grid" | "list";
-  // 북마크 액션 props
-  onEdit: (bookmark: Bookmark) => void;
-  onDelete: (bookmark: Bookmark) => void;
-  onRefreshFavicon?: (bookmark: Bookmark) => Promise<void>;
-  faviconLoadingStates: Record<string, boolean>;
-  collections: Collection[];
-  onToggleFavorite: (id: string, isFavorite: boolean) => void;
+  options: SectionOptions;
+  loading?: boolean;
 }
 
-export const BookmarkSection: React.FC<BookmarkSectionProps> = ({
-  bookmarks,
-  sectionTitle,
-  isSubSection = false,
-  isLoading = false,
-  showSectionSkeleton = false,
-  viewMode,
-  onEdit,
-  onDelete,
-  onRefreshFavicon,
-  faviconLoadingStates,
-  collections,
-  onToggleFavorite,
-}) => {
-  const { t } = useTranslation();
+const layouts = {
+  grid: "grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4",
+  list: "surface p-1.5 sm:p-2",
+  icons: "grid grid-cols-2 gap-2 min-[510px]:grid-cols-3",
+};
 
-  // 로딩 중이거나 북마크가 없을 때 섹션 헤더만 표시하지 않음 (북마크가 없으면 null 반환)
-  if (!isLoading && bookmarks.length === 0) return null;
+const skeletons = {
+  grid: BookmarkCardSkeleton,
+  list: BookmarkListItemSkeleton,
+  icons: MobileIconSkeleton,
+};
+
+export const BookmarkSection = ({ bookmarks, options, loading = false }: BookmarkSectionProps) => {
+  const { layout, collections, onActions, onToggleFavorite, faviconLoadingStates } = options;
+  const Skeleton = skeletons[layout];
+  const Item = layout === "grid" ? SortableBookmarkCard : SortableBookmarkListItem;
 
   return (
-    <div
-      className={`space-y-4 ${
-        isSubSection
-          ? "ml-4 border-l-2 border-purple-200 dark:border-purple-700 pl-6"
-          : ""
-      }`}
-    >
-      {/* 섹션 헤더 또는 스켈레톤 */}
-      {(sectionTitle || (isLoading && showSectionSkeleton)) && (
-        <div
-          className={`flex items-center gap-3 ${isSubSection ? "mt-6" : ""}`}
-        >
-          {isLoading && showSectionSkeleton ? (
-            // 섹션 헤더 스켈레톤 (그룹화된 북마크 뷰에서 로딩 중일 때 표시)
-            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-gray-100 dark:bg-white/[0.06]">
-              <div className="w-5 h-5 bg-gray-200 dark:bg-white/[0.08] rounded flex-shrink-0 animate-pulse" />
-              <div className="h-4 bg-gray-200 dark:bg-white/[0.08] rounded w-32 animate-pulse" />
-              <div className="h-5 bg-gray-200 dark:bg-white/[0.08] rounded-full w-12 animate-pulse" />
-            </div>
-          ) : sectionTitle ? (
-            // 실제 섹션 헤더
-            <div className="flex items-center gap-2 px-3 py-2 rounded-full border border-violet-200 dark:border-violet-500/30 bg-white dark:bg-white/[0.04]">
-              <Folder className="w-3 h-3 text-violet-500 dark:text-violet-400 flex-shrink-0" />
-              <h3 className="font-semibold text-sm text-violet-700 dark:text-violet-300">
-                {sectionTitle}
-              </h3>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-violet-100 dark:bg-violet-500/20 text-violet-600 dark:text-violet-300 font-medium">
-                {t("bookmarks.count", { count: bookmarks.length })}
-              </span>
-            </div>
-          ) : null}
-        </div>
-      )}
-      {/* 북마크 그리드/리스트 또는 스켈레톤 */}
-      {isLoading ? (
-        <>
-          {/* 모바일 아이콘 뷰 스켈레톤 */}
-          <div className="block sm:hidden">
-            <div className="grid grid-cols-5 gap-2 p-3 justify-items-center">
-              {Array.from({ length: 10 }).map((_, idx) => (
-                <MobileIconSkeleton key={`skeleton-mobile-${idx}`} />
-              ))}
-            </div>
-          </div>
-
-          {/* 데스크톱 뷰 스켈레톤 */}
-          <div className="hidden sm:block">
-            <div
-              className={
-                viewMode === "grid"
-                  ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 lg:gap-5"
-                  : "space-y-3"
-              }
-            >
-              {Array.from({ length: 6 }).map((_, idx) =>
-                viewMode === "grid" ? (
-                  <BookmarkCardSkeleton key={`skeleton-${idx}`} />
-                ) : (
-                  <BookmarkListItemSkeleton key={`skeleton-${idx}`} />
-                )
-              )}
-            </div>
-          </div>
-        </>
-      ) : (
-        <div
-          className={
-            viewMode === "grid"
-              ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 lg:gap-5"
-              : "space-y-3"
-          }
-        >
-          {bookmarks.map((bookmark) =>
-            viewMode === "grid" ? (
-              <SortableBookmarkCard
-                key={bookmark.id}
-                bookmark={bookmark}
-                onEdit={onEdit}
-                onDelete={onDelete}
-                onRefreshFavicon={
-                  onRefreshFavicon
-                    ? () => onRefreshFavicon(bookmark)
-                    : async () => {}
-                }
-                faviconLoading={faviconLoadingStates[bookmark.id] || false}
-                collections={collections}
-                onToggleFavorite={onToggleFavorite}
-              />
-            ) : (
-              <SortableBookmarkListItem
-                key={bookmark.id}
-                bookmark={bookmark}
-                onEdit={onEdit}
-                onDelete={onDelete}
-                onRefreshFavicon={
-                  onRefreshFavicon
-                    ? () => onRefreshFavicon(bookmark)
-                    : undefined
-                }
-                faviconLoading={faviconLoadingStates[bookmark.id] || false}
-                collections={collections}
-                onToggleFavorite={onToggleFavorite}
-              />
-            )
-          )}
-        </div>
-      )}
+    <div className={layouts[layout]} aria-busy={loading}>
+      {loading ? (
+        Array.from({ length: layout === "icons" ? 9 : 6 }, (_, i) => <Skeleton key={i} />)
+      ) : layout === "icons" ? (
+        <MobileIconView bookmarks={bookmarks} options={options} />
+      ) : bookmarks.map((bookmark) => (
+        <Item
+          key={bookmark.id}
+          bookmark={bookmark}
+          canReorder={options.canReorder}
+          collections={collections}
+          faviconLoading={!!faviconLoadingStates[bookmark.id]}
+          onActions={onActions}
+          onToggleFavorite={onToggleFavorite}
+        />
+      ))}
     </div>
   );
 };

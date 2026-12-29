@@ -1,29 +1,43 @@
-import React from "react";
-import { BookOpen } from "lucide-react";
+import { Bookmark, Plus, RotateCcw, SearchX, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-interface EmptyBookmarkStateProps {
-  searchTerm?: string;
+export interface BookmarkEmptyProps {
+  hasSearch: boolean;
+  hasTag: boolean;
+  favoritesOnly: boolean;
+  onResetFilters: () => void;
+  onAdd: () => void;
 }
 
-export const EmptyBookmarkState: React.FC<EmptyBookmarkStateProps> = ({
-  searchTerm,
-}) => {
+export const EmptyBookmarkState = ({
+  hasSearch,
+  hasTag,
+  favoritesOnly,
+  onResetFilters,
+  onAdd,
+}: BookmarkEmptyProps) => {
   const { t } = useTranslation();
+  const filtered = hasSearch || hasTag;
+  const Icon = filtered ? SearchX : favoritesOnly ? Star : Bookmark;
 
   return (
-    <div className="flex flex-col items-center justify-center py-16 px-6">
-      <div className="w-20 h-20 bg-gradient-to-br from-blue-500 to-purple-600 rounded-3xl flex items-center justify-center mb-6 shadow-xl">
-        <BookOpen className="w-10 h-10 text-white" />
-      </div>
-      <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3">
-        {t("bookmarks.noBookmarksFound")}
-      </h3>
-      <p className="text-slate-500 dark:text-slate-400 text-center max-w-md">
-        {searchTerm
-          ? t("bookmarks.noSearchResults")
-          : t("bookmarks.addFirstBookmark")}
-      </p>
+    <div className="surface flex flex-col items-center gap-3 px-5 py-12 text-center sm:py-20">
+      <Icon size={28} className="text-[var(--muted)]" aria-hidden="true" />
+      <h2 className="text-lg font-semibold text-[var(--ink)]">
+        {filtered
+          ? t("bookmarks.noBookmarksFound")
+          : favoritesOnly ? t("bookmarks.noFavorites") : t("bookmarks.addFirstBookmark")}
+      </h2>
+      {hasSearch && <p className="text-sm text-[var(--muted)]">{t("bookmarks.noSearchResults")}</p>}
+      {filtered ? (
+        <button type="button" onClick={onResetFilters} className="tool-button mt-2">
+          <RotateCcw size={15} /> {t("dashboard.reset")}
+        </button>
+      ) : (
+        <button type="button" onClick={onAdd} className="primary-button mt-2">
+          <Plus size={16} /> {t("bookmarks.addBookmark")}
+        </button>
+      )}
     </div>
   );
 };

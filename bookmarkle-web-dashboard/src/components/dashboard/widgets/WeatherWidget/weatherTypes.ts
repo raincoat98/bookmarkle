@@ -1,4 +1,5 @@
 export interface WeatherData {
+  isSample?: boolean;
   temperature: number;
   description: string;
   icon: string;
@@ -9,6 +10,7 @@ export interface WeatherData {
 }
 
 export interface WeeklyWeatherData {
+  isSample?: boolean;
   date: string;
   temperature: {
     min: number;

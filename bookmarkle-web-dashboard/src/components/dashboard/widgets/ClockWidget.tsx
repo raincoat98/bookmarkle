@@ -1,67 +1,52 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { WeatherWidget } from "./WeatherWidget";
 
-export const ClockWidget: React.FC = () => {
+const ClockFace = () => {
   const { i18n } = useTranslation();
-  const [now, setNow] = useState(new Date());
+  const locale = i18n.resolvedLanguage ?? "ko";
+  const [now, setNow] = useState(() => new Date());
+  const date = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: "full" }), [locale]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
 
-  const hours24 = now.getHours();
-  const hours12 = hours24 % 12 || 12;
-  const minutes = now.getMinutes().toString().padStart(2, "0");
-  const seconds = now.getSeconds().toString().padStart(2, "0");
-  const ampm =
-    hours24 >= 12
-      ? i18n.language === "ko" ? "오후" : i18n.language === "ja" ? "午後" : "PM"
-      : i18n.language === "ko" ? "오전" : i18n.language === "ja" ? "午前" : "AM";
-
-  const locale =
-    i18n.language === "ko" ? "ko-KR" : i18n.language === "ja" ? "ja-JP" : "en-US";
-
-  const dateStr = now.toLocaleDateString(locale, {
-    year: "numeric", month: "long", day: "numeric", weekday: "long",
-  });
+  const hour = now.getHours();
+  const period = hour < 12
+    ? locale === "ko" ? "오전" : locale === "ja" ? "午前" : "AM"
+    : locale === "ko" ? "오후" : locale === "ja" ? "午後" : "PM";
+  const hours = String(hour % 12 || 12).padStart(2, "0");
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+  const seconds = String(now.getSeconds()).padStart(2, "0");
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
-      {/* 시계 */}
-      <div className="sm:col-span-2 relative bg-white dark:bg-[#111113] rounded-xl border border-gray-200/80 dark:border-white/[0.06] px-4 py-3 sm:px-5 sm:py-4 flex flex-col items-center justify-center text-center overflow-hidden min-h-[110px] sm:min-h-[120px]">
-        {/* 배경 글로우 */}
-        <div className="absolute w-32 h-32 rounded-full bg-violet-500/[0.07] dark:bg-violet-500/[0.10] blur-2xl -top-8 -left-6 pointer-events-none" />
-        <div className="absolute w-24 h-24 rounded-full bg-indigo-500/[0.05] dark:bg-indigo-500/[0.08] blur-xl -bottom-6 right-2 pointer-events-none" />
-
-        {/* AM/PM 뱃지 */}
-        <span className="relative text-[10px] font-semibold text-violet-500 dark:text-violet-400 tracking-[0.22em] uppercase mb-1.5">
-          {ampm}
+    <div className="flex min-w-0 items-center justify-between gap-3 border-[var(--rule)] border-b pb-3 [@container(max-width:21rem)]:flex-col [@container(max-width:21rem)]:gap-2 [@container(min-width:34rem)]:flex-col [@container(min-width:34rem)]:justify-center [@container(min-width:34rem)]:border-b-0 [@container(min-width:34rem)]:border-r [@container(min-width:34rem)]:pb-0 [@container(min-width:34rem)]:pr-5">
+      <time
+        dateTime={`${String(hour).padStart(2, "0")}:${minutes}:${seconds}`}
+        className="flex shrink-0 items-baseline whitespace-nowrap font-medium leading-none tabular-nums text-[var(--muted)]"
+      >
+        <span className={locale === "en" ? "order-last ml-2 text-sm" : "mr-2 text-sm"}>
+          {period}
         </span>
-
-        {/* 메인 시간 */}
-        <div className="relative flex items-baseline tabular-nums leading-none">
-          <span className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white tracking-tighter">
-            {hours12.toString().padStart(2, "0")}
-            <span className="text-gray-300 dark:text-white/20 mx-0.5">:</span>
-            {minutes}
-          </span>
-          <span className="text-base sm:text-lg font-normal text-gray-400 dark:text-white/30 mb-0.5 ml-0.5">
-            :{seconds}
-          </span>
-        </div>
-
-        {/* 날짜 */}
-        <p className="relative text-[11px] text-gray-400 dark:text-white/35 mt-2 tracking-wide font-medium">
-          {dateStr}
-        </p>
-      </div>
-
-      {/* 날씨 */}
-      <div className="sm:col-span-3">
-        <WeatherWidget />
-      </div>
+        <span className="text-[clamp(2.25rem,10cqi,3rem)] font-semibold leading-none tracking-[-0.055em] text-[var(--ink)] [@container(min-width:34rem)]:text-[clamp(2.25rem,6.5cqi,3.5rem)]">
+          {hours}:{minutes}
+        </span>
+        <span className="ml-1 text-lg leading-none">:{seconds}</span>
+      </time>
+      <span className="text-balance text-right text-[13px] font-medium leading-5 text-[var(--muted)] [word-break:keep-all] [@container(min-width:34rem)]:text-center">
+        {date.format(now)}
+      </span>
     </div>
   );
 };
+
+export const ClockWidget: React.FC = () => (
+  <div className="surface h-full min-w-0 [container-type:inline-size]">
+    <div className="grid h-full grid-cols-1 content-center gap-2 p-4 [@container(min-width:34rem)]:grid-cols-[2fr_3fr] [@container(min-width:34rem)]:gap-5 [@container(min-width:34rem)]:p-5">
+      <ClockFace />
+      <WeatherWidget />
+    </div>
+  </div>
+);

@@ -45,22 +45,15 @@ export const useFilteredBookmarks = (
   );
 
   return useMemo(() => {
-    const filtered = bookmarks.filter((bookmark) => {
-      const matchesSearch = searchTerm
-        ? bookmark.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          bookmark.url.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          (bookmark.description &&
-            bookmark.description
-              .toLowerCase()
-              .includes(searchTerm.toLowerCase()))
-        : true;
-
-      const matchesTag = selectedTag
-        ? bookmark.tags && bookmark.tags.includes(selectedTag)
-        : true;
-
-      return matchesSearch && matchesTag;
-    });
+    const term = searchTerm.trim().toLowerCase();
+    const filtered = term || selectedTag ? bookmarks.filter((bookmark) => {
+      if (selectedTag && !bookmark.tags?.includes(selectedTag)) return false;
+      return !term ||
+        bookmark.title.toLowerCase().includes(term) ||
+        bookmark.url.toLowerCase().includes(term) ||
+        bookmark.description?.toLowerCase().includes(term) ||
+        bookmark.tags?.some((tag) => tag.toLowerCase().includes(term));
+    }) : bookmarks;
 
     if (
       selectedCollection !== "all" &&

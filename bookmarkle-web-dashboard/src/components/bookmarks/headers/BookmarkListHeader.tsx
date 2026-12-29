@@ -1,75 +1,106 @@
-import React from "react";
-import { BookmarkSort } from "../filters/BookmarkSort";
-import type { SortOption } from "../../../types";
+import { useState, type ReactNode } from "react";
+import { Check, LayoutGrid, List, Pencil, SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Pencil, X } from "lucide-react";
+import type { SortOption } from "../../../types";
+import { bookmarkSortOptions } from "../../../utils/bookmarkSortOptions";
+import { WorkspaceDialog } from "../../common/WorkspaceDialog";
+import { BookmarkSort } from "../filters/BookmarkSort";
+import { TagChoices, type TagFilterProps } from "../filters/TagFilter";
 
-interface BookmarkListHeaderProps {
-  totalCount: number;
+export interface BookmarkListControls extends TagFilterProps {
+  collectionLabel: string;
+  loading: boolean;
   currentSort: SortOption;
   onSortChange: (sort: SortOption) => void;
-  loading?: boolean;
-  rightContent?: React.ReactNode;
-  collectionLabel?: string;
-  isEditMode?: boolean;
-  onToggleEditMode?: () => void;
+  viewMode: "grid" | "list";
+  onViewModeChange: (mode: "grid" | "list") => void;
 }
 
-export const BookmarkListHeader: React.FC<BookmarkListHeaderProps> = ({
-  totalCount,
-  currentSort,
-  onSortChange,
-  loading = false,
-  rightContent,
-  collectionLabel,
-  isEditMode = false,
-  onToggleEditMode,
-}) => {
-  const { t } = useTranslation();
+interface BookmarkListHeaderProps extends BookmarkListControls {
+  wide: boolean;
+  totalCount: number;
+  isEditMode: boolean;
+  onToggleEditMode?: () => void;
+  children?: ReactNode;
+}
 
-  if (loading) {
-    return (
-      <div className="flex justify-between items-center relative z-40">
-        <div className="h-5 bg-gray-200 dark:bg-white/[0.08] rounded w-32 animate-pulse"></div>
-        <div className="flex items-center gap-2 sm:gap-3">
-          {rightContent}
-          <div className="h-9 bg-gray-200 dark:bg-white/[0.08] rounded-lg w-40 animate-pulse"></div>
-        </div>
-      </div>
-    );
-  }
+const views = [
+  { mode: "grid", icon: LayoutGrid, label: "bookmarks.gridView" },
+  { mode: "list", icon: List, label: "bookmarks.listView" },
+] as const;
+
+export const BookmarkListHeader = ({
+  wide, totalCount, collectionLabel, loading, currentSort, onSortChange,
+  viewMode, onViewModeChange, isEditMode, onToggleEditMode, children, ...tagProps
+}: BookmarkListHeaderProps) => {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const editLabel = t(isEditMode ? "common.done" : "common.edit");
+  const viewButtons = views.map(({ mode, icon: Icon, label }) => (
+    <button
+      key={mode} type="button" onClick={() => onViewModeChange(mode)}
+      title={t(label)} aria-label={t(label)} aria-pressed={viewMode === mode}
+      className={wide ? "icon-button aria-pressed:bg-[var(--selected)] aria-pressed:text-[var(--accent)]" : "settings-choice flex-1 justify-center px-1"}
+    >
+      <Icon size={17} />{!wide && t(label)}
+    </button>
+  ));
 
   return (
-    <div className="flex justify-between items-center relative z-40">
-      <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-        <span>{t("bookmarks.totalBookmarks", { count: totalCount })}</span>
-        {collectionLabel && (
-          <>
-            <span className="text-gray-300 dark:text-white/20">·</span>
-            <span className="font-medium text-violet-600 dark:text-violet-400">
-              {collectionLabel}
-            </span>
-          </>
-        )}
+    <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3">
+      <div className="flex min-w-0 flex-[1_1_8rem] items-center gap-2.5">
+        <h1 className="min-w-0 text-xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-2xl">{collectionLabel}</h1>
+        <span role="status" className="shrink-0 text-sm tabular-nums text-[var(--muted)]">
+          {!loading && <>
+            <span aria-hidden="true">{t("bookmarks.count", { count: totalCount })}</span>
+            <span className="sr-only">{t("bookmarks.totalBookmarks", { count: totalCount })}</span>
+          </>}
+        </span>
       </div>
-      <div className="flex items-center gap-2 sm:gap-3">
-        {rightContent}
-        {/* 모바일 편집 모드 버튼 */}
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        {children}
         {onToggleEditMode && (
-          <button
-            onClick={onToggleEditMode}
-            className={`sm:hidden flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors touch-manipulation ${
-              isEditMode
-                ? "bg-violet-600 text-white border-violet-600"
-                : "bg-white dark:bg-[#111113] text-gray-700 dark:text-gray-300 border-gray-200 dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/5"
-            }`}
-          >
-            {isEditMode ? <X className="w-3.5 h-3.5" /> : <Pencil className="w-3.5 h-3.5" />}
-            {isEditMode ? t("common.done") : t("common.edit")}
+          <button type="button" onClick={onToggleEditMode} aria-pressed={isEditMode} aria-label={editLabel} title={editLabel}
+            className={isEditMode ? "primary-button px-2" : "tool-button px-2"}>
+            {isEditMode ? <Check size={15} /> : <Pencil size={15} />}
           </button>
         )}
-        <BookmarkSort currentSort={currentSort} onSortChange={onSortChange} />
+        {wide ? <>
+          <BookmarkSort currentSort={currentSort} onSortChange={onSortChange} />
+          <div className="flex rounded-xl border border-[var(--rule)] bg-[var(--panel)] p-0.5">{viewButtons}</div>
+        </> : <>
+          <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="tool-button px-2.5">
+            <SlidersHorizontal size={16} />{t("bookmarks.viewOptions")}
+          </button>
+          {open && (
+            <WorkspaceDialog
+              mobileSheet
+              title={t("bookmarks.viewOptions")}
+              onClose={() => setOpen(false)}
+              footer={<button className="primary-button min-h-11 w-full" onClick={() => setOpen(false)}>{t("common.done")}</button>}
+            >
+              <div className="flex gap-2">{viewButtons}</div>
+              <fieldset className="mt-5 min-w-0">
+                <legend className="mb-2 text-sm font-semibold">{t("bookmarks.sort")}</legend>
+                <div className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--subtle)] p-1">
+                  {bookmarkSortOptions.map((option) => (
+                    <button key={option.label} type="button" aria-pressed={option === currentSort} onClick={() => onSortChange(option)}
+                      className="flex min-h-10 items-center justify-between gap-1 rounded-lg px-2 text-left text-[13px] text-[var(--muted)] aria-pressed:bg-[var(--panel)] aria-pressed:font-semibold aria-pressed:text-[var(--accent)]">
+                      {t(option.label)}{option === currentSort && <Check className="shrink-0" size={15} />}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              {(tagProps.tags.length > 0 || tagProps.selectedTag) && (
+                <fieldset className="mt-5 min-w-0">
+                  <legend className="mb-2 text-sm font-semibold">{t("bookmarks.filterByTag")}</legend>
+                  <TagChoices {...tagProps} />
+                </fieldset>
+              )}
+            </WorkspaceDialog>
+          )}
+        </>}
       </div>
-    </div>
+    </header>
   );
 };

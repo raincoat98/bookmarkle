@@ -1,5 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap");
 
+@import "./tokens.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -263,80 +265,116 @@
   }
 }
 
-@layer utilities {
-  /* 성경말씀 위젯 애니메이션 */
-  @keyframes float-horizontal {
-    0%,
-    100% {
-      transform: translateX(-100%) translateY(0px);
-      opacity: 0;
-    }
-    25% {
-      opacity: 1;
-    }
-    50% {
-      transform: translateX(100%) translateY(-10px);
-      opacity: 0.8;
-    }
-    75% {
-      opacity: 1;
-    }
+@layer components {
+  .workspace {
+    color: var(--ink);
+    background: var(--canvas);
+    letter-spacing: -0.012em;
+    line-height: 1.55;
   }
 
-  @keyframes float-horizontal-reverse {
-    0%,
-    100% {
-      transform: translateX(100%) translateY(0px);
-      opacity: 0;
-    }
-    25% {
-      opacity: 1;
-    }
-    50% {
-      transform: translateX(-100%) translateY(10px);
-      opacity: 0.8;
-    }
-    75% {
-      opacity: 1;
-    }
+  .workspace-page {
+    width: 100%;
+    max-width: 1440px;
+    min-width: 0;
+    margin-inline: auto;
+    padding: 16px;
+    padding-bottom: max(32px, env(safe-area-inset-bottom));
   }
 
-  @keyframes gentle-float {
-    0%,
-    100% {
-      transform: translateY(0px) rotate(0deg);
+  @media (min-width: 640px) {
+    .workspace-page { padding: 24px; }
+  }
+
+  @media (min-width: 1280px) {
+    .workspace-page { padding: 32px 36px; }
+  }
+
+  .surface {
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-panel);
+    min-width: 0;
+  }
+
+  .tool-button, .primary-button, .danger-button, .icon-button {
+    @apply inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap text-sm font-medium;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: var(--radius-control);
+    color: var(--muted);
+    transition: background-color 120ms, color 120ms;
+  }
+
+  .tool-button {
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+  }
+
+  .icon-button {
+    width: 36px;
+    padding: 0;
+  }
+
+  .icon-button:hover, .tool-button:hover {
+    background: var(--subtle);
+    color: var(--ink);
+  }
+
+  .primary-button, .danger-button {
+    min-height: 38px;
+    padding: 0 16px;
+    background: var(--action);
+    color: var(--on-action);
+  }
+
+  .primary-button:hover { background: color-mix(in oklch, var(--action), black 12%); }
+  .danger-button { background: var(--danger-fill); }
+  .danger-button:hover { background: color-mix(in oklch, var(--danger-fill), black 12%); }
+  :is(.tool-button, .icon-button, .primary-button, .danger-button):disabled { cursor: not-allowed; opacity: 0.45; }
+
+  .workspace-input {
+    @apply min-h-[42px] w-full min-w-0 border px-3 py-2 text-base sm:text-sm;
+    color: var(--ink);
+    background: var(--panel);
+    border-color: var(--rule);
+    border-radius: var(--radius-control);
+  }
+  .workspace-input::placeholder { color: var(--muted); }
+  .workspace-input:focus, .workspace :where(input, textarea):focus-visible:not(.outline-none) {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .settings-heading {
+    @apply flex items-center gap-2 text-base font-semibold;
+  }
+  .settings-heading > svg { color: var(--muted); flex-shrink: 0; }
+
+  .settings-choice {
+    @apply flex min-w-0 items-center gap-2 rounded-xl border p-3 text-sm font-medium;
+    border-color: var(--rule);
+  }
+  .settings-choice:hover { background: var(--subtle); }
+  .settings-choice[aria-pressed=true] {
+    background: var(--selected);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .workspace :where(button, a, [tabindex], select):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .workspace *, .workspace *::before, .workspace *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
-    50% {
-      transform: translateY(-20px) rotate(180deg);
-    }
-  }
-
-  @keyframes sparkle {
-    0%,
-    100% {
-      opacity: 0;
-      transform: scale(0);
-    }
-    50% {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-
-  .animate-float-horizontal {
-    animation: float-horizontal 15s infinite ease-in-out;
-  }
-
-  .animate-float-horizontal-reverse {
-    animation: float-horizontal-reverse 20s infinite ease-in-out;
-  }
-
-  .animate-gentle-float {
-    animation: gentle-float 6s infinite ease-in-out;
-  }
-
-  .animate-sparkle {
-    animation: sparkle 4s infinite ease-in-out;
   }
 }
 

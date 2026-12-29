@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../../../../stores/auth/authStore";
 import {
   getUserWeatherLocation,
@@ -12,53 +13,35 @@ import type {
   OpenWeatherForecastItem,
 } from "./weatherTypes";
 
-// 기본 주간 날씨 데이터
-const getDefaultWeeklyWeather = (): WeeklyWeatherData[] => [
-  {
-    date: new Date().toISOString().split("T")[0],
-    temperature: { min: 15, max: 25 },
-    description: "맑음",
-    icon: "01d",
-  },
-  {
-    date: new Date(Date.now() + 86400000).toISOString().split("T")[0],
-    temperature: { min: 16, max: 26 },
-    description: "구름 많음",
-    icon: "02d",
-  },
-  {
-    date: new Date(Date.now() + 172800000).toISOString().split("T")[0],
-    temperature: { min: 14, max: 24 },
-    description: "비",
-    icon: "10d",
-  },
-  {
-    date: new Date(Date.now() + 259200000).toISOString().split("T")[0],
-    temperature: { min: 13, max: 23 },
-    description: "맑음",
-    icon: "01d",
-  },
-  {
-    date: new Date(Date.now() + 345600000).toISOString().split("T")[0],
-    temperature: { min: 12, max: 22 },
-    description: "구름 많음",
-    icon: "02d",
-  },
-];
+const sampleText = {
+  ko: { city: "서울역", clear: "맑음", cloudy: "구름 많음", rain: "비" },
+  en: { city: "Seoul Station", clear: "Clear", cloudy: "Cloudy", rain: "Rain" },
+  ja: { city: "ソウル駅", clear: "晴れ", cloudy: "曇り", rain: "雨" },
+};
 
-// 기본 날씨 데이터
-const getDefaultWeather = (): WeatherData => ({
-  temperature: 22,
-  description: "맑음",
-  icon: "01d",
-  city: "서울역",
-  humidity: 65,
-  windSpeed: 12,
-  feelsLike: 24,
-});
+type WeatherLocale = keyof typeof sampleText;
+
+const getDefaultWeeklyWeather = (locale: WeatherLocale): WeeklyWeatherData[] => {
+  const { clear, cloudy, rain } = sampleText[locale];
+  return [
+    { temperature: { min: 15, max: 25 }, description: clear, icon: "01d" },
+    { temperature: { min: 16, max: 26 }, description: cloudy, icon: "02d" },
+    { temperature: { min: 14, max: 24 }, description: rain, icon: "10d" },
+    { temperature: { min: 13, max: 23 }, description: clear, icon: "01d" },
+    { temperature: { min: 12, max: 22 }, description: cloudy, icon: "02d" },
+  ].map((day, index) => ({
+    ...day,
+    isSample: true,
+    date: new Date(Date.now() + index * 86400000).toISOString().slice(0, 10),
+  }));
+};
 
 export const useWeather = () => {
   const { user } = useAuthStore();
+  const { i18n } = useTranslation();
+  const language = i18n.resolvedLanguage;
+  const locale = language === "en" || language === "ja" ? language : "ko";
+  const weatherLanguage = locale === "ko" ? "kr" : locale;
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [weeklyWeather, setWeeklyWeather] = useState<WeeklyWeatherData[]>([]);
   const [hourlyWeather, setHourlyWeather] = useState<HourlyWeatherData[]>([]);
@@ -118,7 +101,7 @@ export const useWeather = () => {
       }
 
       const response = await fetch(
-        `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric&lang=kr`
+        `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric&lang=${weatherLanguage}`
       );
 
       if (!response.ok) {
@@ -145,7 +128,8 @@ export const useWeather = () => {
         return itemTime >= nowTime && itemTime <= tomorrow24hTime;
       });
 
-      // 시간별 날씨 데이터 변환
+      // 자정 이후의 예보도 오늘 예보 뒤에 표시합니다.
+      todayData.sort((a, b) => a.dt - b.dt);
       const hourlyData: HourlyWeatherData[] = todayData.map((item) => {
         const date = new Date(item.dt * 1000);
         return {
@@ -157,27 +141,24 @@ export const useWeather = () => {
         };
       });
 
-      // 시간 순으로 정렬
-      hourlyData.sort((a, b) => a.hour - b.hour);
-
       setHourlyWeather(hourlyData);
     } catch (error) {
       console.log("시간별 날씨 정보 가져오기 실패:", error);
       setHourlyWeather([]);
     }
-  }, []);
+  }, [weatherLanguage]);
 
   // 이번주 날씨 데이터 가져오기
   const fetchWeeklyWeather = useCallback(async (lat: number, lon: number) => {
     try {
       const API_KEY = import.meta.env.VITE_OPENWEATHER_API_KEY;
       if (!API_KEY) {
-        setWeeklyWeather(getDefaultWeeklyWeather());
+        setWeeklyWeather(getDefaultWeeklyWeather(locale));
         return;
       }
 
       const response = await fetch(
-        `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric&lang=kr`
+        `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric&lang=${weatherLanguage}`
       );
 
       if (!response.ok) {
@@ -235,9 +216,9 @@ export const useWeather = () => {
       setWeeklyWeather(weeklyData.slice(0, 7)); // 최대 7일
     } catch (error) {
       console.log("주간 날씨 정보 가져오기 실패:", error);
-      setWeeklyWeather(getDefaultWeeklyWeather());
+      setWeeklyWeather(getDefaultWeeklyWeather(locale));
     }
-  }, []);
+  }, [locale, weatherLanguage]);
 
   // 특정 위치로 날씨 데이터 가져오기
   const fetchWeatherWithLocation = useCallback(
@@ -252,7 +233,7 @@ export const useWeather = () => {
         }
 
         const response = await fetch(
-          `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric&lang=kr`
+          `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric&lang=${weatherLanguage}`
         );
 
         if (!response.ok) {
@@ -284,13 +265,23 @@ export const useWeather = () => {
         setError("날씨 정보를 가져올 수 없습니다");
 
         // 기본 날씨 데이터 (API 실패 시)
-        setWeather(getDefaultWeather());
-        setWeeklyWeather(getDefaultWeeklyWeather());
+        setWeather({
+          isSample: true,
+          temperature: 22,
+          description: sampleText[locale].clear,
+          icon: "01d",
+          city: sampleText[locale].city,
+          humidity: 65,
+          windSpeed: 12,
+          feelsLike: 24,
+        });
+        setWeeklyWeather(getDefaultWeeklyWeather(locale));
+        setHourlyWeather([]);
       } finally {
         setLoading(false);
       }
     },
-    [fetchWeeklyWeather, fetchHourlyWeather]
+    [fetchWeeklyWeather, fetchHourlyWeather, locale, weatherLanguage]
   );
 
   // 날씨 데이터 가져오기
