@@ -138,9 +138,7 @@ export const LandingPage: React.FC = () => {
         >
           {/* Logo */}
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shadow-sm">
-              <BookOpen className="w-4 h-4 text-white" />
-            </div>
+            <img src="/icons/icon.svg" alt="" width="36" height="36" />
             <span className="font-bold text-lg tracking-tight">북마클</span>
           </div>
 
@@ -426,9 +424,7 @@ export const LandingPage: React.FC = () => {
       <footer className="px-4 py-10 border-t border-gray-100 dark:border-gray-800">
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center">
-              <BookOpen className="w-3.5 h-3.5 text-white" />
-            </div>
+            <img src="/icons/icon.svg" alt="" width="28" height="28" />
             <span className="font-bold text-sm tracking-tight">북마클</span>
           </div>
           <p className="text-xs text-gray-400 dark:text-gray-500">

@@ -23,26 +23,10 @@ const firebaseProjectId =
 
 console.log("📝 환경 변수 주입 중...\n");
 
-// manifest.json 확인 및 아이콘 처리
-const manifestPath = path.join(distDir, "manifest.json");
-if (fs.existsSync(manifestPath)) {
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-  const iconFiles = ["icon16.png", "icon48.png", "icon128.png"];
-  const iconsDir = path.join(__dirname, "icons");
-  const missingIcons = iconFiles.filter(
-    (icon) => !fs.existsSync(path.join(iconsDir, icon))
-  );
-
-  if (missingIcons.length > 0) {
-    delete manifest.icons;
-    if (manifest.action) {
-      delete manifest.action.default_icon;
-    }
-    fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), "utf8");
-    console.log(
-      "✅ 아이콘 파일 없음 - manifest.json에서 아이콘 참조 제거 완료"
-    );
-  }
+// 배포 파일에 아이콘이 누락된 경우 잘못된 패키지를 만들지 않습니다.
+const manifest = JSON.parse(fs.readFileSync(path.join(distDir, "manifest.json"), "utf8"));
+for (const icon of Object.values(manifest.icons)) {
+  fs.accessSync(path.join(distDir, icon));
 }
 
 // background.js에 SIGNIN_POPUP_URL 및 FIREBASE_PROJECT_ID 주입

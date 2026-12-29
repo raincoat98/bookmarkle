@@ -1,5 +1,4 @@
 import React from "react";
-import { BookOpen } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 interface EmptyBookmarkStateProps {
@@ -13,9 +12,7 @@ export const EmptyBookmarkState: React.FC<EmptyBookmarkStateProps> = ({
 
   return (
     <div className="flex flex-col items-center justify-center py-16 px-6">
-      <div className="w-20 h-20 bg-gradient-to-br from-blue-500 to-purple-600 rounded-3xl flex items-center justify-center mb-6 shadow-xl">
-        <BookOpen className="w-10 h-10 text-white" />
-      </div>
+      <img src="/icons/icon.svg" alt="" width="64" height="64" className="mb-6" />
       <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3">
         {t("bookmarks.noBookmarksFound")}
       </h3>

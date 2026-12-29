@@ -14,21 +14,8 @@
   flex: 1;
 }
 
-.brand-icon {
-  width: 35px;
-  height: 35px;
-  padding: 5px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #7a56ff, #b277ff);
-  display: grid;
-  place-items: center;
-  font-size: 22px;
-  box-shadow: 0 6px 18px rgba(122, 86, 255, 0.5);
-}
-
-.brand-icon svg {
-  color: #fff;
-  fill: currentColor;
+.login-controls .brand-block {
+  margin-bottom: 16px;
 }
 
 .brand-title {

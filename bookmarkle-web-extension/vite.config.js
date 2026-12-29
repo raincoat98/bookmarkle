@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
 import { resolve } from "path";
-import { readdirSync, copyFileSync, mkdirSync, existsSync } from "fs";
+import { readdirSync, readFileSync, copyFileSync, mkdirSync, existsSync } from "fs";
 import { fileURLToPath } from "url";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
@@ -69,19 +69,11 @@ const copyAssetsPlugin = {
       });
 
       // 아이콘 파일 복사
-      const iconFiles = ["icon16.png", "icon48.png", "icon128.png"];
-      const iconsDir = resolve(__dirname, "icons");
-      const distIconsDir = resolve(__dirname, "dist", "icons");
-      if (!existsSync(distIconsDir)) {
-        mkdirSync(distIconsDir, { recursive: true });
+      const manifest = JSON.parse(readFileSync(manifestSrc, "utf8"));
+      mkdirSync(resolve(__dirname, "dist", "icons"), { recursive: true });
+      for (const icon of Object.values(manifest.icons)) {
+        copyFileSync(resolve(__dirname, icon), resolve(__dirname, "dist", icon));
       }
-      iconFiles.forEach((iconFile) => {
-        const iconSrc = resolve(iconsDir, iconFile);
-        const iconDest = resolve(distIconsDir, iconFile);
-        if (existsSync(iconSrc)) {
-          copyFileSync(iconSrc, iconDest);
-        }
-      });
       console.log("✅ 아이콘 파일 복사 완료");
 
       // locales 폴더 복사

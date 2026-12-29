@@ -150,13 +150,11 @@ export const Drawer: React.FC<DrawerProps> = ({
                 to="/dashboard"
                 className={`flex items-center ${isDrawerCollapsed ? "justify-center" : "gap-2.5"}`}
               >
-                <div
-                  className={`bg-violet-600 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                    isDrawerCollapsed ? "w-7 h-7" : "w-8 h-8"
-                  }`}
-                >
-                  <BookOpen className={`text-white ${isDrawerCollapsed ? "w-3.5 h-3.5" : "w-4 h-4"}`} />
-                </div>
+                <img
+                  src="/icons/icon.svg"
+                  alt={isDrawerCollapsed ? "북마클" : ""}
+                  className={isDrawerCollapsed ? "w-7 h-7" : "w-8 h-8"}
+                />
                 {!isDrawerCollapsed && (
                   <span className="text-sm font-semibold text-gray-900 dark:text-white tracking-tight whitespace-nowrap">
                     북마클
@@ -276,9 +274,7 @@ export const Drawer: React.FC<DrawerProps> = ({
               to="/dashboard"
               className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2"
             >
-              <div className="w-7 h-7 bg-violet-600 rounded-lg flex items-center justify-center flex-shrink-0">
-                <BookOpen className="w-3.5 h-3.5 text-white" />
-              </div>
+              <img src="/icons/icon.svg" alt="" width="28" height="28" />
               <span className="text-sm font-semibold text-gray-900 dark:text-white tracking-tight">
                 북마클
               </span>

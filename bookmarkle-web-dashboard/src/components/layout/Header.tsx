@@ -12,7 +12,6 @@ import {
   LogOut,
   Shield,
   ChevronDown,
-  BookOpen,
 } from "lucide-react";
 import { isAdminUser } from "../../firebase";
 import { useState, useEffect, useRef } from "react";
@@ -81,9 +80,7 @@ export const Header = ({ showMenuButton = false }: HeaderProps) => {
               </button>
             )}
             <Link to="/dashboard" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 bg-violet-600 rounded-lg flex items-center justify-center flex-shrink-0">
-                <BookOpen className="w-4 h-4 text-white" />
-              </div>
+              <img src="/icons/icon.svg" alt="" width="32" height="32" />
               <span className="text-sm font-semibold text-gray-900 dark:text-white tracking-tight">
                 {t("common.appName")}
               </span>

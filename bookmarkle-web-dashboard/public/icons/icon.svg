@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" rx="112" fill="#7c3aed"/>
-  <path d="M160 128h192a32 32 0 0 1 32 32v256l-96-64-96 64V160a32 32 0 0 1 32-32z" fill="none" stroke="white" stroke-width="28" stroke-linejoin="round" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100">
+  <title>북마클</title>
+  <path fill="#7c3aed" d="M14 18A13 13 0 0 1 27 5H73A13 13 0 0 1 86 18V90C86 94 82 96 78.5 93.5L53 75.5Q50 73.4 47 75.5L21.5 93.5C18 96 14 94 14 90Z"/>
+  <path fill="#5125bd" d="M47 75.5 86 48V90C86 94 82 96 78.5 93.5L53 75.5Q50 73.4 47 75.5Z"/>
 </svg>

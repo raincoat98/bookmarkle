@@ -8,7 +8,6 @@ import {
   getBrowserCompatibilityMessage,
 } from "../../utils/browserDetection";
 import { getRefreshToken } from "../../firebase";
-import { BookOpen } from "lucide-react";
 
 export const LoginScreen = () => {
   const { login, loginWithEmail, signup, user } = useAuthStore();
@@ -352,9 +351,7 @@ export const LoginScreen = () => {
 
             {/* 로고 */}
             <div className="flex flex-col items-center mb-7">
-              <div className="w-12 h-12 bg-violet-600 rounded-2xl flex items-center justify-center mb-3 shadow-lg shadow-violet-500/25">
-                <BookOpen className="w-6 h-6 text-white" />
-              </div>
+              <img src="/icons/icon.svg" alt="" width="48" height="48" className="mb-3" />
               <h1 className="text-xl font-bold text-gray-900 dark:text-white tracking-tight">북마클</h1>
               <p className="text-sm text-gray-400 dark:text-gray-500 mt-0.5">
                 {isSignup ? "새 계정 만들기" : "다시 오신 것을 환영합니다"}
