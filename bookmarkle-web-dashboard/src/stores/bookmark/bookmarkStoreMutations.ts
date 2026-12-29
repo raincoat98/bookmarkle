@@ -9,6 +9,8 @@ import {
   Timestamp,
 } from "firebase/firestore";
 import { db } from "../../firebase";
+import { manualSort } from "../../utils/bookmarkSortOptions";
+import { sortBookmarks } from "../../utils/sortBookmarks";
 import type { Bookmark, BookmarkFormData } from "../../types";
 import { getFaviconUrl, refreshFavicon } from "../../utils/favicon";
 import { createBookmarkNotification } from "../../utils/notificationCenter";
@@ -97,6 +99,27 @@ const removeTrashBookmark = (set: BookmarkStoreSet, bookmarkId: string) => {
   }));
 };
 
+// Replace only the slots occupied by the visible subset in the global manual order.
+async function saveBookmarkOrder(
+  all: Bookmark[],
+  reordered: Bookmark[],
+  move?: { id: string; collection: string | null }
+) {
+  const visible = new Set(reordered.map((bookmark) => bookmark.id));
+  const batch = writeBatch(db);
+  let next = 0;
+  sortBookmarks(all, manualSort).forEach((original, order) => {
+    const item = visible.has(original.id) ? reordered[next++] : original;
+    if (item.id === move?.id) {
+      batch.update(bookmarkDocRef(item.id), { order, collection: move.collection, updatedAt: new Date() });
+    } else if (item.order !== order) {
+      batch.update(bookmarkDocRef(item.id), { order });
+    }
+  });
+  // The existing onSnapshot listener applies both local writes and server rollbacks.
+  await batch.commit();
+}
+
 export const createBookmarkMutations = (
   set: BookmarkStoreSet,
   get: BookmarkStoreGet
@@ -108,7 +131,7 @@ export const createBookmarkMutations = (
     const { payload, title } = createBookmarkPayload(
       bookmarkData,
       userId,
-      rawBookmarks.length
+      rawBookmarks.reduce((next, item) => Math.max(next, item.order + 1), 0)
     );
     const docRef = await addDoc(bookmarksCollection(), payload);
 
@@ -255,60 +278,13 @@ export const createBookmarkMutations = (
     });
   },
 
-  reorderBookmarks: async (newBookmarks: Bookmark[], userId: string) => {
-    if (!userId) return;
-
-    const batch = writeBatch(db);
-    newBookmarks.forEach((bookmark, index) => {
-      batch.update(bookmarkDocRef(bookmark.id), { order: index });
-    });
-
-    await batch.commit();
-
-    set((state) => {
-      const updated = [...state.rawBookmarks];
-      newBookmarks.forEach((bookmark, index) => {
-        const existingIndex = updated.findIndex((b) => b.id === bookmark.id);
-        if (existingIndex !== -1) {
-          updated[existingIndex] = {
-            ...updated[existingIndex],
-            order: index,
-          };
-        }
-      });
-      return { rawBookmarks: updated };
-    });
+  reorderBookmarks: async (newBookmarks, userId) => {
+    requireUserId(userId);
+    await saveBookmarkOrder(get().rawBookmarks, newBookmarks);
   },
 
-  moveBookmarkToCollection: async (
-    bookmarkId: string,
-    newCollection: string | null,
-    allBookmarksNewOrder: Bookmark[]
-  ) => {
-    const batch = writeBatch(db);
-
-    batch.update(bookmarkDocRef(bookmarkId), {
-      collection: newCollection,
-      order: allBookmarksNewOrder.findIndex((b) => b.id === bookmarkId),
-      updatedAt: new Date(),
-    });
-
-    allBookmarksNewOrder.forEach((bookmark, index) => {
-      if (bookmark.id !== bookmarkId) {
-        batch.update(bookmarkDocRef(bookmark.id), { order: index });
-      }
-    });
-
-    await batch.commit();
-
-    set((state) => ({
-      rawBookmarks: state.rawBookmarks.map((b) => {
-        const newIndex = allBookmarksNewOrder.findIndex((bm) => bm.id === b.id);
-        if (b.id === bookmarkId) return { ...b, collection: newCollection, order: newIndex };
-        if (newIndex !== -1) return { ...b, order: newIndex };
-        return b;
-      }),
-    }));
+  moveBookmarkToCollection: async (id, collection, reordered) => {
+    await saveBookmarkOrder(get().rawBookmarks, reordered, { id, collection });
   },
 
   toggleFavorite: async (
