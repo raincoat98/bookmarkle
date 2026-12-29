@@ -1,193 +1,71 @@
-import { defineConfig } from "vite";
-import { resolve } from "path";
-import { readdirSync, readFileSync, copyFileSync, mkdirSync, existsSync } from "fs";
-import { fileURLToPath } from "url";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { defineConfig, loadEnv } from "vite";
 
-const __dirname = fileURLToPath(new URL(".", import.meta.url));
+const root = dirname(fileURLToPath(import.meta.url));
 
-// 자산 복사 및 HTML 복사 플러그인
-const copyAssetsPlugin = {
-  name: "copy-assets",
-  writeBundle() {
-    try {
-      // manifest.json 복사
-      const manifestSrc = resolve(__dirname, "manifest.json");
-      const manifestDest = resolve(__dirname, "dist", "manifest.json");
-      copyFileSync(manifestSrc, manifestDest);
-      console.log("✅ manifest.json 복사 완료");
+function extensionConfig(mode) {
+  const env = loadEnv(mode, root, ["FIREBASE_", "VITE_FIREBASE_", "SIGNIN_POPUP_URL"]);
+  const key = env.FIREBASE_API_KEY ?? env.VITE_FIREBASE_API_KEY;
+  const project = env.FIREBASE_PROJECT_ID ?? env.VITE_FIREBASE_PROJECT_ID;
+  // Use the dashboard pair together, never mix credentials from different projects.
+  const shared = key === undefined && project === undefined
+    ? loadEnv(mode, resolve(root, "../bookmarkle-web-dashboard"), "VITE_FIREBASE_")
+    : {};
+  const apiKey = key ?? shared.VITE_FIREBASE_API_KEY;
+  const projectId = project ?? shared.VITE_FIREBASE_PROJECT_ID;
+  if (!apiKey?.trim() || !projectId?.trim()) {
+    throw new Error("확장 빌드에 Firebase API Key와 Project ID가 필요합니다. npm run setup을 실행하세요.");
+  }
+  const popup = new URL(env.SIGNIN_POPUP_URL || "https://www.bookmarkle.app/signin-popup");
+  popup.searchParams.set("extension", "true");
+  return {
+    __SIGNIN_POPUP_URL__: JSON.stringify(popup.href),
+    __FIREBASE_PROJECT_ID__: JSON.stringify(projectId),
+    __FIREBASE_API_KEY__: JSON.stringify(apiKey),
+  };
+}
 
-      // HTML 파일 복사 (Vite에서 자동 생성되지 않음)
-      ["popup.html", "options.html", "newtab.html"].forEach((htmlFile) => {
-        const htmlSrc = resolve(__dirname, htmlFile);
-        const htmlDest = resolve(__dirname, "dist", htmlFile);
-        if (existsSync(htmlSrc)) {
-          copyFileSync(htmlSrc, htmlDest);
-        }
-      });
-      console.log("✅ HTML 파일 복사 완료");
-
-      // CSS 파일 복사 (옵션 페이지용)
-      ["options.css"].forEach((cssFile) => {
-        const cssSrc = resolve(__dirname, cssFile);
-        const cssDest = resolve(__dirname, "dist", cssFile);
-        if (existsSync(cssSrc)) {
-          copyFileSync(cssSrc, cssDest);
-        } else {
-          console.warn(`⚠️ ${cssFile} 파일을 찾을 수 없습니다:`, cssSrc);
-        }
-      });
-      console.log("✅ CSS 파일 복사 완료");
-
-      // popup/styles 폴더 복사
-      const popupStylesDir = resolve(__dirname, "popup", "styles");
-      const distPopupStylesDir = resolve(__dirname, "dist", "popup", "styles");
-      if (existsSync(popupStylesDir)) {
-        if (!existsSync(distPopupStylesDir)) {
-          mkdirSync(distPopupStylesDir, { recursive: true });
-        }
-        const styleFiles = readdirSync(popupStylesDir);
-        styleFiles.forEach((styleFile) => {
-          if (styleFile.endsWith(".css")) {
-            const styleSrc = resolve(popupStylesDir, styleFile);
-            const styleDest = resolve(distPopupStylesDir, styleFile);
-            copyFileSync(styleSrc, styleDest);
-          }
-        });
-        console.log("✅ popup/styles 파일 복사 완료");
+const extensionAssets = {
+  name: "extension-assets",
+  writeBundle({ dir }, bundle) {
+    // Manifest V3 loads the worker, popup and content script as classic scripts.
+    for (const file of Object.values(bundle)) {
+      if (file.type === "chunk" && (file.imports.length || file.dynamicImports.length || file.exports.length)) {
+        throw new Error(`${file.fileName}: 확장 스크립트는 독립 실행 번들이어야 합니다.`);
       }
-
-      // 옵션 페이지 및 새 탭 페이지 JS 파일 복사
-      ["options.js", "newtab.js"].forEach((jsFile) => {
-        const jsSrc = resolve(__dirname, jsFile);
-        const jsDest = resolve(__dirname, "dist", jsFile);
-        if (existsSync(jsSrc)) {
-          copyFileSync(jsSrc, jsDest);
-          console.log(`✅ ${jsFile} 복사 완료`);
-        } else {
-          console.warn(`⚠️ ${jsFile} 파일을 찾을 수 없습니다:`, jsSrc);
-        }
-      });
-
-      // 아이콘 파일 복사
-      const manifest = JSON.parse(readFileSync(manifestSrc, "utf8"));
-      mkdirSync(resolve(__dirname, "dist", "icons"), { recursive: true });
-      for (const icon of Object.values(manifest.icons)) {
-        copyFileSync(resolve(__dirname, icon), resolve(__dirname, "dist", icon));
-      }
-      console.log("✅ 아이콘 파일 복사 완료");
-
-      // locales 폴더 복사
-      const localesDir = resolve(__dirname, "locales");
-      const distLocalesDir = resolve(__dirname, "dist", "locales");
-      if (existsSync(localesDir)) {
-        if (!existsSync(distLocalesDir)) {
-          mkdirSync(distLocalesDir, { recursive: true });
-        }
-        const localeFiles = ["ko.json", "en.json", "ja.json"];
-        localeFiles.forEach((localeFile) => {
-          const localeSrc = resolve(localesDir, localeFile);
-          const localeDest = resolve(distLocalesDir, localeFile);
-          if (existsSync(localeSrc)) {
-            copyFileSync(localeSrc, localeDest);
-          }
-        });
-        console.log("✅ locales 파일 복사 완료");
-      }
-
-      // lucide.js 파일 복사
-      const lucideSrc = resolve(__dirname, "lucide.js");
-      const lucideDest = resolve(__dirname, "dist", "lucide.js");
-      if (existsSync(lucideSrc)) {
-        copyFileSync(lucideSrc, lucideDest);
-        console.log("✅ lucide.js 복사 완료");
-      } else {
-        console.warn("⚠️ lucide.js 파일을 찾을 수 없습니다:", lucideSrc);
-      }
-    } catch (error) {
-      console.warn("⚠️ 자산 복사 실패:", error.message);
+    }
+    const manifest = JSON.parse(readFileSync(resolve(root, "manifest.json"), "utf8"));
+    const styles = readdirSync(resolve(root, "popup/styles")).filter(name => name.endsWith(".css"));
+    const assets = [
+      "manifest.json", "popup.html", "lucide.js", "options.html", "options.css", "options.js",
+      "newtab.html", "newtab.js", "locales/ko.json", "locales/en.json", "locales/ja.json",
+      ...styles.map(name => `popup/styles/${name}`), ...Object.values(manifest.icons),
+    ];
+    for (const file of assets) {
+      const dest = resolve(dir, file);
+      mkdirSync(dirname(dest), { recursive: true });
+      copyFileSync(resolve(root, file), dest);
     }
   },
 };
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  define: extensionConfig(mode),
+  publicDir: false,
   build: {
-    outDir: "dist",
+    modulePreload: false,
     minify: "terser",
-    terserOptions: {
-      compress: {
-        passes: 2,
-        drop_console: false,
-      },
-      mangle: {
-        reserved: [
-          "FIREBASE_API_KEY",
-          "FIREBASE_PROJECT_ID",
-          "SIGNIN_POPUP_URL",
-        ],
-      },
-      format: {
-        comments: false,
-      },
-    },
+    terserOptions: { compress: { passes: 2 } },
     rollupOptions: {
       input: {
-        background: resolve(__dirname, "background.js"),
-        popup: resolve(__dirname, "popup.js"),
-        "content-script": resolve(__dirname, "content-script.js"),
+        background: resolve(root, "background.js"),
+        popup: resolve(root, "popup.js"),
+        "content-script": resolve(root, "content-script.js"),
       },
-      output: {
-        entryFileNames: "[name].js",
-        chunkFileNames: "[name]-[hash].js",
-        // background.js는 모든 코드를 단일 파일로 번들링
-        manualChunks: (id) => {
-          // background 관련 코드는 모두 같은 청크로 묶어서 단일 파일로 생성
-          if (
-            id.includes("background.js") ||
-            id.includes("background/") ||
-            id === resolve(__dirname, "background.js")
-          ) {
-            return "background";
-          }
-          // popup과 content-script는 기본 분할 전략 사용
-          return null;
-        },
-        // background는 동적 import도 인라인화하여 단일 파일로
-        inlineDynamicImports: false, // 개별적으로 제어
-      },
+      output: { entryFileNames: "[name].js" },
     },
   },
-  plugins: [
-    copyAssetsPlugin,
-    // background.js를 위한 커스텀 플러그인
-    // preload-helper 청크를 제거하고 background.js에 인라인화
-    {
-      name: "remove-preload-helper",
-      generateBundle(options, bundle) {
-        const backgroundChunk = bundle["background.js"];
-        if (!backgroundChunk || !backgroundChunk.code) return;
-
-        // preload-helper 청크 찾기
-        const preloadHelperKey = Object.keys(bundle).find(
-          (key) => key.startsWith("preload-helper") && key.endsWith(".js")
-        );
-
-        if (preloadHelperKey && bundle[preloadHelperKey]) {
-          // preload-helper 청크 삭제
-          delete bundle[preloadHelperKey];
-          console.log(`✅ preload-helper 청크 제거: ${preloadHelperKey}`);
-        }
-
-        // background.js에서 preload-helper import 문 제거
-        const importPattern =
-          /import\s*{\s*_\s*as\s+\w+\s*}\s*from\s*["']\.\/preload-helper-[^"']+["'];?\s*/g;
-        if (importPattern.test(backgroundChunk.code)) {
-          backgroundChunk.code = backgroundChunk.code.replace(
-            importPattern,
-            ""
-          );
-          console.log("✅ background.js에서 preload-helper import 제거");
-        }
-      },
-    },
-  ],
-});
+  plugins: [extensionAssets],
+}));
