@@ -7,8 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview",
-    "build:firebase": "tsc -b && vite build && rm -rf ../firebase/dashboard-dist && cp -r dist ../firebase/dashboard-dist"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
