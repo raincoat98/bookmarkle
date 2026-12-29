@@ -27,6 +27,21 @@ export default defineConfig({
     chunkSizeWarningLimit: 900,
   },
   plugins: [
+    {
+      name: "require-firebase-config",
+      apply: "build",
+      configResolved({ env }) {
+        const missing = [
+          "VITE_FIREBASE_API_KEY",
+          "VITE_FIREBASE_AUTH_DOMAIN",
+          "VITE_FIREBASE_PROJECT_ID",
+          "VITE_FIREBASE_APP_ID",
+        ].filter((name) => !env[name]?.trim());
+        if (missing.length) {
+          throw new Error(`Firebase 설정 누락: ${missing.join(", ")}. 대시보드 .env.local 또는 빌드 환경을 확인하세요.`);
+        }
+      },
+    },
     react(),
     VitePWA({
       registerType: "autoUpdate",
