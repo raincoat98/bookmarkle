@@ -102,7 +102,7 @@ export const usePasteBookmark = ({
       const isPasteKey =
         (e.ctrlKey || e.metaKey) && e.key === "v" && !e.shiftKey && !e.altKey;
 
-      if (!isPasteKey || !enabled) {
+      if (!isPasteKey || !enabled || document.querySelector("dialog[open]")) {
         return;
       }
 
