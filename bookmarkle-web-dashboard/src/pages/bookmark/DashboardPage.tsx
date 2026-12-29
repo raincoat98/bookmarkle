@@ -30,25 +30,21 @@ export const DashboardPage: React.FC = () => {
   );
   const { t } = useTranslation();
   const {
-    getFilteredBookmarks,
+    bookmarks,
     addBookmark,
     updateBookmark,
     deleteBookmark,
     toggleFavorite,
     subscribeToBookmarks,
-    setSelectedCollection: setBookmarkSelectedCollection,
-    setCollections: setBookmarkCollections,
     loading: bookmarksLoading,
   } = useBookmarkStore(
     useShallow((state) => ({
-      getFilteredBookmarks: state.getFilteredBookmarks,
+      bookmarks: state.rawBookmarks,
       addBookmark: state.addBookmark,
       updateBookmark: state.updateBookmark,
       deleteBookmark: state.deleteBookmark,
       toggleFavorite: state.toggleFavorite,
       subscribeToBookmarks: state.subscribeToBookmarks,
-      setSelectedCollection: state.setSelectedCollection,
-      setCollections: state.setCollections,
       loading: state.loading,
     }))
   );
@@ -65,15 +61,7 @@ export const DashboardPage: React.FC = () => {
       loading: state.loading,
     }))
   );
-  // 북마크 데이터 가져오기
-  const bookmarks = getFilteredBookmarks();
   const isAuthPrefetching = authLoading && hasCachedSession;
-
-  // 북마크 스토어 상태 동기화 (대시보드는 "all" 컬렉션 사용)
-  useEffect(() => {
-    setBookmarkSelectedCollection("all");
-    setBookmarkCollections(collections);
-  }, [collections, setBookmarkSelectedCollection, setBookmarkCollections]);
 
   // 컬렉션 및 북마크 데이터 병렬 로드
   useEffect(() => {
@@ -258,26 +246,23 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <Drawer>
-      <div className="min-h-screen bg-gray-50 dark:bg-[#0d0d10]">
-        <div className="p-4 lg:p-6">
-          <DashboardOverview
-            bookmarks={bookmarks}
-            collections={collections}
-            onEdit={handleEdit}
-            onDelete={(id: string) => {
-              const bookmark = bookmarks.find((b) => b.id === id);
-              if (bookmark) {
-                handleDelete(bookmark);
-              }
-            }}
-            onAddBookmark={() => setIsAddModalOpen(true)}
-            onAddCollection={() => setIsAddCollectionModalOpen(true)}
-            onToggleFavorite={handleToggleFavorite}
-            userId={user?.uid || ""}
-            bookmarksLoading={bookmarksLoading}
-            collectionsLoading={collectionsLoading}
-          />
-        </div>
+      <div className="workspace-page">
+        <DashboardOverview
+          key={user?.uid}
+          bookmarks={bookmarks}
+          collections={collections}
+          onEdit={handleEdit}
+          onDelete={(id) => {
+            const bookmark = bookmarks.find((b) => b.id === id);
+            if (bookmark) handleDelete(bookmark);
+          }}
+          onAddBookmark={() => setIsAddModalOpen(true)}
+          onAddCollection={() => setIsAddCollectionModalOpen(true)}
+          onToggleFavorite={handleToggleFavorite}
+          userId={user?.uid || ""}
+          bookmarksLoading={bookmarksLoading}
+          collectionsLoading={collectionsLoading}
+        />
         <AddBookmarkModal
           isOpen={isAddModalOpen}
           onClose={() => setIsAddModalOpen(false)}

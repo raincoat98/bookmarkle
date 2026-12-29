@@ -1,6 +1,6 @@
-import React from "react";
-import { Plus, FolderPlus } from "lucide-react";
+import { FolderPlus, Plus, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 
 interface QuickActionsProps {
   onAddBookmark: () => void;
@@ -8,62 +8,36 @@ interface QuickActionsProps {
   loading?: boolean;
 }
 
-export const QuickActions: React.FC<QuickActionsProps> = ({
-  onAddBookmark,
-  onAddCollection,
-  loading = false,
-}) => {
+export function QuickActions({ onAddBookmark, onAddCollection, loading }: QuickActionsProps) {
   const { t } = useTranslation();
-
-  if (loading) {
-    return (
-      <div className="bg-white dark:bg-[#111113] rounded-xl border border-gray-200/80 dark:border-white/[0.06] p-6 flex items-center justify-center">
-        <span className="text-sm text-gray-400">{t("common.loading")}</span>
-      </div>
-    );
-  }
+  const navigate = useNavigate();
 
   return (
-    <div className="bg-white dark:bg-[#111113] rounded-xl border border-gray-200/80 dark:border-white/[0.06] overflow-hidden">
-      <div className="px-5 py-4 border-b border-gray-100 dark:border-white/[0.06]">
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
-          {t("dashboard.quickActions")}
-        </h3>
-      </div>
-      <div className="divide-y divide-gray-100 dark:divide-white/[0.04]">
-        <button
-          onClick={onAddBookmark}
-          className="w-full flex items-center gap-3 px-5 py-3.5 hover:bg-gray-50 dark:hover:bg-white/[0.03] transition-colors text-left"
-        >
-          <div className="w-8 h-8 bg-violet-100 dark:bg-violet-950/50 rounded-lg flex items-center justify-center shrink-0">
-            <Plus className="w-4 h-4 text-violet-600 dark:text-violet-400" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-900 dark:text-white">
-              {t("dashboard.addBookmark")}
-            </p>
-            <p className="text-xs text-gray-400 dark:text-gray-500">
-              {t("dashboard.addBookmarkDescription")}
-            </p>
-          </div>
+    <div className="flex flex-wrap gap-2 sm:gap-3">
+      <form
+        role="search"
+        className="flex min-w-0 flex-[1_1_280px] items-center rounded-[10px] border border-[var(--rule)] bg-[var(--panel)] focus-within:ring-2 focus-within:ring-[var(--accent)]"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const searchTerm = String(new FormData(event.currentTarget).get("query")).trim();
+          navigate("/bookmarks", { state: { collection: "all", searchTerm } });
+        }}
+      >
+        <button type="submit" className="icon-button ml-1" aria-label={t("common.search")}><Search size={18} /></button>
+        <input
+          type="search" name="query" aria-label={t("dashboard.searchAll")} placeholder={t("dashboard.searchAll")}
+          className="h-10 min-w-0 flex-1 bg-transparent px-1 pr-3 text-sm outline-none placeholder:text-[var(--muted)]"
+        />
+      </form>
+      <div className="flex gap-2 max-sm:w-full">
+        <button className="tool-button min-h-10 max-sm:flex-1 max-sm:px-2" onClick={onAddCollection} disabled={loading} aria-label={t("dashboard.addCollection")}>
+          <FolderPlus size={17} />
+          <span className="hidden min-[400px]:inline">{t("dashboard.addCollection")}</span>
         </button>
-        <button
-          onClick={onAddCollection}
-          className="w-full flex items-center gap-3 px-5 py-3.5 hover:bg-gray-50 dark:hover:bg-white/[0.03] transition-colors text-left"
-        >
-          <div className="w-8 h-8 bg-blue-100 dark:bg-blue-950/50 rounded-lg flex items-center justify-center shrink-0">
-            <FolderPlus className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-900 dark:text-white">
-              {t("dashboard.addCollection")}
-            </p>
-            <p className="text-xs text-gray-400 dark:text-gray-500">
-              {t("dashboard.addCollectionDescription")}
-            </p>
-          </div>
+        <button className="primary-button min-h-10 max-sm:flex-[3] max-sm:px-2" onClick={onAddBookmark}>
+          <Plus size={18} />{t("dashboard.addBookmark")}
         </button>
       </div>
     </div>
   );
-};
+}

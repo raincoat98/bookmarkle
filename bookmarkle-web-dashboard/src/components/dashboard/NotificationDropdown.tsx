@@ -75,8 +75,15 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
       }
     };
 
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsOpen(false);
+    };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
   }, [isOpen]);
 
   // 알림 비활성화 시 강제 닫기
@@ -87,8 +94,9 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
   if (!enabled) return null;
 
   return (
-    <div className="relative">
+    <div ref={dropdownRef} className="relative">
       <button
+        aria-expanded={isMobile ? undefined : isOpen}
         onClick={() => {
           if (isMobile) {
             navigate("/notifications");
@@ -96,7 +104,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
             setIsOpen((prev) => !prev);
           }
         }}
-        className="relative p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg transition-colors hover:bg-gray-100 dark:hover:bg-white/5"
+        className="icon-button relative"
         aria-label={t("notifications.title")}
       >
         <Bell className="w-5 h-5" />
@@ -109,8 +117,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
 
       {isOpen && !isMobile && (
         <div
-          ref={dropdownRef}
-          className="absolute right-0 top-12 mt-2 w-80 sm:w-96 bg-white dark:bg-[#111113] rounded-xl shadow-xl border border-gray-200 dark:border-white/[0.06] z-50 max-h-[600px] flex flex-col"
+          className="surface absolute right-0 top-11 w-96 shadow-lg z-50 max-h-[min(600px,72dvh)] flex flex-col"
         >
           <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-white/[0.06]">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
@@ -135,6 +142,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
               )}
               <button
                 onClick={() => setIsOpen(false)}
+                aria-label={t("common.close")}
                 className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-white/[0.08]"
               >
                 <X className="w-4 h-4" />
@@ -215,6 +223,9 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
               </div>
               <button
                 onClick={toggle}
+                role="switch"
+                aria-checked={enabled}
+                aria-label={t("notifications.bookmarkNotifications")}
                 className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 ${
                   enabled
                     ? "bg-violet-600"
