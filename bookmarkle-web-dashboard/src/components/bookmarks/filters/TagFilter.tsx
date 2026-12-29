@@ -1,4 +1,5 @@
-import React from "react";
+import { useState } from "react";
+import { ChevronUp, Tags, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 interface TagFilterProps {
@@ -7,40 +8,62 @@ interface TagFilterProps {
   onSelectTag: (tag: string | null) => void;
 }
 
-export const TagFilter: React.FC<TagFilterProps> = ({
-  tags,
-  selectedTag,
-  onSelectTag,
-}) => {
-  const { t } = useTranslation();
+const previewCount = 4;
 
-  if (tags.length === 0) return null;
+export const TagFilter = ({ tags, selectedTag, onSelectTag }: TagFilterProps) => {
+  const { t } = useTranslation();
+  const [expanded, setExpanded] = useState(false);
+  if (!tags.length && selectedTag === null) return null;
+
+  const others = selectedTag === null ? tags : tags.filter((tag) => tag !== selectedTag);
+  const visible = expanded ? others : others.slice(0, previewCount);
 
   return (
-    <div className="mt-4 flex flex-wrap gap-1.5">
+    <div role="group" aria-label={t("bookmarks.filterByTag")} className="flex flex-wrap items-center gap-1.5 text-[13px]">
       <button
-        className={`px-3 py-1 rounded-md text-xs font-medium transition-colors duration-150 ${
-          selectedTag === null
-            ? "bg-violet-600 text-white"
-            : "bg-gray-100 dark:bg-white/[0.06] text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-white/[0.10]"
-        }`}
+        type="button"
         onClick={() => onSelectTag(null)}
+        aria-pressed={selectedTag === null}
+        className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 font-medium text-[var(--muted)] hover:bg-[var(--panel)] aria-pressed:bg-[var(--selected)] aria-pressed:text-[var(--accent)]"
       >
-        {t("collections.all")}
+        <Tags size={15} />
+        {t("bookmarks.allTags")}
       </button>
-      {tags.map((tag) => (
+      {selectedTag !== null && (
+        <button
+          type="button"
+          onClick={() => onSelectTag(null)}
+          aria-pressed="true"
+          title={`#${selectedTag}`}
+          className="inline-flex h-9 max-w-full items-center gap-2 rounded-lg bg-[var(--selected)] px-2.5 font-medium text-[var(--accent)]"
+        >
+          <span className="truncate">#{selectedTag}</span>
+          <X size={14} className="shrink-0" />
+        </button>
+      )}
+      {visible.map((tag) => (
         <button
           key={tag}
-          className={`px-3 py-1 rounded-md text-xs font-medium transition-colors duration-150 ${
-            selectedTag === tag
-              ? "bg-violet-600 text-white"
-              : "bg-gray-100 dark:bg-white/[0.06] text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-white/[0.10]"
-          }`}
+          type="button"
           onClick={() => onSelectTag(tag)}
+          title={`#${tag}`}
+          aria-pressed="false"
+          className="h-9 max-w-[min(100%,12rem)] truncate rounded-lg px-2.5 text-[var(--muted)] hover:bg-[var(--panel)] hover:text-[var(--ink)]"
         >
           #{tag}
         </button>
       ))}
+      {others.length > previewCount && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-label={expanded ? t("bookmarks.hide") : t("bookmarks.show")}
+          onClick={() => setExpanded(!expanded)}
+          className="tool-button px-2.5 tabular-nums"
+        >
+          {expanded ? <ChevronUp size={16} /> : `+${others.length - previewCount}`}
+        </button>
+      )}
     </div>
   );
 };

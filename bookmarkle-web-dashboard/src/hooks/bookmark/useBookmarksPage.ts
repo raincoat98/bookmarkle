@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router-dom";
 import { useShallow } from "zustand/react/shallow";
 import toast from "react-hot-toast";
 import {
@@ -33,7 +34,8 @@ export const useBookmarksPage = () => {
   );
   const { t } = useTranslation();
 
-  const [selectedCollection, setSelectedCollection] = useState("all");
+  const { state } = useLocation();
+  const [selection, setSelection] = useState<string | null>(state?.collection ?? null);
   const [currentSort, setCurrentSort] = useState<SortOption>({
     field: "order",
     direction: "asc",
@@ -59,7 +61,6 @@ export const useBookmarksPage = () => {
   );
 
   const {
-    getFilteredBookmarks,
     addBookmark,
     updateBookmark,
     deleteBookmark,
@@ -73,7 +74,6 @@ export const useBookmarksPage = () => {
     loading: bookmarksLoading,
   } = useBookmarkStore(
     useShallow((state) => ({
-      getFilteredBookmarks: state.getFilteredBookmarks,
       addBookmark: state.addBookmark,
       updateBookmark: state.updateBookmark,
       deleteBookmark: state.deleteBookmark,
@@ -88,19 +88,9 @@ export const useBookmarksPage = () => {
     }))
   );
 
-  // 핀된 컬렉션을 기본 탭으로
-  useEffect(() => {
-    if (collections.length > 0) {
-      const pinned = collections.find((col) => col.isPinned);
-      if (pinned) {
-        setSelectedCollection((current) =>
-          current === "all" ? pinned.id : current
-        );
-      }
-    }
-  }, [collections]);
-
-  const bookmarks = getFilteredBookmarks();
+  // A pinned collection is a default, not an override of an explicit selection.
+  const selectedCollection = selection ?? collections.find((col) => col.isPinned)?.id ?? "all";
+  const bookmarks = useBookmarkStore(useShallow((store) => store.getFilteredBookmarks()));
   const isAuthPrefetching = authLoading && hasCachedSession;
 
   useEffect(() => {
@@ -141,8 +131,12 @@ export const useBookmarksPage = () => {
     localStorage.setItem("bookmarkViewMode", viewMode);
   }, [viewMode]);
 
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState<string>(state?.searchTerm ?? "");
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const setSelectedCollection = (id: string) => {
+    setSelection(id);
+    setSelectedTag(null);
+  };
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingCollection, setEditingCollection] = useState<Collection | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -157,12 +151,6 @@ export const useBookmarksPage = () => {
     bookmark: Bookmark | null;
   }>({ isOpen: false, bookmark: null });
   const [isDeletingBookmark, setIsDeletingBookmark] = useState(false);
-
-  const allTags = useMemo(() => {
-    const tagSet = new Set<string>();
-    bookmarks.forEach((b) => b.tags?.forEach((tag) => tagSet.add(tag)));
-    return Array.from(tagSet).sort();
-  }, [bookmarks]);
 
   const filteredBookmarksData = useFilteredBookmarks(
     bookmarks,
@@ -182,10 +170,12 @@ export const useBookmarksPage = () => {
     return filteredBookmarksData.bookmarks ?? [];
   }, [filteredBookmarksData]);
 
-  const visibleTags = useMemo(
-    () => allTags.filter((tag) => bookmarksToDisplay.some((b) => b.tags?.includes(tag))),
-    [allTags, bookmarksToDisplay]
-  );
+  const visibleTags = useMemo(() => {
+    const tags = new Set<string>();
+    if (selectedTag) tags.add(selectedTag);
+    bookmarksToDisplay.forEach((b) => b.tags?.forEach((tag) => tags.add(tag)));
+    return Array.from(tags).sort();
+  }, [bookmarksToDisplay, selectedTag]);
 
   const getCollectionDepth = useCallback(
     (id: string | null): number => {
@@ -315,6 +305,10 @@ export const useBookmarksPage = () => {
       setDeletingCollectionId(collectionId);
       try {
         await deleteCollection(collectionId, user?.uid || "");
+        if (selectedCollection === collectionId) {
+          setSelection("all");
+          setSelectedTag(null);
+        }
         toast.success(t("collections.collectionDeleted"));
         setDeletingCollectionId(null);
         setShowDeleteModal(false);
@@ -324,7 +318,7 @@ export const useBookmarksPage = () => {
         setDeletingCollectionId(null);
       }
     },
-    [deleteCollection, user?.uid, t]
+    [deleteCollection, selectedCollection, user?.uid, t]
   );
 
   useEffect(() => {

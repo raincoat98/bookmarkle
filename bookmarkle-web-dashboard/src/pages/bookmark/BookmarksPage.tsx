@@ -52,7 +52,6 @@ export const BookmarksPage: React.FC = () => {
     subCollectionParentId,
     setSubCollectionParentId,
     filteredBookmarksData,
-    bookmarksToDisplay,
     visibleTags,
     handleAddBookmark,
     handleUpdateBookmark,
@@ -70,12 +69,12 @@ export const BookmarksPage: React.FC = () => {
 
   if (!user && !isAuthPrefetching) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--canvas)] p-6">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+          <h1 className="mb-3 text-2xl font-semibold text-[var(--ink)]">
             {t("auth.loginRequired")}
           </h1>
-          <p className="text-gray-600 dark:text-gray-400">
+          <p className="text-[var(--muted)]">
             {t("auth.loginRequiredDescription")}
           </p>
         </div>
@@ -85,7 +84,7 @@ export const BookmarksPage: React.FC = () => {
 
   if (isActive === false) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--canvas)] p-6">
         <DisabledUserMessage />
       </div>
     );
@@ -104,59 +103,54 @@ export const BookmarksPage: React.FC = () => {
         setIsAddSubCollectionModalOpen(true);
       }}
     >
-      <div className="flex flex-col min-h-0 bg-gray-50 dark:bg-[#0d0d10]">
+      <div className="workspace-page min-w-0">
         <BookmarksTopBar
           searchTerm={searchTerm}
           onSearchChange={setSearchTerm}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
           onAddCollection={() => setIsAddCollectionModalOpen(true)}
           onAddBookmark={() => setIsAddModalOpen(true)}
         />
-        <div className="flex-1 p-4 lg:p-6 w-full min-w-0">
-          <BookmarkList
-            bookmarks={bookmarksToDisplay}
-            onEdit={setEditingBookmark}
-            onDelete={(bookmark) =>
-              setDeleteBookmarkModal({ isOpen: true, bookmark })
-            }
-            onDirectDelete={(bookmark) => handleDeleteBookmark(bookmark.id)}
-            onToggleFavorite={handleToggleFavorite}
-            onReorder={handleReorderBookmarks}
-            onMoveBookmark={handleMoveBookmarkToCollection}
-            selectedCollectionId={
-              selectedCollection !== "all" &&
-              selectedCollection !== "favorites" &&
-              selectedCollection !== "none"
-                ? selectedCollection
-                : undefined
-            }
-            onRefreshFavicon={handleRefreshFavicon}
-            collections={collections}
-            searchTerm=""
-            viewMode={viewMode}
-            currentSort={currentSort}
-            onSortChange={setCurrentSort}
-            groupedBookmarks={
-              filteredBookmarksData.isGrouped ? filteredBookmarksData : undefined
-            }
-            loading={deferredLoading}
-            collectionLabel={
-              selectedCollection === "all"
-                ? undefined
-                : selectedCollection === "favorites"
-                ? t("bookmarks.favorites")
-                : selectedCollection === "none"
-                ? t("collections.noCollection")
-                : collections.find((c) => c.id === selectedCollection)?.name
-            }
-          />
+        <BookmarkList
+          data={filteredBookmarksData}
+          collections={collections}
+          collectionLabel={
+            selectedCollection === "all"
+              ? t("bookmarks.title")
+              : selectedCollection === "favorites"
+              ? t("bookmarks.favorites")
+              : selectedCollection === "none"
+              ? t("collections.noCollection")
+              : collections.find((c) => c.id === selectedCollection)?.name ??
+                t("collections.selectedCollection")
+          }
+          favoritesOnly={selectedCollection === "favorites"}
+          loading={deferredLoading}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          currentSort={currentSort}
+          onSortChange={setCurrentSort}
+          hasSearch={!!searchTerm}
+          hasTag={selectedTag !== null}
+          onResetFilters={() => {
+            setSearchTerm("");
+            setSelectedTag(null);
+          }}
+          onAdd={() => setIsAddModalOpen(true)}
+          onEdit={setEditingBookmark}
+          onDelete={(bookmark) =>
+            setDeleteBookmarkModal({ isOpen: true, bookmark })
+          }
+          onToggleFavorite={handleToggleFavorite}
+          onReorder={handleReorderBookmarks}
+          onMoveBookmark={handleMoveBookmarkToCollection}
+          onRefreshFavicon={handleRefreshFavicon}
+        >
           <TagFilter
             tags={visibleTags}
             selectedTag={selectedTag}
             onSelectTag={setSelectedTag}
           />
-        </div>
+        </BookmarkList>
       </div>
 
       <AddBookmarkModal
@@ -226,7 +220,6 @@ export const BookmarksPage: React.FC = () => {
         onAdd={handleAddCollection}
         parentId={subCollectionParentId}
       />
-
     </Drawer>
   );
 };
