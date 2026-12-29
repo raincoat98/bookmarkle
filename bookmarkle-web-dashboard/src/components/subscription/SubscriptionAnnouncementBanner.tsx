@@ -1,6 +1,7 @@
 import React, { memo, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { X, Sparkles, ArrowRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { X, ArrowRight } from "lucide-react";
 import { useFeatureFlagsStore } from "../../stores";
 import { announcementStorage } from "../../utils/announcementStorage";
 
@@ -17,6 +18,7 @@ const SubscriptionAnnouncementBannerInner: React.FC<Props> = ({
   forceShow = false,
   onClose,
 }) => {
+  const { t } = useTranslation();
   // primitive 단위 선택자로 불필요한 재렌더 방지
   const beta = useFeatureFlagsStore((s) => s.flags.beta);
   const showAnnouncementBanner = useFeatureFlagsStore(
@@ -49,26 +51,24 @@ const SubscriptionAnnouncementBannerInner: React.FC<Props> = ({
   if (!visible) return null;
 
   return (
-    <div className="relative bg-gradient-to-r from-violet-600 to-indigo-600 text-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-center gap-3 pr-10">
-        <Sparkles className="w-4 h-4 flex-shrink-0" />
-        <p className="text-xs sm:text-sm font-medium text-center">
-          북마클이 정식 오픈했습니다.
-        </p>
+    <div className="flex items-center gap-2 border-b border-[var(--rule)] bg-[var(--panel)] px-3 py-1 text-[var(--ink)] sm:px-5">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-3 pl-2 text-xs leading-5 sm:pl-9 sm:text-sm">
+        <p className="text-center">{t("premium.pricing.launchAnnouncement")}</p>
         <Link
           to="/subscription"
-          className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold underline-offset-2 hover:underline whitespace-nowrap"
+          className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-lg font-medium text-[var(--accent)] underline-offset-4 hover:underline"
         >
-          자세히 보기
-          <ArrowRight className="w-3.5 h-3.5" />
+          {t("premium.subscription.banner.viewDetails")}
+          <ArrowRight size={14} aria-hidden />
         </Link>
       </div>
       <button
+        type="button"
         onClick={handleClose}
-        aria-label="배너 닫기"
-        className="absolute top-1/2 -translate-y-1/2 right-2 sm:right-4 p-1 rounded-md hover:bg-white/15 transition-colors"
+        aria-label={t("common.close")}
+        className="icon-button shrink-0"
       >
-        <X className="w-4 h-4" />
+        <X size={16} aria-hidden />
       </button>
     </div>
   );

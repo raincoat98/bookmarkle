@@ -1,8 +1,32 @@
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Collection } from "../../types";
 import { renderCollectionIcon } from "../../utils/iconRenderer";
 import { useTranslation } from "react-i18next";
-import { Star, BookMarked, FolderX } from "lucide-react";
+import {
+  BookMarked,
+  ChevronDown,
+  ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  Ellipsis,
+  FolderPlus,
+  FolderX,
+  LoaderCircle,
+  Pencil,
+  Pin,
+  Plus,
+  Star,
+  Trash2,
+} from "lucide-react";
+
+const filters = [
+  { id: "all", label: "collections.all", icon: BookMarked },
+  { id: "favorites", label: "bookmarks.favorites", icon: Star },
+  { id: "none", label: "collections.noCollection", icon: FolderX },
+];
+const selectedRow = "bg-[var(--selected)] font-semibold text-[var(--accent)]";
+const defaultRow = "text-[var(--ink)] hover:bg-[var(--subtle)]";
+
 interface CollectionListProps {
   collections: Collection[];
   loading: boolean;
@@ -30,434 +54,259 @@ export const CollectionList = ({
   collapsed = false,
 }: CollectionListProps) => {
   const { t } = useTranslation();
-  // 오픈된(열린) 컬렉션 id 목록
-  const [openIds, setOpenIds] = useState<string[]>([]);
+  const [openIds, setOpenIds] = useState<Set<string>>(() => new Set());
+  const [actionId, setActionId] = useState<string | null>(null);
+  const actions = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
 
-  // 상태 및 핸들러 추가
-  const allIds = collections.map((col) => col.id);
-  const handleOpenAll = () => setOpenIds(allIds);
-  const handleCloseAll = () => setOpenIds([]);
+  // 스토어의 고정 우선, 이름순 정렬을 유지한 채 한 번만 트리를 구성한다.
+  const { children, branches, parents } = useMemo(() => {
+    const children = new Map<string | null, Collection[]>();
+    const parents = new Map<string, string>();
+    for (const collection of collections) {
+      const parent = collection.parentId;
+      const siblings = children.get(parent);
+      if (siblings) siblings.push(collection);
+      else children.set(parent, [collection]);
+      if (parent) parents.set(collection.id, parent);
+    }
+    const branches = [...children.keys()].filter((id) => id !== null);
+    return { children, branches, parents };
+  }, [collections]);
 
-  // 하위 컬렉션 존재 여부
-  const hasChildren = (id: string) =>
-    collections.some((col) => col.parentId === id);
+  // 기본 탭이 하위 컬렉션인 경우 해당 경로를 펼친다.
+  const parent = parents.get(selectedCollection);
+  const grandparent = parent && parents.get(parent);
+  useEffect(() => {
+    if (!parent) return;
+    setOpenIds((current) => {
+      if (current.has(parent) && (!grandparent || current.has(grandparent))) return current;
+      const next = new Set(current).add(parent);
+      if (grandparent) next.add(grandparent);
+      return next;
+    });
+  }, [parent, grandparent]);
 
-  // 토글 핸들러
-  const handleToggle = (id: string) => {
-    setOpenIds((prev) =>
-      prev.includes(id) ? prev.filter((openId) => openId !== id) : [...prev, id]
-    );
-  };
+  useEffect(() => {
+    if (actionId) actions.current?.scrollIntoView({ block: "nearest" });
+  }, [actionId]);
 
-  // 우클릭 컨텍스트 메뉴 이벤트
-  const handleCollectionContextMenu = (
-    e: React.MouseEvent,
-    collectionId: string
-  ) => {
-    e.preventDefault();
-    onOpenAddSubCollectionModal(collectionId);
-  };
+  const allOpen = branches.every((id) => openIds.has(id));
+  const toggleAllLabel = t(allOpen ? "collections.closeAll" : "collections.openAll");
+  const ToggleAll = allOpen ? ChevronsDownUp : ChevronsUpDown;
 
-  // 트리 구조로 컬렉션을 렌더링하는 재귀 함수
-  function renderCollectionTree(
-    parentId: string | null,
-    depth: number = 0
-  ): React.JSX.Element[] {
-    if (depth > 2) return [];
-    const filteredCollections = collections
-      .filter((col) => col.parentId === parentId)
-      .sort((a, b) => a.name.localeCompare(b.name));
-    return filteredCollections.flatMap((collection, index) => {
-      const children = renderCollectionTree(collection.id, depth + 1);
-      const isOpen = openIds.includes(collection.id);
-      const hasChild = hasChildren(collection.id);
-      const isLastChild = index === filteredCollections.length - 1;
-      const nodes = [
-        <div
-          key={collection.id}
-          className={`group w-full flex items-center space-x-2 px-2 py-1.5 rounded-lg text-left transition-colors duration-200 cursor-pointer relative tree-item border-l-4 ${
-            selectedCollection === collection.id
-              ? "bg-brand-100 dark:bg-violet-950/50 text-brand-700 dark:text-violet-300 border-brand-500 dark:border-violet-500"
-              : depth === 1
-              ? "tree-depth-1 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/[0.08]"
-              : depth === 2
-              ? "tree-depth-2 text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-white/[0.08]"
-              : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/[0.08] border-transparent"
-          }`}
-          style={{
-            paddingLeft: `${depth * 8 + 6}px`,
-          }}
-          onContextMenu={
-            depth < 2
-              ? (e) => handleCollectionContextMenu(e, collection.id)
-              : undefined
-          }
-          onClick={() => onCollectionChange(collection.id)}
-        >
-          {/* 트리 라인 표시 */}
-          {depth > 0 && (
-            <div className="tree-line">
-              <div className="tree-line-horizontal"></div>
-            </div>
-          )}
-
-          {/* 하위 컬렉션 연결선 - 마지막 자식이 아닌 경우에만 표시 */}
-          {depth > 0 && !isLastChild && (
-            <div className="tree-line-vertical"></div>
-          )}
-
-          {/* 트리 아이콘 영역 - 고정된 공간 할당 */}
-          <div className="w-3 h-3 flex items-center justify-center mr-1">
-            {hasChild && (
-              <span
-                className="tree-toggle"
-                style={{ transform: isOpen ? "rotate(90deg)" : "rotate(0deg)" }}
-                title={isOpen ? t("collections.collapse") : t("collections.expand")}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleToggle(collection.id);
-                }}
+  function renderBranch(parentId: string | null, depth: number): ReactNode {
+    return children.get(parentId)?.map((collection) => {
+      const { id, name, isPinned } = collection;
+      const selected = selectedCollection === id;
+      const expandable = !collapsed && depth < 2 && children.has(id);
+      const open = expandable && openIds.has(id);
+      const containsSelection = !open && (parent === id || grandparent === id);
+      const Chevron = open ? ChevronDown : ChevronRight;
+      const showActions = !collapsed && actionId === id;
+      return (
+        <li key={id}>
+          <div
+            onKeyDown={(event) => {
+              if (showActions && event.key === "Escape") {
+                event.preventDefault();
+                trigger.current?.focus();
+                setActionId(null);
+              }
+            }}
+          >
+            <div
+              className={`group flex items-center rounded-lg ${
+                selected || containsSelection ? selectedRow : defaultRow
+              }`}
+              onContextMenu={
+                depth < 2
+                  ? (event) => {
+                      event.preventDefault();
+                      setActionId(null);
+                      onOpenAddSubCollectionModal(id);
+                    }
+                  : undefined
+              }
+            >
+              <button
+                type="button"
+                className={`flex h-10 min-w-0 flex-1 items-center rounded-lg ${
+                  collapsed ? "justify-center" : "gap-3 pl-3 text-left"
+                }`}
+                title={name}
+                aria-label={isPinned ? `${name} · ${t("collections.pinnedCollection")}` : name}
+                aria-pressed={selected}
+                onClick={() => onCollectionChange(id)}
               >
-                ▶
-              </span>
-            )}
-            {!hasChild && depth > 0 && <span className="tree-leaf">└</span>}
-          </div>
-
-          <div className="flex items-center space-x-2">
-            {/* PIN 버튼 - 왼쪽에 배치 */}
-            {collection.isPinned && (
-              <div className="flex-shrink-0">
-                <div
-                  className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-violet-100 dark:bg-violet-500/15"
-                  title={t("collections.pinnedCollection")}
-                >
-                  <Star
-                    className="w-3 h-3 text-violet-500 dark:text-violet-400"
-                    style={{ fill: "currentColor", stroke: "none" }}
-                  />
-                </div>
-              </div>
-            )}
-            {renderCollectionIcon(collection.icon, "w-5 h-5")}
-          </div>
-
-          <div className="flex-1 min-w-0">
-            {!collapsed && (
-              <span className="font-medium block text-left truncate">
-                {collection.name}
-              </span>
-            )}
-          </div>
-
-          {/* 액션 버튼들 - hover 시에만 표시 */}
-          {!collapsed && (
-            <div className="flex items-center space-x-0.5 ml-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-150 flex-shrink-0">
-              {/* 하위 컬렉션 추가 버튼 */}
-              {depth < 2 && (
+                <span className="relative shrink-0" aria-hidden>
+                  {renderCollectionIcon(collection.icon, "h-[18px] w-[18px]")}
+                  {isPinned && (
+                    <Pin
+                      size={12}
+                      className="absolute -right-1.5 -top-1.5 rotate-45 rounded-full bg-[var(--panel)] fill-current"
+                    />
+                  )}
+                </span>
+                {!collapsed && <span className="truncate">{name}</span>}
+              </button>
+              {expandable && (
                 <button
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    e.nativeEvent.stopImmediatePropagation();
-                    onOpenAddSubCollectionModal(collection.id);
+                  type="button"
+                  className="icon-button shrink-0"
+                  aria-label={name}
+                  aria-expanded={open}
+                  onClick={() => {
+                    const next = new Set(openIds);
+                    if (open) next.delete(id);
+                    else next.add(id);
+                    setOpenIds(next);
                   }}
-                  className="p-0.5 text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 rounded hover:bg-gray-100 dark:hover:bg-white/[0.08]"
-                  title={t("collections.addSubCollection")}
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                  </svg>
+                  <Chevron size={16} aria-hidden />
                 </button>
               )}
-
-              {/* 수정 버튼 */}
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  e.nativeEvent.stopImmediatePropagation();
-                  onEditCollection(collection);
-                }}
-                className="p-0.5 text-gray-400 hover:text-brand-600 dark:hover:text-brand-400 rounded hover:bg-gray-100 dark:hover:bg-white/[0.08]"
-                title={t("common.edit")}
-              >
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  strokeWidth={2}
+              {!collapsed && (
+                <button
+                  ref={showActions ? trigger : undefined}
+                  type="button"
+                  className={`icon-button shrink-0 ${
+                    showActions ? "bg-[var(--subtle)]" : "[@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+                  }`}
+                  title={t("common.moreActions")}
+                  aria-label={`${name} · ${t("common.moreActions")}`}
+                  aria-expanded={showActions}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setActionId(showActions ? null : id);
+                  }}
                 >
-                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                  <path d="m18.5 2.5 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                </svg>
-              </button>
-
-              {/* 삭제 버튼 */}
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  e.nativeEvent.stopImmediatePropagation();
-                  onDeleteCollectionRequest(collection.id, collection.name);
-                }}
-                className="p-0.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400 rounded hover:bg-gray-100 dark:hover:bg-white/[0.08]"
-                title={t("common.delete")}
-              >
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  strokeWidth={2}
-                >
-                  <path d="M3 6h18" />
-                  <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-                  <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-                  <line x1="10" y1="11" x2="10" y2="17" />
-                  <line x1="14" y1="11" x2="14" y2="17" />
-                </svg>
-              </button>
+                  <Ellipsis size={17} aria-hidden />
+                </button>
+              )}
             </div>
+
+            {showActions && (
+              <div
+                ref={actions}
+                role="group"
+                aria-label={name}
+                className="mt-1 flex justify-end gap-1 rounded-lg bg-[var(--subtle)] px-1 py-0.5"
+              >
+                {depth < 2 && (
+                  <button
+                    type="button"
+                    className="icon-button"
+                    title={t("collections.addSubCollection")}
+                    aria-label={t("collections.addSubCollection")}
+                    onClick={() => onOpenAddSubCollectionModal(id)}
+                  >
+                    <FolderPlus size={16} aria-hidden />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="icon-button"
+                  title={t("common.edit")}
+                  aria-label={t("common.edit")}
+                  onClick={() => onEditCollection(collection)}
+                >
+                  <Pencil size={16} aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  className="icon-button text-red-700 dark:text-red-300"
+                  title={t("common.delete")}
+                  aria-label={t("common.delete")}
+                  onClick={() => onDeleteCollectionRequest(id, name)}
+                >
+                  <Trash2 size={16} aria-hidden />
+                </button>
+              </div>
+            )}
+          </div>
+          {open && (
+            <ul className="ml-5 space-y-0.5 border-l border-[var(--rule)] pl-0.5">
+              {renderBranch(id, depth + 1)}
+            </ul>
           )}
-        </div>,
-      ];
-      if (hasChild && isOpen) nodes.push(...children);
-      return nodes;
+        </li>
+      );
     });
   }
 
-  // 축소 모드에서는 간단한 아이콘 리스트만 표시
-  if (collapsed) {
-    return (
-      <div className="w-full h-full flex flex-col">
-        {/* 축소된 컬렉션 목록 */}
-        <div className="flex-1 overflow-y-auto p-2 space-y-1">
-          {/* 전체 북마크 */}
-          <button
-            onClick={() => onCollectionChange("all")}
-            className={`w-full flex items-center justify-center p-3 rounded-lg transition-colors duration-200 ${
-              selectedCollection === "all"
-                ? "bg-brand-100 dark:bg-violet-950/50 text-brand-700 dark:text-violet-300"
-                : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/[0.08]"
-            }`}
-            title={t("collections.all")}
-          >
-            <BookMarked className="w-5 h-5" />
-          </button>
-
-          {/* 즐겨찾기 */}
-          <button
-            onClick={() => onCollectionChange("favorites")}
-            className={`w-full flex items-center justify-center p-3 rounded-lg transition-colors duration-200 ${
-              selectedCollection === "favorites"
-                ? "bg-brand-100 dark:bg-violet-950/50 text-brand-700 dark:text-violet-300"
-                : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/[0.08]"
-            }`}
-            title={t("bookmarks.favorites")}
-          >
-            <Star className="w-5 h-5 text-yellow-500 fill-yellow-500" />
-          </button>
-
-          {/* 컬렉션 없음 */}
-          <button
-            onClick={() => onCollectionChange("none")}
-            className={`w-full flex items-center justify-center p-3 rounded-lg transition-colors duration-200 ${
-              selectedCollection === "none"
-                ? "bg-brand-100 dark:bg-violet-950/50 text-brand-700 dark:text-violet-300"
-                : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/[0.08]"
-            }`}
-            title={t("collections.noCollection")}
-          >
-            <FolderX className="w-5 h-5" />
-          </button>
-
-          {/* 최상위 컬렉션들만 표시 */}
-          {loading ? (
-            <div className="space-y-2 mt-1 flex items-center justify-center py-4">
-              <div className="text-gray-500 dark:text-gray-400 text-sm">
-                {t("common.loading")}
-              </div>
-            </div>
-          ) : (
-            collections
-              .filter((col) => !col.parentId)
-              .sort((a, b) => {
-                // 핀된 컬렉션이 먼저 오도록 정렬
-                if (a.isPinned && !b.isPinned) return -1;
-                if (!a.isPinned && b.isPinned) return 1;
-                return a.name.localeCompare(b.name);
-              })
-              .map((collection) => (
-                <div key={collection.id} className="relative">
-                  <button
-                    onClick={() => onCollectionChange(collection.id)}
-                    className={`w-full flex items-center justify-center p-3 rounded-lg transition-colors duration-200 ${
-                      selectedCollection === collection.id
-                        ? "bg-brand-100 dark:bg-violet-950/50 text-brand-700 dark:text-violet-300"
-                        : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/[0.08]"
-                    }`}
-                    title={collection.name}
-                  >
-                    {renderCollectionIcon(collection.icon, "w-5 h-5")}
-                  </button>
-                  {collection.isPinned && (
-                    <div className="absolute -top-1 -right-1">
-                      <div className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-violet-100 dark:bg-violet-500/20">
-                        <Star
-                          className="w-2.5 h-2.5 text-violet-500 dark:text-violet-400"
-                          style={{ fill: "currentColor", stroke: "none" }}
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ))
-          )}
-        </div>
-
-        {/* 새 컬렉션 추가 버튼 */}
-        <div className="p-2 border-t border-gray-200 dark:border-white/[0.06]">
-          <button
-            onClick={onOpenAddCollectionModal}
-            className="w-full flex items-center justify-center p-3 btn-primary rounded-lg"
-            title={t("collections.newCollection")}
-          >
-            <svg
-              className="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-              />
-            </svg>
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="w-full h-full flex flex-col">
-      {/* 헤더 */}
-      <div className="p-3 border-b border-gray-100 dark:border-white/[0.06] flex items-center justify-between">
-        <h2 className="text-base font-semibold text-gray-900 dark:text-white">
-          {t("collections.title")}
-        </h2>
-        <button
-          onClick={
-            openIds.length === allIds.length ? handleCloseAll : handleOpenAll
-          }
-          className="text-xs px-2 py-1 rounded bg-gray-100 dark:bg-white/[0.06] hover:bg-gray-200 dark:hover:bg-white/[0.10] text-gray-600 dark:text-gray-400 font-medium"
-        >
-          {openIds.length === allIds.length
-            ? t("collections.closeAll")
-            : t("collections.openAll")}
-        </button>
-      </div>
-
-      {/* 컬렉션 목록 */}
-      <div className="flex-1 overflow-y-auto p-3 scrollbar-hide">
-        <nav className="space-y-1">
-          {/* 전체 북마크 */}
+    <nav
+      className="mt-4 border-t border-[var(--rule)] pt-3"
+      aria-label={t("collections.title")}
+      onClick={actionId ? () => setActionId(null) : undefined}
+    >
+      <div className="space-y-0.5">
+        {filters.map(({ id, label, icon: Icon }) => (
           <button
-            onClick={() => onCollectionChange("all")}
-            className={`w-full flex items-center space-x-2 px-2 py-1.5 rounded-lg text-left transition-colors duration-200 ${
-              selectedCollection === "all"
-                ? "bg-brand-100 dark:bg-violet-950/50 text-brand-700 dark:text-violet-300"
-                : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/[0.08]"
-            }`}
+            key={id}
+            type="button"
+            aria-pressed={selectedCollection === id}
+            aria-label={t(label)}
+            title={collapsed ? t(label) : undefined}
+            onClick={() => onCollectionChange(id)}
+            className={`flex h-10 w-full items-center rounded-lg ${
+              collapsed ? "justify-center" : "gap-3 px-3"
+            } ${selectedCollection === id ? selectedRow : defaultRow}`}
           >
-            <BookMarked className="w-5 h-5 flex-shrink-0" />
-            <span className="font-medium whitespace-nowrap">
-              {t("collections.all")}
-            </span>
-          </button>
-
-          {/* 즐겨찾기 */}
-          <button
-            onClick={() => onCollectionChange("favorites")}
-            className={`w-full flex items-center space-x-2 px-2 py-1.5 rounded-lg text-left transition-colors duration-200 ${
-              selectedCollection === "favorites"
-                ? "bg-brand-100 dark:bg-violet-950/50 text-brand-700 dark:text-violet-300"
-                : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/[0.08]"
-            }`}
-          >
-            <Star className="w-5 h-5 text-yellow-500 fill-yellow-500 flex-shrink-0" />
-            <span className="font-medium whitespace-nowrap">
-              {t("bookmarks.favorites")}
-            </span>
-          </button>
-
-          {/* 컬렉션 없음 */}
-          <button
-            onClick={() => onCollectionChange("none")}
-            className={`w-full flex items-center space-x-2 px-2 py-1.5 rounded-lg text-left transition-colors duration-200 ${
-              selectedCollection === "none"
-                ? "bg-brand-100 dark:bg-violet-950/50 text-brand-700 dark:text-violet-300"
-                : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/[0.08]"
-            }`}
-          >
-            <FolderX className="w-5 h-5 flex-shrink-0" />
-            <span className="font-medium whitespace-nowrap">
-              {t("collections.noCollection")}
-            </span>
-          </button>
-
-          {loading ? (
-            <div className="mt-2 flex items-center justify-center py-8">
-              <div className="text-gray-500 dark:text-gray-400">
-                {t("common.loading")}
-              </div>
-            </div>
-          ) : (
-            <>
-              {collections.length === 0 && (
-                <div className="text-center py-8 text-gray-500 dark:text-gray-400">
-                  <p>{t("collections.noCollectionsFound")}</p>
-                  <p className="text-sm mt-1">
-                    {t("collections.createNewCollection")}
-                  </p>
-                </div>
-              )}
-
-              {/* 트리 구조 컬렉션 렌더링 */}
-              {renderCollectionTree(null, 0)}
-            </>
-          )}
-        </nav>
-      </div>
-
-      {/* 새 컬렉션 추가 버튼 */}
-      <div className="p-3 border-t border-gray-100 dark:border-white/[0.06]">
-        <button
-          onClick={onOpenAddCollectionModal}
-          className="w-full flex items-center justify-center space-x-2 btn-primary py-2 font-medium"
-        >
-          <svg
-            className="w-5 h-5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+            <Icon
+              size={18}
+              aria-hidden
+              className={selectedCollection === id ? undefined : "text-[var(--muted)]"}
             />
-          </svg>
-          <span className="whitespace-nowrap">
-            {t("collections.newCollection")}
-          </span>
+            {!collapsed && <span className="truncate">{t(label)}</span>}
+          </button>
+        ))}
+      </div>
+
+      <div className={`mb-1 mt-3 flex items-center ${collapsed ? "justify-center" : "pl-3"}`}>
+        {!collapsed && (
+          <>
+            <h2 className="min-w-0 flex-1 truncate text-xs font-semibold text-[var(--muted)]">
+              {t("collections.title")}
+            </h2>
+            {branches.length > 0 && (
+              <button
+                type="button"
+                className="icon-button shrink-0"
+                title={toggleAllLabel}
+                aria-label={toggleAllLabel}
+                aria-expanded={allOpen}
+                onClick={() => setOpenIds(new Set(allOpen ? [] : branches))}
+              >
+                <ToggleAll size={16} aria-hidden />
+              </button>
+            )}
+          </>
+        )}
+        <button
+          type="button"
+          className="icon-button shrink-0"
+          title={t("collections.newCollection")}
+          aria-label={t("collections.newCollection")}
+          onClick={onOpenAddCollectionModal}
+        >
+          <Plus size={18} aria-hidden />
         </button>
       </div>
-    </div>
+
+      {loading ? (
+        <div role="status" className="flex justify-center py-3 text-[var(--muted)]">
+          <LoaderCircle size={18} className="motion-safe:animate-spin" aria-hidden />
+          <span className="sr-only">{t("common.loading")}</span>
+        </div>
+      ) : collections.length ? (
+        <ul className="space-y-0.5">{renderBranch(null, 0)}</ul>
+      ) : !collapsed && (
+        <p className="px-3 py-2 text-xs leading-5 text-[var(--muted)]">
+          {t("collections.noCollectionsFound")}
+        </p>
+      )}
+    </nav>
   );
 };
