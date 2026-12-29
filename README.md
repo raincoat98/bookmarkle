@@ -47,8 +47,7 @@
 │   ├── options.html/js/css          # 설정 페이지
 │   ├── manifest.json                # Extension Configuration
 │   ├── vite.config.js               # Vite 빌드 설정
-│   ├── build-config.js              # 빌드 후 설정 처리
-│   └── .env                         # Firebase 환경변수 (⚠️ .gitignore)
+│   └── .env.example                 # 확장 전용 설정 예시 (선택)
 │
 ├── 📊 bookmarkle-web-dashboard/     # React + Vite 웹 대시보드
 │   ├── src/
@@ -79,7 +78,8 @@
 │   ├── tsconfig.json                # TypeScript 설정
 │   ├── tailwind.config.js           # Tailwind CSS 설정
 │   ├── firebase.json                # Firebase Hosting 설정
-│   └── .env                         # Firebase 환경변수 (⚠️ .gitignore)
+│   ├── hosting.mjs                  # 배포 전후 검증
+│   └── .env.local                   # Firebase 환경변수 (Git 제외)
 │
 ├── 🛠 scripts/                       # 빌드/배포/관리 스크립트
 │   ├── build.sh                     # 통합 빌드 스크립트
@@ -90,13 +90,12 @@
 │   └── lib/common.sh                # 스크립트 공통 헬퍼
 │
 ├── 📦 build/                        # 빌드 결과물 (⚠️ .gitignore)
-│   ├── bookmarkle-web-extension/    # Extension 빌드 결과
 │   └── bookmarkle-web-extension-*.zip # 패키징된 Extension
 │
 ├── 📝 프로젝트 설정
 │   ├── .gitignore                   # Git 무시 목록
 │   ├── package.json                 # 프로젝트 메타데이터
-│   ├── firebase.json                # Firebase Hosting 설정
+│   ├── firebase.json                # Firestore 설정
 │   ├── firestore.rules              # Firestore 보안 규칙
 │   ├── firestore.indexes.json       # Firestore 인덱스 설정
 │   ├── serviceAccountKey.json       # Firebase Admin SDK Key (⚠️ .gitignore)
@@ -151,177 +150,46 @@
 ## 📋 사전 요구사항
 
 - **Node.js** 18+
-- **npm** 또는 **yarn**
-- **Firebase CLI** (`npm install -g firebase-tools`)
-- **Chrome Browser** (Extension 개발용)
+- npm 9+, Bash, 확장 패키징용 `zip`
 
-## 🚀 빠른 시작
+## 빠른 시작
 
-### 🔧 초기 설정
-
-#### 1. Firebase 프로젝트 생성
+저장소 루트에서 실행합니다. Firebase 콘솔에서 웹 앱을 등록하고 Authentication에 로그인 방법과 운영 도메인을 설정하세요.
 
 ```bash
-# Firebase 콘솔에서 새 프로젝트 생성
-# https://console.firebase.google.com/
-
-# Authentication 활성화
-# - Sign-in method에서 Google 활성화
-# - 승인된 도메인에 localhost 추가
-
-# Service Account Key 발급
-# - 프로젝트 설정 > 서비스 계정
-# - "새 비공개 키 생성" 클릭
-# - serviceAccountKey.json 파일 다운로드
-# - 프로젝트 루트에 저장
+npm ci
+npm run setup
+npm run dev
 ```
 
-#### 2. 환경변수 설정
+`npm run setup`은 Firebase 웹 앱 설정을 `bookmarkle-web-dashboard/.env.local`에 저장합니다. 이미 `.env` 또는 `.env.local`이 있다면 설정 단계를 건너뛰세요. 새 작업 폴더에서는 `npm run setup -- /기존/경로/대시보드.env`로 복사할 수 있습니다. 기존 `.env.local`은 덮어쓰지 않습니다.
 
-##### 북마클 웹 대시보드 환경 변수 (`bookmarkle-web-dashboard/.env`)
+확장 프로그램은 대시보드의 Firebase 설정을 사용합니다. 다른 프로젝트를 쓰려면 `bookmarkle-web-extension/.env.example`을 참고해 API 키와 프로젝트 ID를 함께 지정하세요.
+
+## 배포
 
 ```bash
-VITE_FIREBASE_API_KEY=your_api_key_here
-VITE_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=your_project_id
-VITE_FIREBASE_STORAGE_BUCKET=your_project.appspot.com
-VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-VITE_FIREBASE_APP_ID=your_app_id
+npx firebase login                    # 최초 한 번
+npm run deploy:check                  # 두 앱 빌드와 Firebase 인증 설정 검사
+npm run deploy:dashboard              # 웹 대시보드만 게시
+npm run deploy:extension              # Chrome 웹 스토어용 ZIP만 생성
+npm run deploy                        # 두 앱 빌드 후 웹 게시, 확장 ZIP 생성
 ```
 
-##### Chrome Extension 설정 (`bookmarkle-web-extension/.env`)
+- 웹은 `bookmarkle-web-dashboard/.firebaserc`의 기본 프로젝트에 Hosting만 배포합니다. 프로젝트 ID, 번들 설정, Firebase Auth 응답과 승인 도메인을 먼저 확인합니다. 배포 후 운영 HTML, 서비스 워커와 새 JS 번들을 확인합니다. 기본 주소는 `https://www.bookmarkle.app`이며 다른 사이트는 `DASHBOARD_URL`로 지정합니다.
+- 웹만 미리 검사하려면 `npm run deploy:dashboard -- --dry-run`을 실행하세요. 배포 메시지는 `npm run deploy:dashboard -- "메시지"`로 지정합니다.
+- 확장은 `build/bookmarkle-web-extension-*.zip`을 Chrome 웹 스토어에 직접 업로드하세요. 압축 해제된 확장을 로드할 때는 `bookmarkle-web-extension/dist`를 선택합니다.
 
-```bash
-FIREBASE_API_KEY=your_api_key_here
-FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
-FIREBASE_PROJECT_ID=your_project_id
-FIREBASE_STORAGE_BUCKET=your_project.appspot.com
-FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-FIREBASE_APP_ID=your_app_id
-```
+## 개발 및 빌드
 
-**참고**: Extension은 빌드 시 `inject-config.sh` 스크립트가 `.env` 파일의 값을 자동으로 `firebase/config.js`에 주입합니다.
-
-#### 3. Firebase Hosting 사이트 생성
-
-```bash
-# 메인 웹앱용 사이트 (기본)
-firebase hosting:sites:create YOUR_PROJECT_ID
-```
-
-### 📦 전체 프로젝트 관리
-
-```bash
-# 모든 프로젝트 빌드
-npm run build
-./scripts/build.sh all
-
-# 모든 프로젝트 배포
-npm run deploy
-./scripts/deploy.sh all
-
-# 모든 프로젝트 개발 서버 실행
-npm run dev:all
-./scripts/dev.sh all
-```
-
-### 📱 개별 프로젝트 관리
-
-#### 🌐 북마클 웹 대시보드 (bookmarkle-web-dashboard)
-
-```bash
-# 개발 서버 실행
-npm run dev:dashboard
-./scripts/dev.sh dashboard
-
-# 빌드
-npm run build:dashboard
-./scripts/build.sh dashboard
-
-# 배포
-npm run deploy:dashboard
-./scripts/deploy.sh dashboard "배포 메시지"
-```
-
-#### 🧩 Chrome Extension (bookmarkle-web-extension)
-
-```bash
-# 빌드 & 패키징
-npm run build:extension
-./scripts/build.sh my-extension
-
-# 배포
-npm run deploy:extension
-./scripts/deploy.sh my-extension "배포 메시지"
-```
-
-## 📋 사용 가능한 스크립트
-
-### 🔧 통합 스크립트
-
-| 스크립트              | 설명      | 사용법                                    |
-| --------------------- | --------- | ----------------------------------------- |
-| `./scripts/deploy.sh` | 통합 배포 | `./scripts/deploy.sh [프로젝트] [메시지]` |
-| `./scripts/dev.sh`    | 개발 서버 | `./scripts/dev.sh`                        |
-| `./scripts/build.sh`  | 통합 빌드 | `./scripts/build.sh [프로젝트]`           |
-
-### 📋 NPM 스크립트
-
-| 명령어                     | 설명                           |
-| -------------------------- | ------------------------------ |
-| `npm run setup`            | 환경변수 초기 설정             |
-| `npm run build`            | 모든 프로젝트 빌드             |
-| `npm run build:dashboard`  | 웹 대시보드 빌드               |
-| `npm run build:extension`  | Chrome Extension 빌드 & 패키징 |
-| `npm run deploy`           | 모든 프로젝트 배포             |
-| `npm run deploy:dashboard` | 웹 대시보드 배포               |
-| `npm run deploy:extension` | Chrome Extension 배포          |
-| `npm run dev`              | 웹 대시보드 개발 서버 (기본)   |
-| `npm run dev:all`          | 모든 프로젝트 개발 서버        |
-| `npm run dev:dashboard`    | 웹 대시보드 개발 서버          |
-| `npm run dev:extension`    | Extension 개발용 빌드          |
-| `npm run start`            | 웹 대시보드 개발 서버 (별칭)   |
-
-## 🔧 설정
-
-### 환경변수 자동 설정
-
-```bash
-# 환경변수 설정 스크립트 실행
-./scripts/setup-env.sh
-
-# Firebase 설정 정보 입력 후 자동으로 모든 설정 파일 생성
-```
-
-### 수동 설정
-
-각 프로젝트의 Firebase 설정 파일을 수동으로 생성할 수 있습니다:
-
-**웹 대시보드** (`bookmarkle-web-dashboard/.env`):
-
-```bash
-VITE_FIREBASE_API_KEY=your_api_key
-VITE_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=your_project_id
-VITE_FIREBASE_STORAGE_BUCKET=your_project.appspot.com
-VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-VITE_FIREBASE_APP_ID=your_app_id
-```
-
-**Chrome Extension** (`bookmarkle-web-extension/.env`):
-
-```bash
-FIREBASE_API_KEY=your_api_key
-FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
-FIREBASE_PROJECT_ID=your_project_id
-FIREBASE_STORAGE_BUCKET=your_project.appspot.com
-FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-FIREBASE_APP_ID=your_app_id
-```
-
-**Service Account Key**: `serviceAccountKey.json` (프로젝트 루트에 저장 - ⚠️ .gitignore)
-
-**참고**: `.env.example` 파일을 복사하여 `.env`로 저장한 후 실제 값을 입력하세요.
+| 명령어 | 실행 내용 |
+| --- | --- |
+| `npm run dev` | 대시보드 개발 서버 (`http://localhost:3000`) |
+| `npm run dev:extension` | 확장 개발용 빌드 |
+| `npm run dev:all` | 확장 빌드 후 대시보드 개발 서버 실행 |
+| `npm run build` | 웹 빌드와 확장 ZIP 생성, 게시하지 않음 |
+| `npm run build:dashboard` | 웹 빌드 |
+| `npm run build:extension` | 확장 빌드 및 ZIP 생성 |
 
 ## 📚 기술 스택
 
@@ -655,8 +523,8 @@ src/
 ### Firebase 설정 오류
 
 ```bash
-firebase login
-firebase projects:list
+npx firebase login
+npx firebase projects:list
 ```
 
 ### CORS 에러
@@ -709,14 +577,15 @@ service cloud.firestore {
 git clone https://github.com/raincoat98/bookmarkle.git
 cd bookmarkle
 
-# 2. 환경변수 설정
-./scripts/setup-env.sh
+# 2. 의존성과 환경변수 설정
+npm ci
+npm run setup
 
 # 3. 개발 서버 실행
 npm run dev:all
 
 # 또는 각각 실행:
-npm run dev:dashboard   # 웹 대시보드 - http://localhost:5173
+npm run dev:dashboard   # 웹 대시보드 - http://localhost:3000
 npm run dev:extension   # Extension 개발용 빌드
 ```
 
@@ -734,7 +603,7 @@ chrome://extensions
 # 3. "개발자 모드" 활성화
 
 # 4. "압축해제된 확장 프로그램 로드" 클릭
-# bookmarkle-web-extension 폴더 선택
+# bookmarkle-web-extension/dist 폴더 선택
 
 # 5. 개발 중 변경사항 적용
 # - 코드 수정 후 다시 빌드

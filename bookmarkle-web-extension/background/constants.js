@@ -1,7 +1,6 @@
-// 빌드 시 주입되는 상수 (build-config.js에서 주입됨)
-export const SIGNIN_POPUP_URL = "SIGNIN_POPUP_URL_PLACEHOLDER";
-export const FIREBASE_PROJECT_ID = "FIREBASE_PROJECT_ID_PLACEHOLDER";
-export const FIREBASE_API_KEY = "FIREBASE_API_KEY_PLACEHOLDER";
+export const SIGNIN_POPUP_URL = __SIGNIN_POPUP_URL__;
+export const FIREBASE_PROJECT_ID = __FIREBASE_PROJECT_ID__;
+export const FIREBASE_API_KEY = __FIREBASE_API_KEY__;
 
 // 외부 URL 상수
 export const DASHBOARD_URL = "https://www.bookmarkle.app";

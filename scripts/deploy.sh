@@ -1,206 +1,38 @@
-#!/bin/bash
-
-# 통합 배포 스크립트
-# 사용법: ./scripts/deploy.sh [프로젝트] [메시지]
-# 프로젝트: dashboard, my-extension, all (기본값)
-
-set -e
-
-# 공통 헬퍼 로드 후 프로젝트 루트로 진입
+#!/usr/bin/env bash
+set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
-enter_project_root
 
-echo -e "${BLUE}"
-echo "🚀 통합 배포 스크립트"
-echo "==================="
-echo -e "${NC}"
-
-PROJECT="${1:-all}"
-if [[ "$1" =~ ^[^-] ]] && [[ ! "$1" =~ ^(signin-popup|dashboard|my-extension|all)$ ]]; then
-    PROJECT="all"
-    DEPLOY_MESSAGE="$1"
-else
-    DEPLOY_MESSAGE="$2"
-fi
-
-DEPLOY_MESSAGE="${DEPLOY_MESSAGE:-자동 배포 $(date '+%Y-%m-%d %H:%M:%S')}"
-
-log_info "배포 대상: $PROJECT"
-log_info "배포 메시지: $DEPLOY_MESSAGE"
-
-deploy_dashboard() {
-    log_info "📊 북마클 웹 대시보드 빌드 및 준비..."
-
-    if [ ! -d "bookmarkle-web-dashboard" ]; then
-        log_error "bookmarkle-web-dashboard 디렉토리가 없습니다!"
-        return 1
-    fi
-
-    cd bookmarkle-web-dashboard
-
-    if [ ! -f "package.json" ]; then
-        log_error "package.json이 없습니다!"
-        cd "$ROOT_DIR"
-        return 1
-    fi
-
-    if [ ! -d "node_modules" ]; then
-        log_info "의존성 설치 중..."
-        npm install
-    fi
-
-    log_info "북마클 웹 대시보드 빌드 중..."
-    if npm run build; then
-        log_success "북마클 웹 대시보드 빌드 완료!"
-        log_info "빌드된 파일은 dist/ 디렉토리에 있습니다"
-
-        if ! command -v firebase &> /dev/null; then
-            log_warning "Firebase CLI가 설치되지 않았습니다. 설치 중..."
-            npm install -g firebase-tools
-            log_success "Firebase CLI 설치 완료"
-        fi
-
-        log_info "Firebase Hosting에 배포 중..."
-        if firebase deploy --only hosting --message "$DEPLOY_MESSAGE"; then
-            log_success "북마클 웹 대시보드 배포 완료!"
-
-            HOSTING_URL="https://www.bookmarkle.app"
-            echo -e "${GREEN}🌐 배포된 사이트: ${BLUE}$HOSTING_URL${NC}"
-        else
-            log_error "북마클 웹 대시보드 배포 실패!"
-            cd "$ROOT_DIR"
-            return 1
-        fi
-    else
-        log_error "북마클 웹 대시보드 빌드 실패!"
-        cd "$ROOT_DIR"
-        return 1
-    fi
-
-    cd "$ROOT_DIR"
-    return 0
-}
-
-deploy_my_extension() {
-    log_info "🧩 북마클 브라우저 확장 빌드 및 패키징..."
-
-    if [ ! -d "bookmarkle-web-extension" ]; then
-        log_error "bookmarkle-web-extension 디렉토리가 없습니다!"
-        return 1
-    fi
-
-    cd bookmarkle-web-extension
-
-    if [ ! -f "manifest.json" ]; then
-        log_error "manifest.json이 없습니다!"
-        cd "$ROOT_DIR"
-        return 1
-    fi
-
-    if [ ! -f "package.json" ]; then
-        log_error "package.json이 없습니다!"
-        cd "$ROOT_DIR"
-        return 1
-    fi
-
-    if [ ! -d "node_modules" ]; then
-        log_info "의존성 설치 중..."
-        npm install
-    fi
-
-    log_info "Vite 빌드 실행 중..."
-    if npm run build; then
-        log_success "Vite 빌드 완료"
-    else
-        log_error "Vite 빌드 실패"
-        cd "$ROOT_DIR"
-        return 1
-    fi
-
-    BUILD_DIR="../build/bookmarkle-web-extension"
-    rm -rf "$BUILD_DIR"
-    mkdir -p "$BUILD_DIR"
-
-    log_info "Extension 빌드 파일들을 빌드 디렉토리로 복사 중..."
-    if [ -d "dist" ]; then
-        cp -r dist/* "$BUILD_DIR/"
-        log_success "빌드 파일 복사 완료"
-    else
-        log_error "dist 디렉토리를 찾을 수 없습니다"
-        cd "$ROOT_DIR"
-        return 1
-    fi
-
-    if [ -f "build-config.js" ]; then
-        log_info "환경 변수 치환(build-config.js) 실행 중..."
-        if node build-config.js; then
-            log_success "환경 변수 치환 완료"
-        else
-            log_error "환경 변수 치환 실패"
-            cd "$ROOT_DIR"
-            return 1
-        fi
-    else
-        log_warning "build-config.js 스크립트를 찾을 수 없습니다."
-    fi
-
-    cd ../build
-    EXTENSION_ZIP="bookmarkle-web-extension-$(date '+%Y%m%d-%H%M%S').zip"
-    log_info "확장 프로그램을 패키징 중: $EXTENSION_ZIP"
-
-    zip -r "$EXTENSION_ZIP" bookmarkle-web-extension/ > /dev/null
-
-    if [ -f "$EXTENSION_ZIP" ]; then
-        PACKAGE_SIZE=$(du -sh "$EXTENSION_ZIP" | cut -f1)
-        log_success "북마클 브라우저 확장 패키징 완료!"
-        echo -e "${GREEN}📦 패키지 파일: ${BLUE}$(pwd)/$EXTENSION_ZIP${NC}"
-        echo -e "${GREEN}📏 패키지 크기: ${BLUE}$PACKAGE_SIZE${NC}"
-        echo -e "${GREEN}📁 빌드 디렉토리: ${BLUE}$(pwd)/bookmarkle-web-extension${NC}"
-        log_info "Chrome 웹 스토어 개발자 대시보드에서 업로드하세요"
-    else
-        log_error "북마클 브라우저 확장 패키징 실패!"
-        cd "$ROOT_DIR"
-        return 1
-    fi
-
-    cd "$ROOT_DIR"
-    return 0
-}
-
-case $PROJECT in
-    "dashboard")
-        deploy_dashboard
-        ;;
-    "my-extension")
-        deploy_my_extension
-        ;;
-    "all")
-        log_info "모든 프로젝트 배포 시작..."
-
-        SUCCESS_COUNT=0
-        TOTAL_COUNT=2
-
-        if deploy_dashboard; then
-            SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
-        fi
-
-        if deploy_my_extension; then
-            SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
-        fi
-
-        echo ""
-        if [ $SUCCESS_COUNT -eq $TOTAL_COUNT ]; then
-            log_success "모든 프로젝트 배포 완료! ($SUCCESS_COUNT/$TOTAL_COUNT)"
-        else
-            log_warning "일부 프로젝트 배포 완료 ($SUCCESS_COUNT/$TOTAL_COUNT)"
-        fi
-        ;;
-    *)
-        log_error "알 수 없는 프로젝트: $PROJECT"
-        log_info "사용 가능한 프로젝트: dashboard, my-extension, all"
-        exit 1
-        ;;
+target=${1:-all}
+if (( $# )); then shift; fi
+case "$target" in
+  dashboard|my-extension|all) ;;
+  *) fail "알 수 없는 배포 대상: $target" ;;
 esac
 
-echo ""
-log_success "배포 스크립트 완료!"
+# npm consumes --dry-run itself when the caller omits the argument separator.
+dry_run=${npm_config_dry_run:-false}
+message='북마클 대시보드 배포'
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) dry_run=true ;;
+    -*) fail "알 수 없는 배포 옵션: $arg" ;;
+    *) message=$arg ;;
+  esac
+done
+
+if [[ "$target" != my-extension && "$dry_run" == false ]]; then
+  command -v firebase >/dev/null || fail 'Firebase CLI가 필요합니다. 루트에서 npm ci 후 다시 실행하세요.'
+fi
+
+# Finish every requested artifact before changing Hosting.
+./scripts/build.sh "$target"
+if [[ "$target" == my-extension ]]; then exit 0; fi
+
+cd bookmarkle-web-dashboard
+project=$(node hosting.mjs check)
+if [[ "$dry_run" != false ]]; then
+  printf '배포 전 검증 완료: %s (게시하지 않음)\n' "$project"
+  exit 0
+fi
+firebase deploy --only hosting --project "$project" --non-interactive --message "$message"
+node hosting.mjs verify

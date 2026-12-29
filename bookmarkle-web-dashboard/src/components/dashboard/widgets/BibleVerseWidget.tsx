@@ -1,42 +1,37 @@
-import { useEffect, useRef, useState } from "react";
-import { BookOpen, Check, Copy, Palette, X } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { BookOpen, Check, Copy, SlidersHorizontal, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
 import type { VerseSize } from "../../../hooks/widget/useWidgetOrder";
+import type { VerseFont } from "./useVerseFont";
 import bibleVersesKo from "../../../data/bibleVerses.json";
 import bibleVersesEn from "../../../data/bibleVerses.en.json";
 
-const presets = [
-  { id: "paper", bg: "var(--selected)" },
-  { id: "dark", bg: "#292932" },
-  { id: "violet", bg: "#52466b" },
-  { id: "midnight", bg: "#28364a" },
-  { id: "sunset", bg: "#744751" },
-  { id: "ocean", bg: "#275764" },
-  { id: "forest", bg: "#35564e" },
-  { id: "aurora", bg: "#4b4d79" },
-  { id: "golden", bg: "#6b5037" },
-];
-
+const presets = ["aurora", "violet", "midnight", "forest", "ocean", "sunset", "golden", "dark", "paper"] as const;
 const storageKey = "bible-verse-bg";
-type Background = { type: "preset"; id: string } | { type: "image"; url: string };
+const hexColor = /^#[a-f0-9]{6}$/i;
+type Background =
+  | { type: "preset"; id: typeof presets[number] }
+  | { type: "color"; color: string }
+  | { type: "image"; url: string };
 interface Config {
   behavior: "fixed" | "random";
   bg: Background;
 }
 
 function randomPreset(): Background {
-  return { type: "preset", id: presets[Math.floor(Math.random() * presets.length)].id };
+  return { type: "preset", id: presets[Math.floor(Math.random() * presets.length)] };
 }
 
 function loadConfig(): Config {
-  const fallback: Config = { behavior: "fixed", bg: { type: "preset", id: "paper" } };
+  const fallback: Config = { behavior: "fixed", bg: { type: "preset", id: "aurora" } };
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
     if (saved?.behavior === "random") return { behavior: "random", bg: randomPreset() };
     // Older versions stored the background without a behavior wrapper.
     const bg = saved?.bg ?? saved;
-    if (bg?.type === "image" || bg?.type === "preset") return { behavior: "fixed", bg };
+    if (bg?.type === "image" || (bg?.type === "preset" && presets.includes(bg.id)) ||
+        (bg?.type === "color" && hexColor.test(bg.color))) return { behavior: "fixed", bg };
   } catch {
     return fallback;
   }
@@ -44,32 +39,39 @@ function loadConfig(): Config {
 }
 
 const sizes = {
-  small: { frame: "p-4 gap-3", text: "text-base leading-relaxed" },
-  medium: { frame: "p-5 gap-4 sm:px-6", text: "text-lg sm:text-xl leading-relaxed" },
-  large: { frame: "p-6 gap-7 sm:px-10 sm:py-8", text: "text-center text-xl sm:text-[26px] leading-[1.75] max-w-3xl mx-auto" },
+  small: { frame: "min-h-44 px-4 py-3 gap-3", text: "text-base leading-relaxed", gap: "gap-2" },
+  medium: { frame: "min-h-56 px-5 py-4 gap-4 sm:px-6", text: "text-lg sm:text-[22px] leading-[1.65]", gap: "gap-3" },
+  large: { frame: "min-h-[268px] sm:min-h-[300px] px-5 py-4 gap-6 sm:px-8 sm:py-5", text: "text-[22px] sm:text-[28px] lg:text-[32px] leading-[1.6]", gap: "gap-5" },
 };
 
 interface BibleVerseWidgetProps {
   size: VerseSize;
   onResize: (size: VerseSize) => void;
+  font: VerseFont;
+  onFontChange: (font: VerseFont) => void;
 }
 
-export function BibleVerseWidget({ size, onResize }: BibleVerseWidgetProps) {
+export function BibleVerseWidget({ size, onResize, font, onFontChange }: BibleVerseWidgetProps) {
   const { t, i18n } = useTranslation();
   const [config, setConfig] = useState(loadConfig);
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<number | undefined>(undefined);
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [editing, setEditing] = useState(false);
   const [seed] = useState(Math.random);
   const data = /^(en|ja)/i.test(i18n.language) ? bibleVersesEn : bibleVersesKo;
   const { verse, reference } = data.verses[Math.floor(seed * data.verses.length)];
-  const { bg, behavior } = config;
-  const preset = bg.type === "preset" ? presets.find((item) => item.id === bg.id) ?? presets[0] : null;
-  const paper = preset?.id === "paper";
+  const { bg } = config;
+  const paper = bg.type === "preset" && bg.id === "paper";
+  const background = bg.type === "color"
+    ? { "--verse-color": bg.color } as CSSProperties
+    : { background: bg.type === "image" ? "var(--verse-dark)" : `var(--verse-${bg.id})` };
 
   useEffect(() => () => window.clearTimeout(copyTimer.current), []);
 
-  const save = (next: Config) => {
+  const save = (next: Config, nextSize: VerseSize) => {
+    setEditing(false);
+    if (size !== nextSize) onResize(nextSize);
+    if (next === config) return;
     setConfig(next);
     try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Session only. */ }
   };
@@ -101,103 +103,164 @@ export function BibleVerseWidget({ size, onResize }: BibleVerseWidgetProps) {
 
   return (
     <article
-      className={`surface relative flex-1 flex flex-col justify-between ${sizes[size].frame} ${paper ? "" : "text-white border-transparent"}`}
-      style={{ background: preset?.bg ?? "#292932" }}
+      className={`verse-widget relative isolate flex-1 flex flex-col rounded-[var(--radius-panel)] ${sizes[size].frame}
+        ${paper ? "verse-paper border border-[var(--rule)]" : "text-white"} ${bg.type === "color" ? "verse-custom" : ""}`}
+      style={background}
     >
-      {bg.type === "image" && (
-        <div className="absolute inset-0 rounded-[var(--radius-panel)] overflow-hidden pointer-events-none" aria-hidden="true">
-          <img src={bg.url} alt="" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-black/65" />
+      {bg.type === "image" ? (
+        <div className="absolute inset-0 -z-10 rounded-[inherit] overflow-hidden bg-black" aria-hidden="true">
+          <img src={bg.url} alt="" className="w-full h-full object-cover opacity-40" />
+        </div>
+      ) : !paper && (
+        <div className="absolute inset-0 -z-10 rounded-[inherit] overflow-hidden" aria-hidden="true"
+          style={{ background: "var(--verse-light)" }}>
+          <svg className="absolute bottom-0 w-full h-[42%] fill-[var(--verse-ink)]" viewBox="0 0 1200 140" preserveAspectRatio="none">
+            <path opacity=".14" d="M0 8 80 42 121 37 209 65 251 57 335 83 483 102 580 88 690 100 790 75 882 84 981 57 1011 62 1122 26 1200 13V140H0Z" />
+            <path opacity=".24" d="M0 39 66 58 117 55 198 85 261 82 353 100 510 113 661 106 733 113 861 85 916 92 1040 61 1088 67 1200 39V140H0Z" />
+            <path opacity=".32" d="M0 74 67 86 102 79 213 103 321 110 441 131 553 122 639 126 743 111 801 120 958 93 1012 97 1110 71 1200 67V140H0Z" />
+          </svg>
         </div>
       )}
-      <header className="relative flex flex-wrap items-center gap-x-2 gap-y-1">
-        <h2 className="mr-auto flex items-center gap-2 font-semibold text-sm">
-          <BookOpen size={16} />{t("dashboard.todaysBibleVerse")}
+      <header className="flex items-center justify-between gap-1">
+        <h2 className="flex items-center gap-2 font-medium text-[13px] sm:text-sm">
+          <BookOpen size={16} aria-hidden="true" className="shrink-0" />{t("dashboard.todaysBibleVerse")}
         </h2>
-        <div className="flex items-center gap-1">
-          <div className={`inline-flex rounded-lg p-0.5 ${paper ? "bg-[var(--panel)]" : "bg-black/25"}`} role="group" aria-label={t("dashboard.verseSize")}>
-            {(["small", "medium", "large"] as const).map((value, index) => (
-              <button
-                key={value} aria-pressed={size === value} title={t(`dashboard.${value}`)}
-                aria-label={t(`dashboard.${value}`)} onClick={() => onResize(value)}
-                className={`w-8 h-8 text-xs rounded-md font-semibold ${size === value ? "bg-[var(--ink)] text-[var(--panel)]" : "hover:bg-black/10"}`}
-              >
-                {"SML"[index]}
-              </button>
-            ))}
-          </div>
+        <div className="flex -mr-2">
           <button
-            className="inline-flex items-center justify-center w-9 h-9 rounded-lg hover:bg-black/10"
-            title={t("dashboard.changeBackground")} onClick={() => dialog.current?.showModal()}
-          >
-            <Palette size={17} />
-          </button>
-          <button
-            className="inline-flex items-center justify-center w-9 h-9 rounded-lg hover:bg-black/10"
+            className="grid place-items-center size-10 rounded-lg hover:bg-black/10 active:bg-black/20"
             title={t(copied ? "dashboard.copied" : "dashboard.copyVerse")} onClick={copyVerse}
           >
             {copied ? <Check size={17} /> : <Copy size={17} />}
           </button>
           <span className="sr-only" role="status">{copied ? t("dashboard.copied") : ""}</span>
+          <button
+            className="grid place-items-center size-10 rounded-lg hover:bg-black/10 active:bg-black/20"
+            title={t("dashboard.verseSettings")} aria-haspopup="dialog" onClick={() => setEditing(true)}
+          >
+            <SlidersHorizontal size={17} />
+          </button>
         </div>
       </header>
 
-      <button
-        className={`relative text-left w-full break-keep [overflow-wrap:anywhere] [font-family:var(--font-reading)] ${sizes[size].text}`}
-        title={t("dashboard.copyVerse")} onClick={copyVerse}
-      >
-        {verse}
-      </button>
-      <footer className={`relative flex flex-wrap gap-x-3 gap-y-1 items-baseline ${size === "large" ? "justify-center" : "justify-between"}`}>
-        <cite className="text-sm font-semibold not-italic">{reference}</cite>
-        <span className={`text-xs ${paper ? "text-[var(--muted)]" : "text-white/80"}`}>{data._copyright.notice}</span>
+      <div className={`flex flex-1 flex-col items-center justify-center text-center ${sizes[size].gap}`}>
+        <button
+          className={`w-full max-w-[30em] text-balance break-keep [overflow-wrap:anywhere] ${sizes[size].text}`}
+          style={{ fontFamily: `var(--font-verse-${font})` }}
+          title={t("dashboard.copyVerse")} onClick={copyVerse}
+        >
+          {verse}
+        </button>
+        <cite className="flex items-center gap-3 text-sm font-medium not-italic">
+          <span className="w-7 h-px bg-current opacity-40" />{reference}<span className="w-7 h-px bg-current opacity-40" />
+        </cite>
+      </div>
+      <footer className={`text-center text-balance text-[11px] leading-4 ${paper ? "text-[var(--muted)]" : "text-white/80"}`}>
+        {data._copyright.notice}
       </footer>
-
-      <dialog
-        ref={dialog} aria-label={t("dashboard.changeBackground")}
-        className="surface m-auto w-[min(360px,calc(100%-32px))] p-5 text-[var(--ink)] shadow-xl backdrop:bg-black/40"
-      >
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="font-semibold">{t("dashboard.changeBackground")}</h3>
-          <button className="icon-button" onClick={() => dialog.current?.close()} aria-label={t("common.close")}><X size={18} /></button>
-        </div>
-        <div className="flex gap-1 text-sm rounded-lg bg-[var(--subtle)] p-1 mb-4">
-          {(["fixed", "random"] as const).map((mode) => (
-            <button
-              key={mode} aria-pressed={behavior === mode}
-              onClick={() => save({ behavior: mode, bg: mode === "random" ? randomPreset() : bg })}
-              className={`flex-1 rounded-md py-2 ${behavior === mode ? "bg-[var(--panel)] shadow-sm" : "text-[var(--muted)]"}`}
-            >
-              {t(mode === "fixed" ? "dashboard.bgFixed" : "dashboard.bgRandom")}
-            </button>
-          ))}
-        </div>
-        <div className="grid grid-cols-3 gap-2 mb-5">
-          {presets.map((item) => (
-            <button
-              key={item.id} aria-label={item.id} aria-pressed={preset === item}
-              className="h-11 rounded-lg grid place-items-center" style={{ background: item.bg }}
-              onClick={() => save({ behavior: "fixed", bg: { type: "preset", id: item.id } })}
-            >
-              {preset === item && <Check className={paper ? "text-[var(--ink)]" : "text-white"} size={18} />}
-            </button>
-          ))}
-        </div>
-        <form method="dialog" onSubmit={(event) => {
-          const url = String(new FormData(event.currentTarget).get("image")).trim();
-          if (url) save({ behavior: "fixed", bg: { type: "image", url } });
-        }}>
-          <label className="block text-sm font-medium">
-            {t("dashboard.backgroundImage")}
-            <input
-              key={bg.type === "image" ? bg.url : bg.id}
-              type="url" name="image" placeholder="https://…" defaultValue={bg.type === "image" ? bg.url : ""}
-              className="w-full mt-2 rounded-lg border border-[var(--rule)] bg-[var(--subtle)] p-2.5 focus:ring-2 focus:ring-[var(--accent)] outline-none"
-            />
-          </label>
-          <button className="primary-button mt-4 w-full">{t("common.apply")}</button>
-        </form>
-      </dialog>
+      {editing && <VerseSettings config={config} size={size} font={font} onApply={save} onFontChange={onFontChange} onClose={() => setEditing(false)} />}
     </article>
+  );
+}
+
+function VerseSettings({ config, size, font, onApply, onFontChange, onClose }: {
+  config: Config;
+  size: VerseSize;
+  font: VerseFont;
+  onApply: (config: Config, size: VerseSize) => void;
+  onFontChange: (font: VerseFont) => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [nextSize, setNextSize] = useState(size);
+  const [nextFont, setNextFont] = useState(font);
+  const [draft, setDraft] = useState(config);
+  const { bg, behavior } = draft;
+  const custom = bg.type === "color";
+  const color = custom ? bg.color : "#51469b";
+  const fixed = (value: Background) => setDraft({ behavior: "fixed", bg: value });
+  const chooseColor = (value: string) => {
+    if (!value) return fixed({ type: "preset", id: "aurora" });
+    fixed({ type: "color", color: value.startsWith("#") ? value : `#${value}` });
+  };
+
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+
+  return (
+    <dialog
+      ref={dialog} onClose={onClose} aria-label={t("dashboard.verseSettings")}
+      className="surface fixed inset-0 mt-auto mb-0 mx-auto w-full max-w-full max-h-[92dvh] overscroll-contain rounded-b-none
+        sm:m-auto sm:max-w-sm sm:rounded-[var(--radius-panel)] text-[var(--ink)] shadow-xl backdrop:bg-black/45"
+    >
+      <form method="dialog" className="p-5 space-y-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]" onSubmit={(event) => {
+        event.preventDefault();
+        dialog.current?.close();
+        onApply(draft, nextSize);
+        if (nextFont !== font) onFontChange(nextFont);
+      }}>
+        <div className="flex items-center justify-between">
+          <h3 className="font-semibold">{t("dashboard.verseSettings")}</h3>
+          <button type="button" className="icon-button" onClick={() => dialog.current?.close()} aria-label={t("common.close")}><X size={18} /></button>
+        </div>
+        <fieldset>
+          <legend className="text-sm font-medium mb-2">{t("dashboard.verseSize")}</legend>
+          <div className="flex gap-1 text-sm rounded-xl bg-[var(--subtle)] p-1">
+            {(["small", "medium", "large"] as const).map(value => (
+              <button type="button" key={value} aria-pressed={nextSize === value} onClick={() => setNextSize(value)}
+                className="flex-1 rounded-lg h-10 hover:text-[var(--accent)] aria-pressed:bg-[var(--panel)] aria-pressed:shadow-sm">
+                {t(`dashboard.${value}`)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend className="text-sm font-medium mb-2">{t("dashboard.verseFont")}</legend>
+          <div className="grid grid-cols-2 gap-1 text-sm rounded-xl bg-[var(--subtle)] p-1">
+            {(["serif", "myeongjo", "nanum", "sans"] as const).map((id) => (
+              <button type="button" key={id} aria-pressed={nextFont === id}
+                className={`rounded-lg h-10 ${nextFont === id ? "bg-[var(--panel)] shadow-sm font-semibold" : "hover:text-[var(--accent)]"}`}
+                style={{ fontFamily: `var(--font-verse-${id})` }}
+                onClick={() => setNextFont(id)}>
+                {t(`dashboard.verseFont_${id}`)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend className="text-sm font-medium mb-2">{t("dashboard.verseBackground")}</legend>
+          <div className="grid grid-cols-3 gap-2">
+            {presets.map(id => (
+              <button type="button" key={id} aria-label={id} aria-pressed={bg.type === "preset" && bg.id === id}
+                className="h-10 rounded-lg grid place-items-center hover:opacity-90 aria-pressed:ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--panel)]"
+                style={{ background: `var(--verse-${id})` }} onClick={() => fixed({ type: "preset", id })}>
+                {bg.type === "preset" && bg.id === id && <Check className={id === "paper" ? "text-[var(--ink)]" : "text-white"} size={18} />}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2 mt-4">
+            <label className="flex flex-1 items-center gap-2 text-sm cursor-pointer">
+              <input type="color" aria-label={t("dashboard.verseColor")} value={hexColor.test(color) ? color : "#51469b"}
+                onChange={e => chooseColor(e.target.value)}
+                className={`size-10 shrink-0 rounded-lg bg-transparent cursor-pointer ring-offset-2 ring-offset-[var(--panel)] ${custom ? "ring-2 ring-[var(--accent)]" : ""}`} />
+              {t("dashboard.verseColor")}
+            </label>
+            <input aria-label={t("dashboard.verseHex")} className="workspace-input w-28 font-mono" placeholder="#51469B"
+              value={custom ? color : ""} pattern="#[a-fA-F0-9]{6}" maxLength={7}
+              onChange={e => chooseColor(e.target.value.trim())} />
+          </div>
+          <input type="url" placeholder={t("dashboard.backgroundImage")} aria-label={t("dashboard.backgroundImage")}
+            className="workspace-input w-full mt-3" value={bg.type === "image" ? bg.url : ""}
+            onChange={e => e.target.value ? fixed({ type: "image", url: e.target.value }) : fixed({ type: "preset", id: "aurora" })} />
+          <label className="mt-4 flex items-center gap-2 text-sm cursor-pointer">
+            <input type="checkbox" checked={behavior === "random"} className="size-4 accent-[var(--accent)]"
+              onChange={e => setDraft(e.target.checked ? { behavior: "random", bg: randomPreset() } : { behavior: "fixed", bg })} />
+            {t("dashboard.bgRandom")}
+          </label>
+        </fieldset>
+        <button className="primary-button w-full min-h-11">{t("common.apply")}</button>
+      </form>
+    </dialog>
   );
 }

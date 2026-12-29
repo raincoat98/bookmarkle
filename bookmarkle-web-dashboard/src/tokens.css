@@ -17,6 +17,45 @@
   --font-reading: ui-serif, "Nanum Myeongjo", "AppleMyungjo", Georgia, serif;
 }
 
+.verse-widget {
+  --font-verse-serif: var(--font-reading);
+  --font-verse-myeongjo: "Nanum Myeongjo", "AppleMyungjo", "Noto Serif KR", var(--font-reading);
+  --font-verse-nanum: "Nanum Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --font-verse-sans: system-ui, "Segoe UI", "Inter", sans-serif;
+  --verse-paper: linear-gradient(120deg, var(--panel), var(--selected));
+  --verse-dark: linear-gradient(130deg, #161924, #3d4155 58%, #262432);
+  --verse-violet: linear-gradient(120deg, #342277, #6942b2 55%, #41439c);
+  --verse-midnight: linear-gradient(125deg, #101939, #243c68 50%, #484280);
+  --verse-sunset: linear-gradient(115deg, #59284d, #a13e57 50%, #ad543e);
+  --verse-ocean: linear-gradient(118deg, #153869, #135e93 47%, #087870);
+  --verse-forest: linear-gradient(120deg, #073d40, #116951 55%, #48753d);
+  --verse-aurora: linear-gradient(115deg, #243b76, #51469b 48%, #834778 100%);
+  --verse-golden: linear-gradient(130deg, #633122, #925014 52%, #955132);
+  --verse-light: radial-gradient(ellipse 66% 95% at 84% 115%, #ffcf9480, transparent 82%);
+  --verse-ink: #10152f;
+}
+
+.verse-widget:not(.verse-paper) > :not(dialog) button:focus-visible {
+  outline-color: currentColor;
+}
+
+.verse-custom {
+  background-color: var(--verse-ink);
+  --verse-base: color-mix(in srgb, var(--verse-color) 45%, black);
+  background-image: linear-gradient(115deg,
+    color-mix(in srgb, var(--verse-base) 52%, var(--verse-ink)),
+    var(--verse-base) 62%,
+    color-mix(in srgb, var(--verse-base) 85%, var(--verse-ink)));
+}
+
+@supports (color: oklch(from white l c h)) {
+  .verse-custom { --verse-base: oklch(from var(--verse-color) min(l, 0.52) c h); }
+}
+
+.verse-widget input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.verse-widget input[type="color"]::-webkit-color-swatch { border: none; border-radius: inherit; }
+.verse-widget input[type="color"]::-moz-color-swatch { border: none; border-radius: inherit; }
+
 .dark {
   --canvas: oklch(17.8% 0.009 270);
   --panel: oklch(21.6% 0.011 270);
