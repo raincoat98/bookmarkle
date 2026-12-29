@@ -11,11 +11,13 @@ import { QuickActions } from "./widgets/QuickActions";
 import { BookmarksWidget } from "./widgets/BookmarksWidget";
 import { ClockWidget } from "./widgets/ClockWidget";
 import { BibleVerseWidget } from "./widgets/BibleVerseWidget";
+import { useVerseFont } from "./widgets/useVerseFont";
 import { NotificationDropdown } from "./NotificationDropdown";
 import { useWidgetOrder, type WidgetConfig } from "../../hooks/widget/useWidgetOrder";
 import type { Bookmark, Collection } from "../../types";
 
 interface DashboardOverviewProps {
+  hideNotifications?: boolean;
   bookmarks: Bookmark[];
   collections: Collection[];
   onEdit: (bookmark: Bookmark) => void;
@@ -32,13 +34,14 @@ const swapKey = "bookmarksWidget_swapped";
 
 export function DashboardOverview({
   bookmarks, collections, onEdit, onDelete, onToggleFavorite, onAddBookmark,
-  onAddCollection, userId, bookmarksLoading, collectionsLoading,
+  onAddCollection, userId, bookmarksLoading, collectionsLoading, hideNotifications,
 }: DashboardOverviewProps) {
   const { t } = useTranslation();
   const {
     widgets, enabledWidgets, isEditMode, setIsEditMode, reorderWidgets,
     toggleWidget, resetWidgetOrder, moveWidgetUp, moveWidgetDown, setVerseSize,
   } = useWidgetOrder(userId);
+  const { font, setVerseFont } = useVerseFont();
   const [swapped, setSwapped] = useState(() => {
     try { return localStorage.getItem(swapKey) === "true"; } catch { return false; }
   });
@@ -77,7 +80,7 @@ export function DashboardOverview({
   const renderWidget = ({ id, size }: WidgetConfig) => {
     switch (id) {
       case "clock": return <ClockWidget />;
-      case "bible-verse": return <BibleVerseWidget size={size ?? "medium"} onResize={setVerseSize} />;
+      case "bible-verse": return <BibleVerseWidget size={size ?? "large"} onResize={setVerseSize} font={font} onFontChange={setVerseFont} />;
       case "quick-actions": return (
         <QuickActions onAddBookmark={onAddBookmark} onAddCollection={onAddCollection} loading={collectionsLoading} />
       );
@@ -95,7 +98,7 @@ export function DashboardOverview({
       <header className="flex items-center justify-between gap-2 mb-5 sm:mb-6">
         <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">{t("dashboard.title")}</h1>
         <div className="flex items-center gap-2">
-          {!isEditMode && <NotificationDropdown userId={userId} isMobile={isMobile} />}
+          {!isEditMode && !hideNotifications && <NotificationDropdown userId={userId} isMobile={isMobile} />}
           {isEditMode && (
             <button className="icon-button" title={t("dashboard.reset")} onClick={() => {
               resetWidgetOrder();

@@ -11,13 +11,13 @@ export interface WidgetConfig {
 }
 
 const defaults: WidgetConfig[] = [
+  { id: "bible-verse", enabled: true, size: "large" },
   { id: "quick-actions", enabled: true },
   { id: "bookmarks", enabled: true },
   { id: "clock", enabled: true },
-  { id: "bible-verse", enabled: true, size: "medium" },
 ];
 
-function loadWidgets(key: string): WidgetConfig[] {
+export function loadWidgetOrder(key: string): WidgetConfig[] {
   try {
     const saved: WidgetConfig[] = JSON.parse(localStorage.getItem(key) ?? "[]");
     const remaining = new Map(defaults.map((widget) => [widget.id, widget]));
@@ -27,16 +27,24 @@ function loadWidgets(key: string): WidgetConfig[] {
       if (!widget) continue;
       remaining.delete(item.id);
       const next = { ...widget, enabled: item.enabled !== false };
-      if (item.id === "bible-verse" && (item.size === "small" || item.size === "large")) {
+      if (item.id === "bible-verse" && (item.size === "small" || item.size === "medium")) {
         next.size = item.size;
       }
       widgets.push(next);
+    }
+    // Older layouts without the verse widget get it in the new default position.
+    const verse = remaining.get("bible-verse");
+    if (verse) {
+      widgets.unshift(verse);
+      remaining.delete("bible-verse");
     }
     return widgets.concat([...remaining.values()]);
   } catch {
     return defaults;
   }
 }
+
+const loadWidgets = loadWidgetOrder;
 
 // DashboardOverview is keyed by userId. Read preferences before mounting any hidden widgets.
 export function useWidgetOrder(userId: string) {

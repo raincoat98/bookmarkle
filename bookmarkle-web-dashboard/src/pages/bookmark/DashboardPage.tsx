@@ -88,6 +88,10 @@ export const DashboardPage: FC = () => {
     );
   }
 
+  // Wait for a confirmed login before mounting the widget grid: rendering with a placeholder
+  // uid first and remounting on the real uid briefly flashes the default widget order.
+  if (!user) return null;
+
   return (
     <Drawer>
       <div className="workspace-page">
