@@ -12,34 +12,33 @@ import {
 
 export const SortableBookmarkCard = ({
   bookmark,
+  canReorder,
   collections,
   faviconLoading,
   onToggleFavorite,
   onActions,
 }: BookmarkItemProps) => {
-  const sortable = useSortable({ id: bookmark.id });
+  const sortable = useSortable({ id: bookmark.id, disabled: !canReorder });
   const { setNodeRef, transform, transition, isDragging } = sortable;
 
   return (
     <article
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`surface relative flex min-w-0 flex-col gap-3 px-4 pb-2 pt-4 hover:border-[var(--muted)] ${isDragging ? "z-10 opacity-80" : ""}`}
+      className={`surface relative flex min-w-0 flex-col gap-3 px-4 pb-3 pt-4 hover:border-[var(--muted)] ${isDragging ? "z-10 opacity-80" : ""}`}
     >
       <a
         href={bookmark.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="group block min-w-0 rounded-lg"
+        className="group flex min-w-0 items-start gap-3 rounded-lg pr-[4.25rem]"
         title={bookmark.title}
       >
-        <span className="flex min-w-0 items-center gap-2.5 pr-[4.25rem]">
-          <BookmarkIcon bookmark={bookmark} faviconLoading={faviconLoading} />
+        <BookmarkIcon bookmark={bookmark} faviconLoading={faviconLoading} />
+        <div className="min-w-0">
+          <h2 className="line-clamp-2 text-[15px] font-semibold leading-5 [overflow-wrap:anywhere] group-hover:text-[var(--accent)]">{bookmark.title}</h2>
           <BookmarkSite bookmark={bookmark} />
-        </span>
-        <h2 className="mt-3 line-clamp-2 text-[15px] font-semibold leading-[1.45] text-[var(--ink)] [overflow-wrap:anywhere] group-hover:text-[var(--accent)]">
-          {bookmark.title}
-        </h2>
+        </div>
       </a>
       <div className="absolute right-2 top-4">
         <BookmarkControls bookmark={bookmark} onToggleFavorite={onToggleFavorite} onActions={onActions} />
@@ -53,7 +52,7 @@ export const SortableBookmarkCard = ({
         <BookmarkTags bookmark={bookmark} />
         <div className="flex items-center gap-1 border-t border-[var(--rule)] pt-1">
           <BookmarkMetadata bookmark={bookmark} collections={collections} />
-          <div className="-mr-2"><DragHandle bookmark={bookmark} sortable={sortable} /></div>
+          {canReorder && <div className="-mr-2"><DragHandle bookmark={bookmark} sortable={sortable} /></div>}
         </div>
       </div>
     </article>

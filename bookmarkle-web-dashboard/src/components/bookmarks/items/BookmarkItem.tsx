@@ -8,6 +8,7 @@ import { renderCollectionIcon } from "../../../utils/iconRenderer";
 
 export interface BookmarkItemProps {
   bookmark: Bookmark;
+  canReorder: boolean;
   collections: Collection[];
   faviconLoading: boolean;
   onToggleFavorite: (id: string, isFavorite: boolean) => void;
@@ -25,7 +26,7 @@ export const BookmarkIcon = ({
   const size = large ? 28 : 20;
 
   return (
-    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center bg-[var(--subtle)] text-[var(--muted)] ${large ? "size-14 rounded-2xl" : "size-9 rounded-xl"}`}>
+    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-[10px] border border-[var(--rule)] bg-[var(--panel)] text-[var(--muted)] ${large ? "size-11" : "size-9"}`}>
       {faviconLoading ? (
         <LoaderCircle className="motion-safe:animate-spin" size={size} />
       ) : bookmark.favicon && failedUrl !== bookmark.favicon ? (
@@ -147,7 +148,7 @@ export const DragHandle = ({ bookmark, sortable }: DragHandleProps) => {
       {...sortable.listeners}
       aria-label={`${t("common.drag")}: ${bookmark.title}`}
       title={t("common.drag")}
-      className="icon-button shrink-0 cursor-grab touch-none active:cursor-grabbing"
+      className="icon-button w-7 shrink-0 cursor-grab touch-none opacity-70 hover:opacity-100 active:cursor-grabbing"
     >
       <GripVertical size={16} />
     </button>

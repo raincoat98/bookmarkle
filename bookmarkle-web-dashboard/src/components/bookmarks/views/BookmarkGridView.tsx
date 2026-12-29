@@ -25,6 +25,7 @@ export interface BookmarkDragActions {
 
 interface BookmarkGridViewProps extends BookmarkDragActions {
   bookmarks: Bookmark[];
+  canReorder: boolean;
   grouped: boolean;
   layout: SectionOptions["layout"];
   children: ReactNode;
@@ -32,6 +33,7 @@ interface BookmarkGridViewProps extends BookmarkDragActions {
 
 export const BookmarkGridView = ({
   bookmarks,
+  canReorder,
   grouped,
   layout,
   children,
@@ -44,20 +46,26 @@ export const BookmarkGridView = ({
   );
 
   const handleDragEnd = async ({ active, over }: DragEndEvent) => {
-    if (!over || active.id === over.id) return;
+    if (!canReorder || !over || active.id === over.id) return;
     const from = bookmarks.findIndex((item) => item.id === active.id);
     const to = bookmarks.findIndex((item) => item.id === over.id);
     if (from < 0 || to < 0) return;
 
     const source = bookmarks[from];
     const target = bookmarks[to];
-    const reordered = arrayMove(bookmarks, from, to);
+    const moved = arrayMove(bookmarks, from, to);
+    // Group sections are concatenated for hit testing, not for persistence.
+    const reordered = grouped
+      ? moved.filter((item) => item.id === source.id || item.collection === target.collection)
+      : moved;
     if (grouped && source.collection !== target.collection) {
       await onMoveBookmark(source.id, target.collection, reordered);
     } else {
       await onReorder(reordered);
     }
   };
+
+  if (!canReorder) return children;
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>

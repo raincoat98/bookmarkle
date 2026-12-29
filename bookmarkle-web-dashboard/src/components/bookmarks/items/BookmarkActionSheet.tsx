@@ -1,10 +1,10 @@
-import { useEffect, useRef } from "react";
-import { ExternalLink, Pencil, RefreshCw, Star, Trash2, X } from "lucide-react";
+import { ExternalLink, Pencil, RefreshCw, Star, Trash2 } from "lucide-react";
+import { WorkspaceDialog } from "../../common/WorkspaceDialog";
 import { useTranslation } from "react-i18next";
 import type { Bookmark } from "../../../types";
 import { BookmarkIcon, BookmarkMetadata, type BookmarkItemProps } from "./BookmarkItem";
 
-interface BookmarkActionSheetProps extends Omit<BookmarkItemProps, "onActions"> {
+interface BookmarkActionSheetProps extends Omit<BookmarkItemProps, "onActions" | "canReorder"> {
   onClose: () => void;
   onEdit: (bookmark: Bookmark) => void;
   onDelete: (bookmark: Bookmark) => void;
@@ -17,45 +17,21 @@ export const BookmarkActionSheet = ({
   bookmark,
   collections,
   faviconLoading,
-  onClose: dismiss,
+  onClose,
   onEdit,
   onDelete,
   onRefreshFavicon,
   onToggleFavorite,
 }: BookmarkActionSheetProps) => {
-  const dialog = useRef<HTMLDialogElement>(null);
   const { t } = useTranslation();
 
-  useEffect(() => {
-    const element = dialog.current!;
-    element.showModal();
-    return () => element.close();
-  }, []);
-
-  const onClose = () => {
-    dialog.current?.close();
-    dismiss();
-  };
-
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="bookmark-actions-title"
-      onCancel={onClose}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-      className="surface m-auto mb-0 max-h-[85dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-b-none p-0 text-[var(--ink)] backdrop:bg-black/40 sm:mb-auto sm:rounded-b-2xl"
-    >
-      <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <div className="space-y-3 border-b border-[var(--rule)] px-2 pb-4 pt-1">
-          <div className="flex items-start gap-3">
+    <WorkspaceDialog mobileSheet title={bookmark.title} onClose={onClose}>
+      <div>
+        <div className="space-y-3 border-b border-[var(--rule)] pb-4">
+          <div className="flex items-center gap-3">
             <BookmarkIcon bookmark={bookmark} faviconLoading={faviconLoading} />
-            <div className="min-w-0 flex-1">
-              <h2 id="bookmark-actions-title" className="text-base font-semibold [overflow-wrap:anywhere]">{bookmark.title}</h2>
-              <p dir="ltr" title={bookmark.url} className="truncate text-[13px] text-[var(--muted)]">{bookmark.url}</p>
-            </div>
-            <button type="button" className="icon-button shrink-0" onClick={onClose} aria-label={t("common.close")}>
-              <X size={17} />
-            </button>
+            <p dir="ltr" title={bookmark.url} className="min-w-0 truncate text-[13px] text-[var(--muted)]">{bookmark.url}</p>
           </div>
           <BookmarkMetadata bookmark={bookmark} collections={collections} />
           {bookmark.tags?.length > 0 && (
@@ -86,6 +62,6 @@ export const BookmarkActionSheet = ({
           </button>
         </div>
       </div>
-    </dialog>
+    </WorkspaceDialog>
   );
 };

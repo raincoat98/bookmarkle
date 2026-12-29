@@ -4,7 +4,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Bookmark } from "../../../types";
-import { BookmarkIcon, FavoriteButton } from "../items/BookmarkItem";
+import { BookmarkControls, BookmarkIcon, BookmarkSite } from "../items/BookmarkItem";
 import type { SectionOptions } from "./BookmarkSection";
 
 interface IconProps {
@@ -25,10 +25,10 @@ const SortableIcon = ({ bookmark, options }: IconProps) => {
   const cancelPress = useCallback(() => window.clearTimeout(timer.current), []);
   useEffect(() => cancelPress, [cancelPress]);
 
-  const startPress = (event: PointerEvent<HTMLButtonElement>) => {
+  const startPress = (event: PointerEvent<HTMLAnchorElement>) => {
     if (!event.isPrimary || event.button !== 0) return;
     longPress.current = false;
-    if (isEditMode) return;
+    if (!options.canReorder || isEditMode) return;
     origin.current = { x: event.clientX, y: event.clientY };
     timer.current = window.setTimeout(() => {
       longPress.current = true;
@@ -39,48 +39,43 @@ const SortableIcon = ({ bookmark, options }: IconProps) => {
   return (
     <div
       ref={setNodeRef}
-      className={`relative min-w-0 ${isDragging ? "z-10 opacity-80" : ""}`}
+      className={`surface relative flex flex-col gap-2 p-2.5 ${isDragging ? "z-10 opacity-80" : ""}`}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
-      <button
-        type="button"
-        ref={setActivatorNodeRef}
-        className={`flex w-full select-none flex-col items-center gap-2 rounded-xl px-1 py-1 text-sm font-medium text-[var(--ink)] ${isEditMode ? "cursor-grab touch-none bg-[var(--selected)] active:cursor-grabbing" : "touch-manipulation hover:bg-[var(--subtle)]"}`}
+      {isEditMode ? (
+        <div className="flex items-center justify-between">
+          <button type="button" ref={setActivatorNodeRef} {...attributes} {...listeners}
+            className="icon-button cursor-grab touch-none bg-[var(--selected)] text-[var(--accent)]"
+            aria-label={`${t("common.drag")}: ${bookmark.title}`}>
+            <GripVertical size={18} />
+          </button>
+          <button type="button" className="icon-button text-[var(--danger)]" onClick={() => onDelete(bookmark)}
+            aria-label={`${t("common.delete")}: ${bookmark.title}`}><X size={17} /></button>
+        </div>
+      ) : (
+        <div className="flex items-center justify-between">
+          <BookmarkIcon bookmark={bookmark} faviconLoading={!!faviconLoadingStates[bookmark.id]} />
+          <BookmarkControls bookmark={bookmark} onToggleFavorite={onToggleFavorite} onActions={onActions} />
+        </div>
+      )}
+      <a
+        href={isEditMode ? undefined : bookmark.url}
+        target="_blank" rel="noopener noreferrer"
+        className="block min-w-0 flex-1 touch-manipulation select-none rounded-lg text-sm font-medium"
         title={bookmark.title}
-        aria-label={`${isEditMode ? t("common.drag") : t("common.moreActions")}: ${bookmark.title}`}
-        aria-haspopup={isEditMode ? undefined : "dialog"}
-        onContextMenu={(e) => e.preventDefault()}
-        onPointerDownCapture={startPress}
-        onPointerMove={(e) => {
-          if (Math.abs(e.clientX - origin.current.x) > 8 || Math.abs(e.clientY - origin.current.y) > 8) cancelPress();
+        onContextMenu={(event) => event.preventDefault()}
+        onPointerDown={startPress}
+        onPointerMove={(event) => {
+          if (Math.abs(event.clientX - origin.current.x) > 8 || Math.abs(event.clientY - origin.current.y) > 8) cancelPress();
         }}
         onPointerCancel={cancelPress}
         onPointerLeave={cancelPress}
         onPointerUp={cancelPress}
-        onClick={(e) => {
-          if (!longPress.current || e.detail === 0) onActions(bookmark);
-        }}
-        {...(isEditMode ? attributes : undefined)}
-        {...(isEditMode ? listeners : undefined)}
+        onClick={(event) => { if (longPress.current || isEditMode) event.preventDefault(); }}
       >
-        <BookmarkIcon bookmark={bookmark} faviconLoading={!!faviconLoadingStates[bookmark.id]} large />
-        <span className="line-clamp-2 w-full text-center leading-[1.35] [overflow-wrap:anywhere]">{bookmark.title}</span>
-        {isEditMode && <GripVertical size={16} className="absolute left-0 top-6 text-[var(--muted)]" />}
-      </button>
-      <div className="absolute -top-2 right-0 rounded-full bg-[var(--panel)]">
-        {isEditMode ? (
-          <button
-            type="button"
-            onClick={() => onDelete(bookmark)}
-            className="icon-button"
-            aria-label={`${t("common.delete")}: ${bookmark.title}`}
-          >
-            <X size={16} />
-          </button>
-        ) : (
-          <FavoriteButton bookmark={bookmark} onToggleFavorite={onToggleFavorite} />
-        )}
-      </div>
+        <span className="line-clamp-2 leading-5 [overflow-wrap:anywhere]">{bookmark.title}</span>
+        <BookmarkSite bookmark={bookmark} />
+      </a>
     </div>
   );
 };

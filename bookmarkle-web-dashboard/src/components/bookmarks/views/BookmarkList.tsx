@@ -1,5 +1,7 @@
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { X } from "lucide-react";
+import { TagFilter } from "../filters/TagFilter";
 import type { Bookmark, Collection } from "../../../types";
 import type { FilteredBookmarksData } from "../../../hooks/bookmark/useFilteredBookmarks";
 import { useBookmarkActions } from "../../../hooks/bookmark/useBookmarkActions";
@@ -15,7 +17,7 @@ import { GroupedBookmarkView } from "./GroupedBookmarkView";
 interface BookmarkListProps extends BookmarkListControls, BookmarkEmptyProps, BookmarkDragActions {
   data: FilteredBookmarksData;
   collections: Collection[];
-  children: ReactNode;
+  toolbar: ReactNode;
   onEdit: (bookmark: Bookmark) => void;
   onDelete: (bookmark: Bookmark) => void;
   onToggleFavorite: (id: string, isFavorite: boolean) => void;
@@ -32,7 +34,10 @@ const subscribe = (notify: () => void) => {
 export const BookmarkList = ({
   data,
   collections,
-  children,
+  tags,
+  selectedTag,
+  onSelectTag,
+  toolbar,
   onEdit,
   onDelete,
   onToggleFavorite,
@@ -77,11 +82,14 @@ export const BookmarkList = ({
     localStorage.setItem("showSubCollections", String(!showChildren));
     setShowChildren(!showChildren);
   };
+  const canReorder = currentSort.field === "order" && visible.length > 1;
+  const editing = canReorder && layout === "icons" && isEditMode;
   const options: SectionOptions = {
     layout,
     collections,
     faviconLoadingStates,
-    isEditMode,
+    canReorder,
+    isEditMode: editing,
     onEditModeChange: setIsEditMode,
     onActions: setActionTarget,
     onDelete,
@@ -91,34 +99,50 @@ export const BookmarkList = ({
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
       <BookmarkListHeader
+        key={wide ? "desktop" : "mobile"}
+        wide={wide}
+        tags={tags}
+        selectedTag={selectedTag}
+        onSelectTag={onSelectTag}
         collectionLabel={collectionLabel}
         totalCount={total}
         loading={loading}
         currentSort={currentSort}
-        onSortChange={onSortChange}
+        onSortChange={(sort) => {
+          setIsEditMode(false);
+          onSortChange(sort);
+        }}
         viewMode={viewMode}
         onViewModeChange={(mode) => {
           setIsEditMode(false);
           onViewModeChange(mode);
         }}
-        isEditMode={isEditMode}
+        isEditMode={editing}
         onToggleEditMode={
-          layout === "icons" && (visible.length > 0 || isEditMode)
+          layout === "icons" && canReorder
             ? () => setIsEditMode(!isEditMode)
             : undefined
         }
       >
         {groups.length > 0 && (
-          <div className="max-w-full max-sm:basis-full [&_button]:h-9 [&_button>span:first-of-type]:inline [&_button>span:last-of-type]:hidden">
-            <SubCollectionToggle
-              showSubCollections={showChildren}
-              onToggle={toggleChildren}
-              hasSubCollections
-            />
-          </div>
+          <SubCollectionToggle showSubCollections={showChildren} onToggle={toggleChildren} />
         )}
       </BookmarkListHeader>
-      {children}
+      <div className="sticky top-0 z-20 -my-2 bg-[var(--canvas)] py-2">{toolbar}</div>
+      {wide ? (
+        <TagFilter tags={tags} selectedTag={selectedTag} onSelectTag={onSelectTag} />
+      ) : (selectedTag || currentSort.field !== "order" || (layout === "icons" && canReorder)) && (
+        <div className="flex items-center gap-2 text-[13px] text-[var(--muted)]">
+          {currentSort.field !== "order" ? t(currentSort.label) : layout === "icons" && canReorder && (
+            <span className="shrink-0">{editing ? `${t("bookmarks.editMode")} · ${t("common.drag")}` : t("bookmarks.longPressHint")}</span>
+          )}
+          {selectedTag && (
+            <button type="button" onClick={() => onSelectTag(null)} className="flex min-h-9 min-w-0 items-center gap-2 rounded-lg bg-[var(--selected)] px-3 text-[var(--accent)]">
+              <span className="truncate">#{selectedTag}</span><X size={14} className="shrink-0" />
+            </button>
+          )}
+        </div>
+      )}
       {loading ? (
         <BookmarkSection bookmarks={parent} options={options} loading />
       ) : !total ? (
@@ -126,17 +150,13 @@ export const BookmarkList = ({
       ) : (
         <BookmarkGridView
           bookmarks={visible}
+          canReorder={canReorder}
           grouped={data.isGrouped}
           layout={layout}
           onReorder={onReorder}
           onMoveBookmark={onMoveBookmark}
         >
-          <div className="space-y-7">
-            {layout === "icons" && visible.length > 0 && (
-              <p className="text-[13px] text-[var(--muted)]">
-                {isEditMode ? `${t("bookmarks.editMode")} · ${t("common.drag")}` : t("bookmarks.longPressHint")}
-              </p>
-            )}
+          <div className="space-y-4">
             {parent.length > 0 && <BookmarkSection bookmarks={parent} options={options} />}
             {groups.length > 0 && (
               <GroupedBookmarkView

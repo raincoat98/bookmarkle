@@ -22,9 +22,9 @@ interface BookmarkSectionProps {
 }
 
 const layouts = {
-  grid: "grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-4",
-  list: "surface divide-y divide-[var(--rule)]",
-  icons: "surface grid grid-cols-[repeat(auto-fill,minmax(min(100%,5rem),1fr))] gap-x-1 gap-y-4 px-2 py-4",
+  grid: "grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4",
+  list: "surface p-1.5 sm:p-2",
+  icons: "grid grid-cols-2 gap-2 min-[510px]:grid-cols-3",
 };
 
 const skeletons = {
@@ -48,6 +48,7 @@ export const BookmarkSection = ({ bookmarks, options, loading = false }: Bookmar
         <Item
           key={bookmark.id}
           bookmark={bookmark}
+          canReorder={options.canReorder}
           collections={collections}
           faviconLoading={!!faviconLoadingStates[bookmark.id]}
           onActions={onActions}
