@@ -10,6 +10,8 @@
   --selected: oklch(95.4% 0.023 295);
   --action: oklch(50% 0.19 292);
   --on-action: oklch(100% 0 0);
+  --danger: oklch(49% 0.19 24);
+  --danger-fill: oklch(49% 0.19 24);
   --radius-panel: 16px;
   --radius-control: 10px;
   --font-reading: ui-serif, "Nanum Myeongjo", "AppleMyungjo", Georgia, serif;
@@ -24,4 +26,5 @@
   --muted: oklch(73% 0.019 265);
   --accent: oklch(79% 0.112 295);
   --selected: oklch(30% 0.061 295);
+  --danger: oklch(78% 0.13 24);
 }

@@ -297,7 +297,7 @@
     min-width: 0;
   }
 
-  .tool-button, .primary-button, .icon-button {
+  .tool-button, .primary-button, .danger-button, .icon-button {
     @apply inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap text-sm font-medium;
     min-height: 36px;
     padding: 0 12px;
@@ -322,7 +322,7 @@
     color: var(--ink);
   }
 
-  .primary-button {
+  .primary-button, .danger-button {
     min-height: 38px;
     padding: 0 16px;
     background: var(--action);
@@ -330,7 +330,38 @@
   }
 
   .primary-button:hover { background: color-mix(in oklch, var(--action), black 12%); }
-  :is(.tool-button, .icon-button, .primary-button):disabled { cursor: not-allowed; opacity: 0.45; }
+  .danger-button { background: var(--danger-fill); }
+  .danger-button:hover { background: color-mix(in oklch, var(--danger-fill), black 12%); }
+  :is(.tool-button, .icon-button, .primary-button, .danger-button):disabled { cursor: not-allowed; opacity: 0.45; }
+
+  .workspace-input {
+    @apply min-h-[42px] w-full min-w-0 border px-3 py-2 text-base sm:text-sm;
+    color: var(--ink);
+    background: var(--panel);
+    border-color: var(--rule);
+    border-radius: var(--radius-control);
+  }
+  .workspace-input::placeholder { color: var(--muted); }
+  .workspace-input:focus, .workspace :where(input, textarea):focus-visible:not(.outline-none) {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .settings-heading {
+    @apply flex items-center gap-2 text-base font-semibold;
+  }
+  .settings-heading > svg { color: var(--muted); flex-shrink: 0; }
+
+  .settings-choice {
+    @apply flex min-w-0 items-center gap-2 rounded-xl border p-3 text-sm font-medium;
+    border-color: var(--rule);
+  }
+  .settings-choice:hover { background: var(--subtle); }
+  .settings-choice[aria-pressed=true] {
+    background: var(--selected);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
 
   .workspace :where(button, a, [tabindex], select):focus-visible {
     outline: 2px solid var(--accent);

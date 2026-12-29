@@ -26,6 +26,7 @@ export function AppToaster() {
         className: "modern-toast",
         style: BASE_STYLE,
         success: {
+          position: "bottom-center",
           iconTheme: { primary: "#10b981", secondary: "#fff" },
           style: {
             background: "rgba(17, 17, 19, 0.92)",
