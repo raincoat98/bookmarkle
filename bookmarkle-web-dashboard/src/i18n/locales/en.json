@@ -749,5 +749,96 @@
         "goToPricing": "Go to Pricing"
       }
     }
+  },
+  "landing": {
+    "nav": {
+      "features": "Features",
+      "howItWorks": "How it works",
+      "getStarted": "Get Started",
+      "chromeInstall": "Install Chrome"
+    },
+    "hero": {
+      "badge": "Your smart bookmark manager",
+      "title": "Manage your",
+      "titleHighlight": "bookmarks",
+      "titleEnd": "smarter",
+      "description": "Save any webpage in one click and organize everything in your personal clipbook.",
+      "cta": "Start for free",
+      "chromeInstall": "Install Chrome Extension",
+      "learnMore": "Learn more",
+      "trustStrip": "Free plan available · No credit card required · Sign in with Google"
+    },
+    "stats": {
+      "bookmarks": "Free bookmarks",
+      "bookmarksValue": "500+",
+      "collections": "Collections",
+      "collectionsValue": "10+",
+      "languages": "Languages",
+      "languagesValue": "3 langs",
+      "free": "Start now",
+      "freeValue": "Free"
+    },
+    "features": {
+      "title": "Everything in one place",
+      "subtitle": "All the tools you need to manage your bookmarks",
+      "smartBookmarking": {
+        "title": "Smart Saving",
+        "description": "Save pages in one click and keep them neatly organized."
+      },
+      "powerfulSearch": {
+        "title": "Instant Search",
+        "description": "Find any bookmark across thousands in milliseconds."
+      },
+      "collections": {
+        "title": "Collections",
+        "description": "Organize bookmarks cleanly like folders."
+      },
+      "browserExtension": {
+        "title": "Browser Extension",
+        "description": "Save directly from Chrome with one click or shortcut."
+      },
+      "lightningFast": {
+        "title": "Real-time Sync",
+        "description": "Changes appear instantly across all your devices."
+      },
+      "secure": {
+        "title": "Firebase Security",
+        "description": "Encrypted, reliable storage backed by Firebase."
+      }
+    },
+    "howItWorks": {
+      "title": "Ready in 4 steps",
+      "subtitle": "Start without any complicated setup",
+      "step1": {
+        "title": "Sign in with Google",
+        "description": "Get started instantly using your Google account."
+      },
+      "step2": {
+        "title": "Install extension",
+        "description": "Add Bookmarkle from the Chrome Web Store."
+      },
+      "step3": {
+        "title": "Save bookmarks",
+        "description": "Click the icon on any page you want to keep."
+      },
+      "step4": {
+        "title": "Access anywhere",
+        "description": "Search, filter, and organize right from the dashboard."
+      }
+    },
+    "cta": {
+      "title": "Start organizing today",
+      "description": "Begin on the free plan and upgrade whenever you need. No credit card required.",
+      "button": "Start for free",
+      "chromeInstall": "Install Chrome Extension",
+      "feature1": "Free plan included",
+      "feature2": "Fast sign-up",
+      "feature3": "Try every feature"
+    },
+    "footer": {
+      "store": "Chrome Web Store",
+      "login": "Sign in",
+      "copyright": "© {{year}} Bookmarkle. All rights reserved."
+    }
   }
 }

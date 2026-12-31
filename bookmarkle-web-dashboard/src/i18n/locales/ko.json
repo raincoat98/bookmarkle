@@ -834,13 +834,18 @@
       "description": "원하는 웹페이지를 한 번에 저장하고 간편하게 관리하는 나만의 책갈피 클립북",
       "cta": "무료로 시작하기",
       "chromeInstall": "Chrome에서 설치하기",
-      "learnMore": "자세히 알아보기"
+      "learnMore": "자세히 알아보기",
+      "trustStrip": "무료 플랜 제공 · 신용카드 불필요 · Google 계정으로 즉시 시작"
     },
     "stats": {
       "bookmarks": "무료 북마크",
-      "collections": "컬렉션",
-      "fast": "빠른 검색",
-      "secure": "안전한 저장"
+      "bookmarksValue": "500+",
+      "collections": "컬렉션 제공",
+      "collectionsValue": "10+",
+      "languages": "다국어 지원",
+      "languagesValue": "3개국어",
+      "free": "지금 시작",
+      "freeValue": "무료"
     },
     "features": {
       "title": "강력한 기능들",
@@ -900,7 +905,9 @@
       "feature3": "모든 기능 무료 체험"
     },
     "footer": {
-      "copyright": "© 2024 북마클. All rights reserved."
+      "copyright": "© {{year}} 북마클. All rights reserved.",
+      "store": "Chrome 웹 스토어",
+      "login": "로그인"
     }
   }
 }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   BookOpen,
   Search,
@@ -38,9 +39,11 @@ function useInView(threshold = 0.15) {
 }
 
 export const LandingPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const currentYear = new Date().getFullYear();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -51,48 +54,48 @@ export const LandingPage: React.FC = () => {
   const features = [
     {
       icon: BookOpen,
-      label: "스마트 저장",
-      desc: "원클릭으로 저장, 자동 분류",
+      label: t("landing.features.smartBookmarking.title"),
+      desc: t("landing.features.smartBookmarking.description"),
       size: "col-span-1 row-span-2",
       accent: "from-violet-500 to-purple-600",
       bg: "bg-violet-50 dark:bg-violet-950/40",
     },
     {
       icon: Search,
-      label: "즉시 검색",
-      desc: "수천 개도 0.1초 내 검색",
+      label: t("landing.features.powerfulSearch.title"),
+      desc: t("landing.features.powerfulSearch.description"),
       size: "col-span-1 row-span-1",
       accent: "from-sky-400 to-cyan-500",
       bg: "bg-sky-50 dark:bg-sky-950/40",
     },
     {
       icon: Chrome,
-      label: "브라우저 확장",
-      desc: "Chrome 확장 프로그램 연동",
+      label: t("landing.features.browserExtension.title"),
+      desc: t("landing.features.browserExtension.description"),
       size: "col-span-1 row-span-1",
       accent: "from-orange-400 to-red-500",
       bg: "bg-orange-50 dark:bg-orange-950/40",
     },
     {
       icon: Folder,
-      label: "컬렉션",
-      desc: "폴더처럼 체계적인 정리",
+      label: t("landing.features.collections.title"),
+      desc: t("landing.features.collections.description"),
       size: "col-span-1 row-span-1",
       accent: "from-emerald-400 to-teal-500",
       bg: "bg-emerald-50 dark:bg-emerald-950/40",
     },
     {
       icon: Zap,
-      label: "실시간 동기화",
-      desc: "모든 기기에서 즉시 반영",
+      label: t("landing.features.lightningFast.title"),
+      desc: t("landing.features.lightningFast.description"),
       size: "col-span-1 row-span-1",
       accent: "from-yellow-400 to-amber-500",
       bg: "bg-yellow-50 dark:bg-yellow-950/40",
     },
     {
       icon: Shield,
-      label: "Firebase 보안",
-      desc: "암호화된 안전한 저장소",
+      label: t("landing.features.secure.title"),
+      desc: t("landing.features.secure.description"),
       size: "col-span-2 row-span-1",
       accent: "from-indigo-500 to-blue-600",
       bg: "bg-indigo-50 dark:bg-indigo-950/40",
@@ -100,17 +103,17 @@ export const LandingPage: React.FC = () => {
   ];
 
   const stats = [
-    { value: "500+", label: "무료 북마크" },
-    { value: "10+", label: "컬렉션 제공" },
-    { value: "3개국어", label: "다국어 지원" },
-    { value: "무료", label: "지금 시작" },
+    { value: t("landing.stats.bookmarksValue", { defaultValue: "500+" }), label: t("landing.stats.bookmarks") },
+    { value: t("landing.stats.collectionsValue", { defaultValue: "10+" }), label: t("landing.stats.collections") },
+    { value: t("landing.stats.languagesValue", { defaultValue: "3 langs" }), label: t("landing.stats.languages", { defaultValue: "Languages" }) },
+    { value: t("landing.stats.freeValue", { defaultValue: "Free" }), label: t("landing.stats.free", { defaultValue: "Start now" }) },
   ];
 
   const steps = [
-    { num: "01", icon: Globe, title: "Google 로그인", desc: "계정 없이 Google로 즉시 시작" },
-    { num: "02", icon: Chrome, title: "확장 설치", desc: "Chrome 웹 스토어에서 한 번에 설치" },
-    { num: "03", icon: Layers, title: "북마크 저장", desc: "원하는 페이지에서 아이콘 클릭" },
-    { num: "04", icon: RefreshCw, title: "어디서나 접근", desc: "대시보드에서 바로 관리" },
+    { num: "01", icon: Globe, title: t("landing.howItWorks.step1.title"), desc: t("landing.howItWorks.step1.description") },
+    { num: "02", icon: Chrome, title: t("landing.howItWorks.step2.title"), desc: t("landing.howItWorks.step2.description") },
+    { num: "03", icon: Layers, title: t("landing.howItWorks.step3.title"), desc: t("landing.howItWorks.step3.description") },
+    { num: "04", icon: RefreshCw, title: t("landing.howItWorks.step4.title"), desc: t("landing.howItWorks.step4.description") },
   ];
 
   const heroAnim = useInView(0.1);
@@ -139,14 +142,14 @@ export const LandingPage: React.FC = () => {
           {/* Logo */}
           <div className="flex items-center gap-2">
             <img src="/icons/icon.svg" alt="" width="36" height="36" />
-            <span className="font-bold text-lg tracking-tight">북마클</span>
+            <span className="font-bold text-lg tracking-tight">{t("common.appName")}</span>
           </div>
 
           {/* Desktop links */}
           <div className="hidden md:flex items-center gap-1">
             {[
-              { href: "#features", label: "기능" },
-              { href: "#how-it-works", label: "사용법" },
+              { href: "#features", label: t("landing.nav.features") },
+              { href: "#how-it-works", label: t("landing.nav.howItWorks") },
             ].map((l) => (
               <a
                 key={l.href}
@@ -167,13 +170,13 @@ export const LandingPage: React.FC = () => {
               className="control-target flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all"
             >
               <Chrome className="w-3.5 h-3.5" />
-              Chrome 설치
+              {t("landing.nav.chromeInstall")}
             </a>
             <button
               onClick={() => navigate("/")}
               className="control-target flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700 text-white transition-all shadow-sm"
             >
-              시작하기
+              {t("landing.nav.getStarted")}
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -182,7 +185,7 @@ export const LandingPage: React.FC = () => {
           <button
             className="control-target inline-flex shrink-0 items-center justify-center md:hidden rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-all"
             onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="메뉴"
+            aria-label={t("landing.nav.features")}
             aria-expanded={menuOpen}
             aria-controls={menuOpen ? "landing-mobile-nav" : undefined}
           >
@@ -193,14 +196,14 @@ export const LandingPage: React.FC = () => {
         {/* Mobile menu */}
         {menuOpen && (
           <div id="landing-mobile-nav" className="md:hidden mt-2 max-w-5xl max-h-[calc(100dvh-6rem)] overflow-y-auto mx-auto bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl rounded-2xl border border-gray-200/60 dark:border-gray-700/60 shadow-soft p-4 flex flex-col gap-2">
-            <a href="#features" className="control-target flex shrink-0 items-center px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800 transition-all" onClick={() => setMenuOpen(false)}>기능</a>
-            <a href="#how-it-works" className="control-target flex shrink-0 items-center px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800 transition-all" onClick={() => setMenuOpen(false)}>사용법</a>
+            <a href="#features" className="control-target flex shrink-0 items-center px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800 transition-all" onClick={() => setMenuOpen(false)}>{t("landing.nav.features")}</a>
+            <a href="#how-it-works" className="control-target flex shrink-0 items-center px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800 transition-all" onClick={() => setMenuOpen(false)}>{t("landing.nav.howItWorks")}</a>
             <hr className="shrink-0 border-gray-200 dark:border-gray-700" />
             <a href={CHROME_STORE_URL} target="_blank" rel="noopener noreferrer" className="control-target flex shrink-0 items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-800 transition-all" onClick={() => setMenuOpen(false)}>
-              <Chrome className="w-4 h-4 shrink-0" /> Chrome 설치
+              <Chrome className="w-4 h-4 shrink-0" /> {t("landing.nav.chromeInstall")}
             </a>
             <button onClick={() => { navigate("/"); setMenuOpen(false); }} className="control-target flex shrink-0 items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-violet-500 to-purple-600 text-white transition-all">
-              무료로 시작하기 <ArrowRight className="w-4 h-4 shrink-0" />
+              {t("landing.hero.cta")} <ArrowRight className="w-4 h-4 shrink-0" />
             </button>
           </div>
         )}
@@ -217,22 +220,21 @@ export const LandingPage: React.FC = () => {
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300 text-sm font-medium mb-8 border border-violet-200/60 dark:border-violet-700/40">
             <Star className="w-3.5 h-3.5 fill-current" />
-            나만의 스마트 북마크 관리자
+            {t("landing.hero.badge")}
           </div>
 
           {/* Headline */}
           <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-bold leading-[1.05] tracking-tight mb-6">
-            <span className="block text-gray-900 dark:text-white">북마크를</span>
+            <span className="block text-gray-900 dark:text-white">{t("landing.hero.title")}</span>
             <span className="block bg-gradient-to-r from-violet-600 via-purple-500 to-sky-500 bg-clip-text text-transparent">
-              똑똑하게
+              {t("landing.hero.titleHighlight")}
             </span>
-            <span className="block text-gray-900 dark:text-white">관리하세요</span>
+            <span className="block text-gray-900 dark:text-white">{t("landing.hero.titleEnd")}</span>
           </h1>
 
           {/* Sub */}
           <p className="text-lg md:text-xl text-gray-500 dark:text-gray-400 max-w-2xl mx-auto mb-10 leading-relaxed">
-            원하는 웹페이지를 한 번에 저장하고 간편하게 관리하는<br className="hidden sm:block" />
-            나만의 책갈피 클립북
+            {t("landing.hero.description")}
           </p>
 
           {/* CTA */}
@@ -241,7 +243,7 @@ export const LandingPage: React.FC = () => {
               onClick={() => navigate("/")}
               className="button-cta group flex max-w-full items-center justify-center gap-2 px-5 py-2 sm:px-7 rounded-2xl font-semibold bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700 text-white shadow-lg shadow-violet-500/25 hover:shadow-violet-500/40 transition-all duration-300 hover:-translate-y-0.5"
             >
-              무료로 시작하기
+              {t("landing.hero.cta")}
               <ArrowRight className="w-4 h-4 shrink-0 group-hover:translate-x-0.5 transition-transform" />
             </button>
             <a
@@ -251,13 +253,13 @@ export const LandingPage: React.FC = () => {
               className="button-cta flex max-w-full items-center justify-center gap-2 px-5 py-2 sm:px-7 rounded-2xl font-semibold bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 transition-all duration-300 hover:-translate-y-0.5"
             >
               <Chrome className="w-4 h-4 shrink-0" />
-              Chrome 설치
+              {t("landing.nav.chromeInstall")}
             </a>
           </div>
 
           {/* Trust strip */}
           <p className="mt-6 text-sm text-gray-400 dark:text-gray-500">
-            무료 플랜 제공 · 신용카드 불필요 · Google 계정으로 즉시 시작
+            {t("landing.hero.trustStrip")}
           </p>
         </div>
 
@@ -287,12 +289,14 @@ export const LandingPage: React.FC = () => {
             }`}
           >
             <div className="mb-12 text-center">
-              <span className="text-xs font-semibold uppercase tracking-widest text-violet-500 dark:text-violet-400 mb-3 block">기능</span>
+              <span className="text-xs font-semibold uppercase tracking-widest text-violet-500 dark:text-violet-400 mb-3 block">
+                {t("landing.nav.features")}
+              </span>
               <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-3">
-                모든 것이 하나에
+                {t("landing.features.title")}
               </h2>
               <p className="text-gray-500 dark:text-gray-400 max-w-md mx-auto">
-                북마크 관리에 필요한 기능을 하나의 앱에서
+                {t("landing.features.subtitle")}
               </p>
             </div>
 
@@ -331,12 +335,14 @@ export const LandingPage: React.FC = () => {
             }`}
           >
             <div className="mb-14 text-center">
-              <span className="text-xs font-semibold uppercase tracking-widest text-violet-500 dark:text-violet-400 mb-3 block">사용법</span>
+              <span className="text-xs font-semibold uppercase tracking-widest text-violet-500 dark:text-violet-400 mb-3 block">
+                {t("landing.nav.howItWorks")}
+              </span>
               <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-3">
-                4단계면 끝
+                {t("landing.howItWorks.title")}
               </h2>
               <p className="text-gray-500 dark:text-gray-400">
-                복잡한 설정 없이 바로 시작하세요
+                {t("landing.howItWorks.subtitle")}
               </p>
             </div>
 
@@ -381,12 +387,14 @@ export const LandingPage: React.FC = () => {
               </div>
 
               <div className="relative z-10">
-                <span className="inline-block text-xs font-semibold uppercase tracking-widest text-violet-200 mb-4">지금 시작하세요</span>
+                <span className="inline-block text-xs font-semibold uppercase tracking-widest text-violet-200 mb-4">
+                  {t("landing.nav.getStarted")}
+                </span>
                 <h2 className="text-3xl md:text-5xl font-bold text-white mb-4 tracking-tight leading-tight">
-                  북마크 관리,<br />이제 다르게
+                  {t("landing.cta.title")}
                 </h2>
                 <p className="text-violet-200 mb-10 max-w-md mx-auto leading-relaxed">
-                  무료 플랜으로 시작하고, 필요할 때 업그레이드하세요.<br />신용카드가 필요 없습니다.
+                  {t("landing.cta.description")}
                 </p>
 
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -394,7 +402,7 @@ export const LandingPage: React.FC = () => {
                     onClick={() => navigate("/")}
                     className="button-cta group flex max-w-full items-center justify-center gap-2 px-5 py-2 sm:px-7 rounded-2xl font-semibold bg-white text-violet-700 hover:bg-violet-50 shadow-lg transition-all duration-300 hover:-translate-y-0.5"
                   >
-                    무료로 시작하기
+                    {t("landing.cta.button")}
                     <ArrowRight className="w-4 h-4 shrink-0 group-hover:translate-x-0.5 transition-transform" />
                   </button>
                   <a
@@ -404,12 +412,16 @@ export const LandingPage: React.FC = () => {
                     className="button-cta flex max-w-full items-center justify-center gap-2 px-5 py-2 sm:px-7 rounded-2xl font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-all duration-300 hover:-translate-y-0.5 backdrop-blur-sm"
                   >
                     <Chrome className="w-4 h-4 shrink-0" />
-                    Chrome 설치
+                    {t("landing.nav.chromeInstall")}
                   </a>
                 </div>
 
                 <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-sm text-violet-200">
-                  {["무료 플랜 제공", "빠른 가입", "모든 기능 체험"].map((item) => (
+                  {[
+                    t("landing.cta.feature1"),
+                    t("landing.cta.feature2"),
+                    t("landing.cta.feature3"),
+                  ].map((item) => (
                     <span key={item} className="flex items-center gap-1.5">
                       <span className="w-1 h-1 rounded-full bg-violet-300 inline-block" />
                       {item}
@@ -427,14 +439,18 @@ export const LandingPage: React.FC = () => {
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <img src="/icons/icon.svg" alt="" width="28" height="28" />
-            <span className="font-bold text-sm tracking-tight">북마클</span>
+            <span className="font-bold text-sm tracking-tight">{t("common.appName")}</span>
           </div>
           <p className="text-xs text-gray-400 dark:text-gray-500">
-            © 2026 북마클. All rights reserved.
+            {t("landing.footer.copyright", { year: currentYear })}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-x-4 text-xs text-gray-400 dark:text-gray-500">
-            <a href={CHROME_STORE_URL} target="_blank" rel="noopener noreferrer" className="control-target inline-flex items-center hover:text-gray-700 dark:hover:text-gray-300 transition-colors">Chrome 웹 스토어</a>
-            <button onClick={() => navigate("/")} className="control-target hover:text-gray-700 dark:hover:text-gray-300 transition-colors">로그인</button>
+            <a href={CHROME_STORE_URL} target="_blank" rel="noopener noreferrer" className="control-target inline-flex items-center hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
+              {t("landing.footer.store", { defaultValue: "Chrome Web Store" })}
+            </a>
+            <button onClick={() => navigate("/")} className="control-target hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
+              {t("landing.footer.login", { defaultValue: "Sign in" })}
+            </button>
           </div>
         </div>
       </footer>

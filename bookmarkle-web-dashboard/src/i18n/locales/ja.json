@@ -749,5 +749,96 @@
         "goToPricing": "料金へ"
       }
     }
+  },
+  "landing": {
+    "nav": {
+      "features": "機能",
+      "howItWorks": "使い方",
+      "getStarted": "はじめる",
+      "chromeInstall": "Chromeに追加"
+    },
+    "hero": {
+      "badge": "スマートなブックマーク管理",
+      "title": "ブックマークを",
+      "titleHighlight": "もっと賢く",
+      "titleEnd": "管理しよう",
+      "description": "見つけたWebページをワンクリックで保存し、すっきり整理できるあなた専用のクリップブック。",
+      "cta": "無料ではじめる",
+      "chromeInstall": "Chrome拡張を追加",
+      "learnMore": "詳しく見る",
+      "trustStrip": "無料プランあり · クレジットカード不要 · Googleアカウントですぐ開始"
+    },
+    "stats": {
+      "bookmarks": "無料ブックマーク",
+      "bookmarksValue": "500+",
+      "collections": "コレクション",
+      "collectionsValue": "10+",
+      "languages": "多言語対応",
+      "languagesValue": "3言語",
+      "free": "今すぐ開始",
+      "freeValue": "無料"
+    },
+    "features": {
+      "title": "必要な機能がひとつに",
+      "subtitle": "ブックマーク管理に必要なすべてをまとめました",
+      "smartBookmarking": {
+        "title": "スマート保存",
+        "description": "ワンクリックで保存し、すっきり分類できます。"
+      },
+      "powerfulSearch": {
+        "title": "高速検索",
+        "description": "数千件のブックマークから一瞬で見つけられます。"
+      },
+      "collections": {
+        "title": "コレクション",
+        "description": "フォルダ感覚で体系的に整理できます。"
+      },
+      "browserExtension": {
+        "title": "ブラウザ拡張",
+        "description": "Chromeからワンクリックやショートカットで保存。"
+      },
+      "lightningFast": {
+        "title": "リアルタイム同期",
+        "description": "すべてのデバイスにすぐ反映されます。"
+      },
+      "secure": {
+        "title": "Firebaseセキュリティ",
+        "description": "Firebaseで安全にデータを保護します。"
+      }
+    },
+    "howItWorks": {
+      "title": "4ステップで完了",
+      "subtitle": "複雑な設定なしですぐに使えます",
+      "step1": {
+        "title": "Googleでログイン",
+        "description": "Googleアカウントですぐに開始できます。"
+      },
+      "step2": {
+        "title": "拡張機能をインストール",
+        "description": "Chromeウェブストアから追加します。"
+      },
+      "step3": {
+        "title": "ブックマークを保存",
+        "description": "残したいページでアイコンをクリック。"
+      },
+      "step4": {
+        "title": "どこからでもアクセス",
+        "description": "ダッシュボードで検索・整理できます。"
+      }
+    },
+    "cta": {
+      "title": "ブックマーク管理を新しく",
+      "description": "無料プランから始めて、必要に応じてアップグレードできます。",
+      "button": "無料ではじめる",
+      "chromeInstall": "Chrome拡張を追加",
+      "feature1": "無料プランあり",
+      "feature2": "かんたん登録",
+      "feature3": "すべての機能を体験"
+    },
+    "footer": {
+      "store": "Chromeウェブストア",
+      "login": "ログイン",
+      "copyright": "© {{year}} Bookmarkle. All rights reserved."
+    }
   }
 }
