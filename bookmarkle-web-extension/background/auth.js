@@ -282,9 +282,7 @@ export async function handleLogin(sendResponse, mode = "google") {
   setAuthResponseHandler(sendResponse);
 
   try {
-    // URL에 mode 파라미터 추가 (extension=true는 build-config.js에서 이미 추가됨)
-    let url = SIGNIN_POPUP_URL;
-    url = addQueryParam(url, "mode", mode);
+    const url = addQueryParam(SIGNIN_POPUP_URL, "mode", mode);
 
     const tab = await chrome.tabs.create({
       url: url,

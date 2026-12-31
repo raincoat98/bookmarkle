@@ -1,5 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap");
 
+@import "./tokens.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -27,25 +29,6 @@
 }
 
 @layer components {
-  /* 현대적인 버튼 스타일 */
-  .btn-primary {
-    @apply bg-violet-600 hover:bg-violet-700
-           text-white font-medium py-2.5 px-5 rounded-lg transition-colors duration-150
-           shadow-sm;
-  }
-
-  .btn-secondary {
-    @apply bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700
-           text-gray-800 dark:text-gray-200 font-medium py-2.5 px-5 rounded-lg
-           transition-colors duration-150 border border-gray-200 dark:border-gray-700;
-  }
-
-  .btn-ghost {
-    @apply bg-transparent hover:bg-white/10 dark:hover:bg-gray-800/10 
-           text-gray-700 dark:text-gray-300 font-medium py-2 px-4 rounded-xl 
-           transition-all duration-200 backdrop-blur-sm;
-  }
-
   /* 글래스모피즘 카드 */
   .card {
     @apply bg-white dark:bg-gray-800/90 rounded-xl
@@ -56,11 +39,6 @@
   .card-glass {
     @apply bg-white dark:bg-gray-800/90 rounded-xl
            shadow-sm border border-gray-200/80 dark:border-white/[0.06];
-  }
-
-  /* 모바일 터치 최적화 */
-  .btn-touch {
-    @apply min-h-[44px] min-w-[44px] flex items-center justify-center;
   }
 
   /* 스크롤바 숨기기 */
@@ -263,79 +241,215 @@
   }
 }
 
-@layer utilities {
-  /* 성경말씀 위젯 애니메이션 */
-  @keyframes float-horizontal {
-    0%,
-    100% {
-      transform: translateX(-100%) translateY(0px);
-      opacity: 0;
+@layer components {
+  .workspace {
+    color: var(--ink);
+    background: var(--canvas);
+    letter-spacing: -0.012em;
+    line-height: 1.55;
+  }
+
+  .workspace-page {
+    width: 100%;
+    max-width: 1440px;
+    min-width: 0;
+    margin-inline: auto;
+    padding: 16px;
+    padding-bottom: max(32px, env(safe-area-inset-bottom));
+  }
+
+  @media (min-width: 640px) {
+    .workspace-page { padding: 24px; }
+  }
+
+  @media (min-width: 1280px) {
+    .workspace-page { padding: 32px 36px; }
+  }
+
+  /* Reserve room for the optional announcement and the dashboard header.
+     Extra widget rows scroll with the page, not inside the verse. */
+  @media (width < 768px) {
+    main:has(> .dashboard-page .dashboard-widgets .verse-large) {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
     }
-    25% {
-      opacity: 1;
+
+    .dashboard-page:has(.dashboard-widgets .verse-large) {
+      grid-row: 2;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
     }
-    50% {
-      transform: translateX(100%) translateY(-10px);
-      opacity: 0.8;
+
+    .dashboard-widgets:has(.verse-large) {
+      align-content: flex-start;
     }
-    75% {
-      opacity: 1;
+
+    .dashboard-widgets > section:has(> .verse-large) {
+      min-height: 88%;
+    }
+
+    .dashboard-widgets:has(.verse-large)::after {
+      content: "";
+      flex-basis: 100%;
+      height: env(safe-area-inset-bottom);
     }
   }
 
-  @keyframes float-horizontal-reverse {
-    0%,
-    100% {
-      transform: translateX(100%) translateY(0px);
-      opacity: 0;
-    }
-    25% {
-      opacity: 1;
-    }
-    50% {
-      transform: translateX(-100%) translateY(10px);
-      opacity: 0.8;
-    }
-    75% {
-      opacity: 1;
-    }
+  .surface {
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-panel);
+    min-width: 0;
   }
 
-  @keyframes gentle-float {
-    0%,
-    100% {
-      transform: translateY(0px) rotate(0deg);
+  .tool-button, .primary-button, .danger-button, .icon-button {
+    @apply inline-flex shrink-0 items-center justify-center gap-2 text-center text-sm font-medium leading-5;
+    min-width: var(--control-size-compact);
+    min-height: var(--control-size);
+    max-width: 100%;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--radius-control);
+    color: var(--muted);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    transition: background-color 120ms, color 120ms;
+  }
+
+  :is(.tool-button, .primary-button, .danger-button, .icon-button) > svg {
+    flex-shrink: 0;
+  }
+
+  .tool-button {
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+  }
+
+  .control-target, .icon-button {
+    min-width: var(--control-size-compact);
+    min-height: var(--control-size-compact);
+  }
+
+  .icon-button {
+    width: var(--control-size-compact);
+    padding: 0;
+  }
+
+  :is(.icon-button, .tool-button):not(:disabled):is(:hover, :active) {
+    background: var(--subtle);
+    color: var(--ink);
+  }
+
+  .primary-button, .danger-button {
+    padding-inline: 1rem;
+    background: var(--action);
+    color: var(--on-action);
+  }
+
+  .primary-button:not(:disabled):is(:hover, :active) { background: color-mix(in oklch, var(--action), black 12%); }
+  .danger-button { background: var(--danger-fill); }
+  .danger-button:not(:disabled):is(:hover, :active) { background: color-mix(in oklch, var(--danger-fill), black 12%); }
+  :is(.tool-button, .icon-button, .primary-button, .danger-button):disabled { cursor: not-allowed; opacity: 0.45; }
+
+  .workspace-input {
+    @apply w-full min-w-0 border px-3 py-2 text-base sm:text-sm;
+    min-height: var(--control-size);
+    color: var(--ink);
+    background: var(--panel);
+    border-color: var(--rule);
+    border-radius: var(--radius-control);
+  }
+  .workspace-input::placeholder { color: var(--muted); }
+  .workspace-input:focus, .workspace :where(input, textarea):focus-visible:not(.outline-none) {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .settings-heading {
+    @apply flex items-center gap-2 text-base font-semibold;
+  }
+  .settings-heading > svg { color: var(--muted); flex-shrink: 0; }
+
+  .settings-choice {
+    @apply flex items-center gap-2 rounded-xl border p-3 text-sm font-medium;
+    min-width: var(--control-size-compact);
+    min-height: var(--control-size);
+    border-color: var(--rule);
+  }
+  .settings-choice:hover { background: var(--subtle); }
+  .settings-choice[aria-pressed=true] {
+    background: var(--selected);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .button-large {
+    min-height: var(--control-size-large);
+    font-size: 0.9375rem;
+  }
+
+  .button-cta {
+    min-height: var(--control-size-cta);
+    font-size: 1rem;
+  }
+
+  .workspace :where(button, a, [tabindex], select):focus-visible,
+  :where(.tool-button, .primary-button, .danger-button, .icon-button, .control-target, .button-large, .button-cta):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .workspace *, .workspace *::before, .workspace *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
-    50% {
-      transform: translateY(-20px) rotate(180deg);
-    }
   }
+}
 
-  @keyframes sparkle {
-    0%,
-    100% {
-      opacity: 0;
-      transform: scale(0);
-    }
-    50% {
-      opacity: 1;
-      transform: scale(1);
-    }
+/* ─── Modern Toast 스타일 ──────────────────────────────────────────── */
+.modern-toast {
+  animation: toast-slide-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.modern-toast[data-visible="false"] {
+  animation: toast-slide-out 0.18s cubic-bezier(0.4, 0, 1, 1) !important;
+}
+
+@keyframes toast-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
   }
-
-  .animate-float-horizontal {
-    animation: float-horizontal 15s infinite ease-in-out;
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
+}
 
-  .animate-float-horizontal-reverse {
-    animation: float-horizontal-reverse 20s infinite ease-in-out;
+@keyframes toast-slide-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
-
-  .animate-gentle-float {
-    animation: gentle-float 6s infinite ease-in-out;
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
   }
+}
 
-  .animate-sparkle {
-    animation: sparkle 4s infinite ease-in-out;
+/* 라이트 모드 토스트 */
+@media (prefers-color-scheme: light) {
+  html:not(.dark) .modern-toast {
+    background: rgba(255, 255, 255, 0.96) !important;
+    color: #111827 !important;
+    border: 1px solid rgba(0, 0, 0, 0.06) !important;
+    box-shadow:
+      0 10px 30px rgba(0, 0, 0, 0.08),
+      0 2px 6px rgba(0, 0, 0, 0.04),
+      inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
   }
 }

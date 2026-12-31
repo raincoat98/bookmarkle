@@ -1,284 +1,289 @@
-import React, { useState, useEffect } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import { useShallow } from "zustand/react/shallow";
-import { useDrawerStore } from "../../stores";
 import {
-  Home,
-  BookOpen,
-  Settings,
-  X,
-  ChevronLeft,
-  ChevronRight,
-  Menu,
-} from "lucide-react";
-import { CollectionList } from "../collections/CollectionList";
-import type { Collection } from "../../types";
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
+import { Link, NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import {
+  Bell,
+  Bookmark,
+  LayoutDashboard,
+  Menu,
+  Monitor,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Settings,
+  Sun,
+  UserRound,
+  X,
+} from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
+import {
+  useAuthStore,
+  useCollectionStore,
+  useDrawerStore,
+  useThemeStore,
+} from "../../stores";
+import { CollectionList } from "../collections/CollectionList";
+import { SubscriptionAnnouncementBanner } from "../subscription/SubscriptionAnnouncementBanner";
 
-interface DrawerProps {
-  children: React.ReactNode;
-  collections?: Collection[];
-  selectedCollection?: string;
-  onCollectionChange?: (collectionId: string) => void;
-  onDeleteCollectionRequest?: (collectionId: string, collectionName: string) => void;
-  onEditCollection?: (collection: Collection) => void;
-  onOpenAddCollectionModal?: () => void;
-  onOpenAddSubCollectionModal?: (parentId: string) => void;
-}
+type DrawerProps = { children: ReactNode } & (
+  | Omit<ComponentProps<typeof CollectionList>, "collapsed" | "loading">
+  | { collections?: never }
+);
 
-export const Drawer: React.FC<DrawerProps> = ({
-  children,
-  collections = [],
-  selectedCollection = "all",
-  onCollectionChange = () => {},
-  onDeleteCollectionRequest = () => {},
-  onEditCollection = () => {},
-  onOpenAddCollectionModal = () => {},
-  onOpenAddSubCollectionModal = () => {},
-}) => {
+const desktopQuery = "(min-width: 1024px)";
+const navigation = [
+  { to: "/dashboard", label: "dashboard.title", icon: LayoutDashboard },
+  { to: "/bookmarks", label: "bookmarks.title", icon: Bookmark },
+  { to: "/notifications", label: "notifications.title", icon: Bell },
+];
+
+const navLink =
+  "flex min-h-[var(--control-size)] items-center rounded-lg font-medium text-[var(--muted)] hover:bg-[var(--subtle)] hover:text-[var(--ink)] aria-[current=page]:bg-[var(--selected)] aria-[current=page]:font-semibold aria-[current=page]:text-[var(--accent)]";
+
+function ThemeButton() {
   const { t } = useTranslation();
-  const {
-    isDrawerOpen,
-    setIsDrawerOpen,
-    isDrawerCollapsed,
-    setIsDrawerCollapsed,
-  } = useDrawerStore(
-    useShallow((state) => ({
-      isDrawerOpen: state.isDrawerOpen,
-      setIsDrawerOpen: state.setIsDrawerOpen,
-      isDrawerCollapsed: state.isDrawerCollapsed,
-      setIsDrawerCollapsed: state.setIsDrawerCollapsed,
-    }))
-  );
-  const location = useLocation();
-  const [isDesktop, setIsDesktop] = useState(() => {
-    if (typeof window !== "undefined") return window.innerWidth >= 1024;
-    return false;
+  const theme = useThemeStore((state) => state.theme);
+  const setTheme = useThemeStore((state) => state.setTheme);
+  const Icon = theme === "light" ? Sun : theme === "dark" ? Moon : Monitor;
+  const current = t("header.currentTheme", {
+    theme: t(
+      theme === "light"
+        ? "settings.themeLight"
+        : theme === "dark"
+        ? "settings.themeDark"
+        : "settings.themeSystem"
+    ),
   });
 
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const desktop = window.innerWidth >= 1024;
-      setIsDesktop(desktop);
-      setIsDrawerOpen(desktop);
-    }
-  }, [setIsDrawerOpen]);
-
-  useEffect(() => {
-    if (isDesktop) setIsDrawerOpen(true);
-  }, [isDesktop, setIsDrawerOpen]);
-
-  useEffect(() => {
-    let timer: NodeJS.Timeout;
-    const handleResize = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        const desktop = window.innerWidth >= 1024;
-        const prev = isDesktop;
-        setIsDesktop(desktop);
-        if (desktop !== prev) {
-          if (desktop) setIsDrawerOpen(true);
-          else setIsDrawerOpen(false);
-        }
-      }, 100);
-    };
-    window.addEventListener("resize", handleResize);
-    return () => {
-      window.removeEventListener("resize", handleResize);
-      clearTimeout(timer);
-    };
-  }, [isDesktop, setIsDrawerOpen]);
-
-  const navigation = [
-    {
-      name: t("dashboard.title"),
-      href: "/dashboard",
-      icon: Home,
-      current: location.pathname === "/dashboard" || location.pathname === "/",
-    },
-    {
-      name: t("bookmarks.title"),
-      href: "/bookmarks",
-      icon: BookOpen,
-      current: location.pathname === "/bookmarks",
-    },
-    {
-      name: t("settings.title"),
-      href: "/settings",
-      icon: Settings,
-      current: location.pathname === "/settings",
-    },
-  ];
-
   return (
-    <div className="flex h-screen bg-gray-50 dark:bg-[#0d0d10]">
-      {/* 모바일 오버레이 */}
-      <AnimatePresence>
-        {isDrawerOpen && !isDesktop && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            className="fixed inset-0 z-[9998] bg-black/30 lg:hidden"
-            onClick={() => setIsDrawerOpen(false)}
-          />
-        )}
-      </AnimatePresence>
+    <button
+      type="button"
+      className="icon-button shrink-0"
+      aria-label={`${t("header.themeToggle")} · ${current}`}
+      title={current}
+      onClick={() => setTheme(theme === "light" ? "dark" : theme === "dark" ? "auto" : "light")}
+    >
+      <Icon size={18} aria-hidden />
+    </button>
+  );
+}
 
-      {/* 사이드바 */}
-      {(isDesktop || isDrawerOpen) && (
-        <motion.div
-          initial={false}
-          animate={{
-            width: isDesktop ? (isDrawerCollapsed ? 64 : 240) : isDrawerOpen ? 240 : 0,
-            x: isDesktop ? 0 : isDrawerOpen ? 0 : -240,
-          }}
-          transition={{ type: "spring", stiffness: 350, damping: 35 }}
-          className="fixed inset-y-0 left-0 z-[9999]"
+export function Drawer({ children, ...collectionProps }: DrawerProps) {
+  const { t, i18n } = useTranslation();
+  const user = useAuthStore((state) => state.user);
+  const loading = useCollectionStore((state) => !!collectionProps.collections && state.loading);
+  const { isDrawerOpen, openDrawer, closeDrawer, isDrawerCollapsed, setIsDrawerCollapsed } =
+    useDrawerStore(
+      useShallow((state) => ({
+        isDrawerOpen: state.isDrawerOpen,
+        openDrawer: state.openDrawer,
+        closeDrawer: state.closeDrawer,
+        isDrawerCollapsed: state.isDrawerCollapsed,
+        setIsDrawerCollapsed: state.setIsDrawerCollapsed,
+      }))
+    );
+  const [desktop, setDesktop] = useState(() => window.matchMedia(desktopQuery).matches);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const collapsed = desktop && isDrawerCollapsed;
+
+  useEffect(() => {
+    const media = window.matchMedia(desktopQuery);
+    const handleChange = () => {
+      closeDrawer();
+      setDesktop(media.matches);
+    };
+    media.addEventListener("change", handleChange);
+    return () => {
+      media.removeEventListener("change", handleChange);
+      closeDrawer();
+    };
+  }, [closeDrawer]);
+
+  useLayoutEffect(() => {
+    const drawer = dialog.current;
+    if (!drawer || !isDrawerOpen) return;
+    drawer.showModal();
+    return () => drawer.close();
+  }, [desktop, isDrawerOpen]);
+
+  function closeBefore<Args extends unknown[]>(action: (...args: Args) => void) {
+    if (desktop) return action;
+    return (...args: Args) => {
+      closeDrawer();
+      action(...args);
+    };
+  }
+
+  const language = i18n.resolvedLanguage;
+  const openLabel = t("header.openMenu", {
+    defaultValue: language === "ja" ? "メニューを開く" : language === "en" ? "Open menu" : "메뉴 열기",
+  });
+  const collapseLabel = t("header.collapseMenu", {
+    defaultValue: language === "ja" ? "メニューを折りたたむ" : language === "en" ? "Collapse menu" : "메뉴 접기",
+  });
+  const toggleLabel = !desktop ? t("common.close") : collapsed ? openLabel : collapseLabel;
+  const Toggle = !desktop ? X : collapsed ? PanelLeftOpen : PanelLeftClose;
+  const brand = (
+    <Link
+      to="/dashboard"
+      onClick={desktop ? undefined : closeDrawer}
+      className={`flex min-h-[var(--control-size)] min-w-0 items-center gap-2 rounded-lg text-base font-semibold tracking-tight text-[var(--ink)] ${collapsed ? "w-[var(--control-size)] justify-center" : ""}`}
+      aria-label={t("common.appName")}
+    >
+      <img src="/icons/icon.svg" alt="" width="28" height="28" className="shrink-0" />
+      {!collapsed && <span className="truncate">{t("common.appName")}</span>}
+    </Link>
+  );
+
+  const sidebar = (
+    <div className="flex h-full flex-col bg-[var(--panel)] text-sm text-[var(--ink)]">
+      <div className={`min-h-0 flex-1 scroll-pt-28 overflow-y-auto overscroll-contain pb-3 ${collapsed ? "px-2" : "px-3"}`}>
+        <div
+          className={`sticky top-0 z-10 flex items-center bg-[var(--panel)] ${
+            collapsed ? "flex-col gap-2 py-3" : "h-[72px] justify-between gap-2 pl-2"
+          }`}
         >
-          <div className="flex h-full flex-col bg-white dark:bg-[#111113] border-r border-gray-200/70 dark:border-white/[0.06]">
-            {/* 헤더 */}
-            <div
-              className={`flex items-center justify-between border-b border-gray-100 dark:border-white/[0.06] h-[80px] ${
-                isDrawerCollapsed ? "px-3" : "px-4"
-              }`}
-            >
-              <Link
-                to="/about"
-                className={`flex items-center ${isDrawerCollapsed ? "justify-center" : "gap-2.5"}`}
-              >
-                <div
-                  className={`bg-violet-600 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                    isDrawerCollapsed ? "w-7 h-7" : "w-8 h-8"
-                  }`}
-                >
-                  <BookOpen className={`text-white ${isDrawerCollapsed ? "w-3.5 h-3.5" : "w-4 h-4"}`} />
-                </div>
-                {!isDrawerCollapsed && (
-                  <span className="text-sm font-semibold text-gray-900 dark:text-white tracking-tight">
-                    북마클
-                  </span>
-                )}
-              </Link>
-
-              <div className="flex items-center">
-                {isDesktop ? (
-                  <button
-                    onClick={() => setIsDrawerCollapsed(!isDrawerCollapsed)}
-                    className="p-1.5 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
-                  >
-                    {isDrawerCollapsed ? (
-                      <ChevronRight className="w-4 h-4" />
-                    ) : (
-                      <ChevronLeft className="w-4 h-4" />
-                    )}
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => setIsDrawerOpen(false)}
-                    className="p-1.5 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* 네비게이션 */}
-            <nav className={`pt-2 ${isDrawerCollapsed ? "px-2" : "px-2"}`}>
-              {navigation.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.name}
-                    to={item.href}
-                    onClick={() => {
-                      if (!isDesktop && item.href !== "/bookmarks") {
-                        setIsDrawerOpen(false);
-                      }
-                    }}
-                    title={isDrawerCollapsed ? item.name : undefined}
-                    className={`flex items-center ${
-                      isDrawerCollapsed ? "justify-center px-2 py-2.5" : "gap-3 px-3 py-2.5"
-                    } rounded-lg text-sm font-medium transition-colors mb-0.5 ${
-                      item.current
-                        ? "bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300"
-                        : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 hover:text-gray-900 dark:hover:text-gray-100"
-                    }`}
-                  >
-                    <Icon
-                      className={`w-4.5 h-4.5 flex-shrink-0 ${
-                        item.current
-                          ? "text-violet-600 dark:text-violet-400"
-                          : "text-gray-400 dark:text-gray-500"
-                      }`}
-                      style={{ width: "18px", height: "18px" }}
-                    />
-                    {!isDrawerCollapsed && (
-                      <span className="truncate">{item.name}</span>
-                    )}
-                  </Link>
-                );
-              })}
-            </nav>
-
-            {/* CollectionList */}
-            {location.pathname === "/bookmarks" && (
-              <div className="flex-1 overflow-hidden min-h-0">
-                <CollectionList
-                  collections={collections}
-                  loading={false}
-                  selectedCollection={selectedCollection}
-                  onCollectionChange={(collectionId) => {
-                    onCollectionChange(collectionId);
-                    if (!isDesktop) setIsDrawerOpen(false);
-                  }}
-                  onDeleteCollectionRequest={onDeleteCollectionRequest}
-                  onEditCollection={onEditCollection}
-                  onOpenAddCollectionModal={onOpenAddCollectionModal}
-                  onOpenAddSubCollectionModal={onOpenAddSubCollectionModal}
-                  {...({ collapsed: isDrawerCollapsed } as { collapsed: boolean })}
-                />
-              </div>
-            )}
-
-            {/* 푸터 */}
-            {!isDrawerCollapsed && (
-              <div className="px-4 py-3 border-t border-gray-100 dark:border-white/[0.06]">
-                <p className="text-[11px] text-gray-400 dark:text-gray-600">
-                  © 2025 북마클
-                </p>
-              </div>
-            )}
-          </div>
-        </motion.div>
-      )}
-
-      {/* 메인 콘텐츠 */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* 모바일 헤더 */}
-        <div className="lg:hidden h-14 px-4 border-b border-gray-200/70 dark:border-white/[0.06] bg-white dark:bg-[#111113] flex items-center">
+          {brand}
           <button
-            onClick={() => setIsDrawerOpen(true)}
-            className="p-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 rounded-md hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
+            type="button"
+            className="icon-button shrink-0"
+            title={toggleLabel}
+            aria-label={toggleLabel}
+            aria-expanded={!collapsed}
+            onClick={desktop ? () => setIsDrawerCollapsed(!collapsed) : closeDrawer}
           >
-            <Menu className="w-5 h-5" />
+            <Toggle size={18} aria-hidden />
           </button>
         </div>
 
-        {/* 콘텐츠 영역 */}
-        <main
-          className="flex-1 overflow-auto"
-          style={{
-            paddingLeft: isDesktop ? (isDrawerCollapsed ? "64px" : "240px") : "0",
-            transition: "padding-left 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
+        <nav className="space-y-1" aria-label={t("common.appName")}>
+          {navigation.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              onClick={desktop ? undefined : closeDrawer}
+              title={collapsed ? t(label) : undefined}
+              aria-label={t(label)}
+              className={`${navLink} ${
+                collapsed ? "justify-center" : "gap-3 px-3"
+              }`}
+            >
+              <Icon size={18} className="shrink-0" aria-hidden />
+              {!collapsed && <span className="truncate">{t(label)}</span>}
+            </NavLink>
+          ))}
+        </nav>
+
+        {collectionProps.collections && (
+          <CollectionList
+            collections={collectionProps.collections}
+            loading={loading}
+            collapsed={collapsed}
+            selectedCollection={collectionProps.selectedCollection}
+            onCollectionChange={closeBefore(collectionProps.onCollectionChange)}
+            onDeleteCollectionRequest={closeBefore(collectionProps.onDeleteCollectionRequest)}
+            onEditCollection={closeBefore(collectionProps.onEditCollection)}
+            onOpenAddCollectionModal={closeBefore(collectionProps.onOpenAddCollectionModal)}
+            onOpenAddSubCollectionModal={closeBefore(collectionProps.onOpenAddSubCollectionModal)}
+          />
+        )}
+      </div>
+
+      <div
+        className={`flex shrink-0 items-center gap-1 border-t border-[var(--rule)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${
+          collapsed ? "flex-col" : ""
+        }`}
+      >
+        <NavLink
+          to="/settings"
+          onClick={desktop ? undefined : closeDrawer}
+          aria-label={t("settings.title")}
+          title={t("settings.title")}
+          className={`${navLink} min-w-0 ${
+            collapsed ? "w-[var(--control-size)] justify-center" : "flex-1 gap-2.5 px-2 py-1.5"
+          }`}
+        >
+          {!collapsed && user && (
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--subtle)]">
+              {user.photoURL ? (
+                <img src={user.photoURL} alt="" width="32" height="32" referrerPolicy="no-referrer" />
+              ) : (
+                <UserRound size={16} aria-hidden />
+              )}
+            </span>
+          )}
+          {!collapsed && (
+            <span className="min-w-0 flex-1">
+              {user && (
+                <span className="block truncate font-semibold text-[var(--ink)]">
+                  {user.displayName || user.email || t("settings.user")}
+                </span>
+              )}
+              <span className={user ? "block text-xs leading-5" : undefined}>
+                {t("settings.title")}
+              </span>
+            </span>
+          )}
+          <Settings className="shrink-0" size={18} aria-hidden />
+        </NavLink>
+        <ThemeButton />
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="workspace flex h-dvh min-w-0 overflow-hidden">
+      {desktop ? (
+        <aside
+          className={`shrink-0 border-r border-[var(--rule)] ${
+            collapsed ? "w-[calc(var(--control-size-compact)_+_32px)]" : "w-60"
+          }`}
+        >
+          {sidebar}
+        </aside>
+      ) : (
+        <dialog
+          ref={dialog}
+          id="workspace-navigation"
+          className="m-0 h-full max-h-full w-72 max-w-[calc(100%-2.5rem)] bg-[var(--panel)] p-0 backdrop:bg-slate-950/30"
+          aria-label={t("common.appName")}
+          onCancel={closeDrawer}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeDrawer();
           }}
         >
+          {sidebar}
+        </dialog>
+      )}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {!desktop && (
+          <header className="flex h-14 shrink-0 items-center gap-2 border-b border-[var(--rule)] bg-[var(--panel)] px-3">
+            <button
+              type="button"
+              className="icon-button"
+              onClick={openDrawer}
+              aria-label={openLabel}
+              aria-expanded={isDrawerOpen}
+              aria-controls="workspace-navigation"
+            >
+              <Menu size={20} aria-hidden />
+            </button>
+            {brand}
+          </header>
+        )}
+        <main className="min-h-0 min-w-0 flex-1 overflow-auto">
+          <SubscriptionAnnouncementBanner />
           {children}
         </main>
       </div>
     </div>
   );
-};
+}

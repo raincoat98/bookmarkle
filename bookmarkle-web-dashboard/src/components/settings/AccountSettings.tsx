@@ -1,16 +1,10 @@
-import React, { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import {
-  Key,
-  Shield,
-  ChevronRight,
-  ChevronLeft,
-  Pencil,
-  Check,
-} from "lucide-react";
-import { isAdminUser } from "../../firebase";
+import { LogOut, Pencil, Check, Shield, UserRound } from "lucide-react";
 import type { User } from "firebase/auth";
+import { isAdminUser } from "../../firebase";
+import { PrivacySettings } from "./PrivacySettings";
 
 interface AccountSettingsProps {
   user: User | null;
@@ -36,30 +30,23 @@ export const AccountSettings: React.FC<AccountSettingsProps> = ({
   const navigate = useNavigate();
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [showDetail, setShowDetail] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState(user?.displayName || "");
   const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (user) {
-      isAdminUser(user).then(setIsAdmin);
-    } else {
-      setIsAdmin(false);
-    }
+    let current = true;
+    if (user) isAdminUser(user).then((allowed) => { if (current) setIsAdmin(allowed); });
+    return () => { current = false; };
   }, [user]);
-
-  useEffect(() => {
-    setEditName(user?.displayName || "");
-  }, [user?.displayName]);
 
   const handleLogout = async () => {
     try {
       setIsLoggingOut(true);
       await onLogout();
       navigate("/", { replace: true });
-    } catch (error) {
-      console.error("Logout failed:", error);
+    } catch {
       setIsLoggingOut(false);
     }
   };
@@ -70,179 +57,97 @@ export const AccountSettings: React.FC<AccountSettingsProps> = ({
       setIsEditing(false);
       return;
     }
+    setIsSaving(true);
+    setError(null);
     try {
-      setIsSaving(true);
       await onUpdateProfile(trimmed);
       setIsEditing(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t("settings.settingsSaveError"));
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleBack = () => {
-    setShowDetail(false);
-    setIsEditing(false);
-    setEditName(user?.displayName || "");
-  };
+
+  const dateLocale = i18n.language === "ko" ? "ko-KR" : i18n.language === "ja" ? "ja-JP" : "en-US";
 
   return (
-    <div className="space-y-6">
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
-        {!showDetail ? (
-          /* ── 메인 뷰 ── */
-          <>
-            {/* 프로필 */}
-            <div className="flex items-center space-x-4 p-6">
-              {user?.photoURL && (
-                <img
-                  src={user.photoURL}
-                  alt={user.displayName || "User"}
-                  className="h-16 w-16 rounded-full"
-                />
-              )}
-              <div>
-                <p className="text-lg font-medium text-gray-900 dark:text-white">
-                  {user?.displayName || t("settings.user")}
-                </p>
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  {user?.email}
-                </p>
-              </div>
-            </div>
-
-            {/* 액션 행 목록 */}
-            <div className="border-t border-gray-200 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-700/60">
-              {isAdmin && (
-                <button
-                  onClick={() => navigate("/admin")}
-                  className="w-full flex items-center gap-3 px-6 py-4 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors"
-                >
-                  <Shield className="w-4 h-4 shrink-0" />
-                  {t("admin.title")}
-                </button>
-              )}
-              <button
-                onClick={handleLogout}
-                disabled={isLoggingOut}
-                className="w-full flex items-center gap-3 px-6 py-4 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <Key className="w-4 h-4 shrink-0" />
-                {isLoggingOut ? "로그아웃 중..." : t("auth.logout")}
+    <div className="space-y-4">
+      <section className="surface p-4 sm:p-5">
+        <h2 className="settings-heading"><UserRound size={18} />{t("settings.accountInfo")}</h2>
+        <div className="flex items-center gap-3 py-5">
+          {user?.photoURL ? (
+            <img src={user.photoURL} alt="" className="size-11 shrink-0 rounded-full" referrerPolicy="no-referrer" />
+          ) : (
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--selected)] text-lg font-semibold text-[var(--accent)]">
+              {(user?.displayName || user?.email || "U")[0].toUpperCase()}
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold">{user?.displayName || t("settings.user")}</p>
+            <p className="mt-0.5 truncate text-[13px] text-[var(--muted)]" title={user?.email ?? undefined}>{user?.email}</p>
+          </div>
+          {!isEditing && (
+            <button onClick={() => { setEditName(user?.displayName ?? ""); setIsEditing(true); }} className="tool-button">
+              <Pencil size={15} />{t("common.edit")}
+            </button>
+          )}
+        </div>
+        {isEditing && (
+          <form className="space-y-3 pb-4" onSubmit={(event) => { event.preventDefault(); void handleSaveName(); }}>
+            <input
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+              aria-label={t("auth.name")}
+              disabled={isSaving}
+              className="workspace-input"
+              autoFocus
+            />
+            {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" disabled={isSaving} onClick={() => { setIsEditing(false); setError(null); }} className="tool-button">
+                {t("common.cancel")}
               </button>
-              <button
-                onClick={() => setShowDetail(true)}
-                className="w-full flex items-center justify-between px-6 py-4 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
-              >
-                <span>상세</span>
-                <ChevronRight className="w-4 h-4 text-gray-400" />
+              <button type="submit" disabled={isSaving || !editName.trim()} className="primary-button">
+                <span className="grid">
+                  <span className={`col-start-1 row-start-1 inline-flex items-center justify-center gap-2 ${isSaving ? "invisible" : ""}`}>
+                    <Check size={15} />{t("common.save")}
+                  </span>
+                  <span className={`col-start-1 row-start-1 ${isSaving ? "" : "invisible"}`}>{t("common.processing")}</span>
+                </span>
               </button>
             </div>
-          </>
-        ) : (
-          /* ── 상세 뷰 ── */
-          <>
-            {/* 상세 헤더 */}
-            <div className="flex items-center gap-2 px-4 py-4 border-b border-gray-200 dark:border-gray-700">
-              <button
-                onClick={handleBack}
-                className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
-              >
-                <ChevronLeft className="w-4 h-4" />
-                뒤로
-              </button>
-              <span className="text-sm font-semibold text-gray-900 dark:text-white ml-2">
-                계정 상세
-              </span>
-            </div>
-
-            <div className="p-6 flex flex-col gap-6">
-              {/* 이름 수정 */}
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">
-                  이름 수정
-                </p>
-                {isEditing ? (
-                  <div className="space-y-2">
-                    <input
-                      type="text"
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && handleSaveName()}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
-                      autoFocus
-                    />
-                    <div className="flex gap-2 justify-end">
-                      <button
-                        onClick={() => {
-                          setIsEditing(false);
-                          setEditName(user?.displayName || "");
-                        }}
-                        className="px-3 py-1.5 text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
-                      >
-                        취소
-                      </button>
-                      <button
-                        onClick={handleSaveName}
-                        disabled={isSaving}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 text-white text-xs rounded-md hover:bg-purple-700 transition-colors disabled:opacity-50"
-                      >
-                        <Check className="w-3 h-3" />
-                        저장
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                    <span className="text-sm text-gray-900 dark:text-white">
-                      {user?.displayName || t("settings.user")}
-                    </span>
-                    <button
-                      onClick={() => setIsEditing(true)}
-                      className="flex items-center gap-1 text-xs text-purple-600 dark:text-purple-400 hover:underline"
-                    >
-                      <Pencil className="w-3 h-3" />
-                      수정
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* 계정 삭제 — 하단 오른쪽 텍스트 */}
-              <div className="flex justify-end pt-4 border-t border-gray-100 dark:border-gray-700">
-                {deletionStatus?.isScheduled && deletionStatus.deletionDate ? (
-                  <div className="text-right">
-                    <p className="text-xs text-yellow-600 dark:text-yellow-400 mb-1">
-                      {t("settings.accountDeletionScheduledDescription", {
-                        date: deletionStatus.deletionDate.toLocaleDateString(
-                          i18n.language === "ko"
-                            ? "ko-KR"
-                            : i18n.language === "ja"
-                            ? "ja-JP"
-                            : "en-US",
-                          { year: "numeric", month: "long", day: "numeric" }
-                        ),
-                      })}
-                    </p>
-                    <button
-                      onClick={onCancelDeletion}
-                      className="text-xs text-yellow-600 dark:text-yellow-400 hover:underline"
-                    >
-                      {t("settings.cancelDeletion")}
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    onClick={onDeleteAccount}
-                    className="text-xs text-gray-400 dark:text-gray-500 hover:text-red-500 dark:hover:text-red-400 transition-colors"
-                  >
-                    {t("settings.deleteAccount")}
-                  </button>
-                )}
-              </div>
-            </div>
-          </>
+          </form>
         )}
-      </div>
+        <div className="flex flex-wrap items-center gap-3 border-t border-[var(--rule)] pt-4">
+          {isAdmin && (
+            <button onClick={() => navigate("/admin")} className="tool-button"><Shield size={16} />{t("admin.title")}</button>
+          )}
+          <button onClick={handleLogout} disabled={isLoggingOut} className="tool-button">
+            <LogOut size={16} />
+            <span className="grid">
+              <span className={`col-start-1 row-start-1 ${isLoggingOut ? "invisible" : ""}`}>{t("auth.logout")}</span>
+              <span className={`col-start-1 row-start-1 ${isLoggingOut ? "" : "invisible"}`}>{t("auth.loggingOut")}</span>
+            </span>
+          </button>
+          {deletionStatus?.isScheduled && deletionStatus.deletionDate ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm text-[var(--muted)]">
+                {t("settings.accountDeletionScheduledDescription", {
+                  date: deletionStatus.deletionDate.toLocaleDateString(dateLocale, { year: "numeric", month: "long", day: "numeric" }),
+                })}
+              </p>
+              <button onClick={onCancelDeletion} className="tool-button max-w-full whitespace-normal">{t("settings.cancelDeletion")}</button>
+            </div>
+          ) : (
+            <button onClick={onDeleteAccount} className="control-target ml-auto min-h-[var(--control-size)] px-1 text-sm text-[var(--muted)] hover:text-[var(--danger)]">
+              {t("settings.deleteAccount")}
+            </button>
+          )}
+        </div>
+      </section>
+      <PrivacySettings />
     </div>
   );
 };

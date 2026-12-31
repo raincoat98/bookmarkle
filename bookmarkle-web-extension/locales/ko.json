@@ -1,5 +1,6 @@
 {
   "menu": {
+    "label": "메뉴",
     "userInfo": "사용자 정보",
     "lightMode": "라이트 모드",
     "darkMode": "다크 모드",
@@ -21,6 +22,7 @@
     "collection": "컬렉션",
     "memo": "메모",
     "tag": "태그",
+    "removeTag": "태그 삭제:",
     "optional": "(선택사항)",
     "memoPlaceholder": "이 페이지에 대한 메모를 작성하세요...",
     "tagPlaceholder": "엔터로 태그 추가 (쉼표로 구분)",
@@ -42,7 +44,6 @@
     "iconPlaceholder": "📁",
     "createNew": "새로 만들기:",
     "refresh": "새로고침",
-    "manageOnWeb": "웹에서 컬렉션 관리",
     "selectEmoji": "이모지 선택"
   },
   "user": {

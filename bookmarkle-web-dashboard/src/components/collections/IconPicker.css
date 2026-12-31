@@ -1,0 +1,85 @@
+.collection-emoji-picker {
+  container-type: inline-size;
+}
+
+.collection-emoji-picker .EmojiPickerReact.epr-main {
+  --epr-emoji-padding: calc((var(--control-size) - var(--epr-emoji-size)) / 2);
+  --epr-category-navigation-button-size: var(--control-size-compact);
+  --epr-emoji-variation-picker-height: calc(var(--epr-emoji-fullsize) + 12px);
+  --epr-search-input-height: var(--control-size);
+}
+
+.collection-emoji-picker .EmojiPickerReact .epr-btn-clear-search {
+  width: var(--control-size);
+  height: var(--control-size);
+  right: 0;
+}
+
+.collection-emoji-picker .EmojiPickerReact .epr-search-container:has(.epr-btn-clear-search) input {
+  padding-inline-end: var(--control-size);
+}
+
+.collection-emoji-picker .EmojiPickerReact .epr-skin-tones {
+  --epr-skin-tone-size: var(--control-size);
+  flex: 0 0 var(--control-size) !important;
+  padding: 0;
+}
+
+.collection-emoji-picker .EmojiPickerReact .epr-tone {
+  padding: calc((var(--control-size) - 1rem) / 2);
+  background-clip: content-box;
+  border: none;
+  box-shadow: none;
+}
+
+/* The picker marks its open fan by scaling the selected swatch inline. Use a grid
+   instead of the fan's fixed 28px spacing so the larger touch targets don't overlap. */
+.collection-emoji-picker .EmojiPickerReact .epr-header > :has(> .epr-skin-tones .epr-active[style*="scale("]) {
+  position: relative;
+  z-index: var(--epr-skin-variation-picker-z-index);
+}
+
+.collection-emoji-picker .EmojiPickerReact .epr-skin-tones:not(:has(.epr-active[style*="scale("])) .epr-tone:not(.epr-active) {
+  visibility: hidden;
+}
+
+.collection-emoji-picker .EmojiPickerReact .epr-skin-tones:has(.epr-active[style*="scale("]) .epr-skin-tone-select {
+  position: absolute;
+  inset: 100% 0 auto auto;
+  z-index: var(--epr-skin-variation-picker-z-index);
+  display: grid;
+  grid-template-columns: repeat(3, var(--control-size));
+  width: max-content;
+  height: auto;
+  border: 1px solid var(--epr-picker-border-color);
+  border-radius: 8px;
+  background: var(--epr-bg-color);
+}
+
+.collection-emoji-picker .EmojiPickerReact .epr-skin-tones:has(.epr-active[style*="scale("]) .epr-tone {
+  position: static;
+  transform: none !important;
+}
+
+.collection-emoji-picker .EmojiPickerReact .epr-category-nav {
+  justify-content: safe center;
+  gap: 0.25rem;
+  overflow-x: auto;
+}
+
+.collection-emoji-picker .EmojiPickerReact .epr-cat-btn {
+  flex: 0 0 auto;
+}
+
+/* The vendor variation popover fits six tiles on wide pickers; leave room for two rows on narrow ones. */
+@container (width < 330px) {
+  .collection-emoji-picker .EmojiPickerReact.epr-main {
+    --epr-emoji-variation-picker-height: calc(2 * var(--epr-emoji-fullsize) + 12px);
+  }
+
+  .collection-emoji-picker .EmojiPickerReact .epr-emoji-variation-picker {
+    display: grid;
+    grid-template-columns: repeat(3, var(--epr-emoji-fullsize));
+    justify-content: space-evenly;
+  }
+}

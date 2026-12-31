@@ -14,7 +14,10 @@ export async function updateUIWithLanguage(lang = null) {
   setCurrentLanguage(currentLang);
 
   const {
+    menuBtn,
     menuUserInfo,
+    modalCloseBtn,
+    collectionModalCloseBtn,
     languageText,
     menuLogout,
     themeText,
@@ -37,6 +40,11 @@ export async function updateUIWithLanguage(lang = null) {
   } = elements;
 
   // 메뉴 항목
+  if (menuBtn) {
+    const menuLabel = await t("menu.label");
+    menuBtn.title = menuLabel;
+    menuBtn.setAttribute("aria-label", menuLabel);
+  }
   const menuUserInfoSpan = document.querySelector(
     "#menuUserInfo span:last-child"
   );
@@ -127,6 +135,9 @@ export async function updateUIWithLanguage(lang = null) {
     tagInput.placeholder = await t("bookmark.tagPlaceholder");
   }
 
+  const tagRemoveLabel = document.getElementById("tagRemoveLabel");
+  if (tagRemoveLabel) tagRemoveLabel.textContent = await t("bookmark.removeTag");
+
   // 컬렉션 입력 placeholder
   if (collectionInput) {
     collectionInput.placeholder = await t("collection.selectNone");
@@ -147,8 +158,9 @@ export async function updateUIWithLanguage(lang = null) {
 
   // 컬렉션 모달
   const collectionModalTitle = document.getElementById("collectionModalTitle");
+  const createCollectionLabel = await t("collection.createCollection");
   if (collectionModalTitle) {
-    collectionModalTitle.textContent = await t("collection.createCollection");
+    collectionModalTitle.textContent = createCollectionLabel;
   }
 
   const collectionModalIconLabel = document.getElementById(
@@ -196,16 +208,25 @@ export async function updateUIWithLanguage(lang = null) {
   }
 
   if (refreshCollectionsBtn) {
-    refreshCollectionsBtn.title = await t("collection.refresh");
+    const refreshLabel = await t("collection.refresh");
+    refreshCollectionsBtn.title = refreshLabel;
+    refreshCollectionsBtn.setAttribute("aria-label", refreshLabel);
   }
 
   if (newCollectionBtn) {
-    newCollectionBtn.title = await t("collection.manageOnWeb");
+    newCollectionBtn.title = createCollectionLabel;
+    newCollectionBtn.setAttribute("aria-label", createCollectionLabel);
   }
 
   if (emojiPickerBtn) {
-    emojiPickerBtn.title = await t("collection.selectEmoji");
+    const emojiLabel = await t("collection.selectEmoji");
+    emojiPickerBtn.title = emojiLabel;
+    emojiPickerBtn.setAttribute("aria-label", emojiLabel);
   }
+
+  const closeLabel = await t("common.close");
+  modalCloseBtn?.setAttribute("aria-label", closeLabel);
+  collectionModalCloseBtn?.setAttribute("aria-label", closeLabel);
 
   if (collectionSearchInput) {
     collectionSearchInput.placeholder = await t("collection.searchPlaceholder");
@@ -250,8 +271,13 @@ export async function showLanguageModal() {
     <div class="modal-content language-modal-content">
       <div class="modal-header">
         <h2>${await t("menu.language")}</h2>
-        <button class="modal-close" id="closeLanguageModal">
-          <span data-lucide="x"></span>
+        <button
+          id="closeLanguageModal"
+          class="modal-close icon-control"
+          type="button"
+          aria-label="${await t("common.close")}"
+        >
+          <span data-lucide="x" aria-hidden="true"></span>
         </button>
       </div>
       <div class="modal-body language-options">

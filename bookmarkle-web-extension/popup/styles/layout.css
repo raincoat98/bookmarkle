@@ -50,8 +50,9 @@ body.light-theme .popup-card {
 }
 
 .footer-row {
-  margin-top: 10px;
+  margin-top: 4px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 10px;
@@ -65,11 +66,14 @@ body.light-theme .footer-row {
 }
 
 .text-link {
+  min-width: var(--control-target-size);
+  min-height: var(--control-target-size);
+  overflow-wrap: anywhere;
   background: none;
   border: none;
   color: inherit;
   cursor: pointer;
-  padding: 0;
+  padding: 4px;
   font-size: 12px;
   text-decoration: underline;
 }

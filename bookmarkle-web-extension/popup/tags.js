@@ -16,14 +16,17 @@ function renderTags() {
   if (!tagList) return;
 
   tagList.innerHTML = "";
-  tags.forEach((tag) => {
+  tags.forEach((tag, index) => {
     const chip = document.createElement("span");
     chip.className = "tag-chip";
     const nameSpan = document.createElement("span");
+    nameSpan.id = `tag-name-${index}`;
     nameSpan.textContent = tag;
     const removeBtn = document.createElement("button");
+    removeBtn.className = "icon-control";
     removeBtn.type = "button";
     removeBtn.textContent = "✕";
+    removeBtn.setAttribute("aria-labelledby", `tagRemoveLabel ${nameSpan.id}`);
     removeBtn.addEventListener("click", () => {
       tags = tags.filter((item) => item !== tag);
       renderTags();

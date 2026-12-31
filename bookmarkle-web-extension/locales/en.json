@@ -1,5 +1,6 @@
 {
   "menu": {
+    "label": "Menu",
     "userInfo": "User Information",
     "lightMode": "Light Mode",
     "darkMode": "Dark Mode",
@@ -21,6 +22,7 @@
     "collection": "Collection",
     "memo": "Memo",
     "tag": "Tag",
+    "removeTag": "Remove tag:",
     "optional": "(Optional)",
     "memoPlaceholder": "Write a memo about this page...",
     "tagPlaceholder": "Add tags with Enter (comma separated)",
@@ -42,7 +44,6 @@
     "iconPlaceholder": "📁",
     "createNew": "Create new:",
     "refresh": "Refresh",
-    "manageOnWeb": "Manage collections on web",
     "selectEmoji": "Select emoji"
   },
   "user": {

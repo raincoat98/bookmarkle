@@ -9,13 +9,11 @@ React + TypeScript + Vite 기반의 북마크 관리 대시보드입니다.
 Firebase 설정을 위해 환경 변수를 설정해야 합니다.
 
 ```bash
-# .env.example 파일을 .env로 복사
-cp .env.example .env
-
-# .env 파일을 열어서 실제 Firebase 설정 값을 입력하세요
+# 저장소 루트에서 실행
+npm run setup
 ```
 
-`.env` 파일에 다음 값들을 설정하세요:
+직접 설정할 때는 대시보드 폴더의 `.env.local` 또는 `.env`에 다음 값을 입력하세요. [빌드 및 배포 명령](../README.md#배포)은 저장소 루트에서 실행합니다.
 
 ```env
 VITE_FIREBASE_API_KEY=your_api_key
@@ -53,8 +51,8 @@ npm install
 # 관리자 권한 설정
 npm run admin:set
 
-# 또는 직접 실행
-node set-admin.js
+# 또는 직접 실행 (프로젝트 루트에서)
+node ../scripts/set-admin.js
 ```
 
 **추가 명령어:**

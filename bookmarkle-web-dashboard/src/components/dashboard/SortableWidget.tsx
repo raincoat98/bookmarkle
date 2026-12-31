@@ -1,140 +1,75 @@
-import React from "react";
-import { motion } from "framer-motion";
+import type { ReactNode } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ChevronDown, ChevronUp, EyeOff, Eye, Move } from "lucide-react";
+import { ChevronDown, ChevronUp, EyeOff, Eye, GripVertical } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { WidgetId } from "../../hooks/useWidgetOrder";
+import type { WidgetConfig } from "../../hooks/widget/useWidgetOrder";
 
 interface SortableWidgetProps {
-  id: WidgetId;
-  children: React.ReactNode;
+  widget: WidgetConfig;
+  label: string;
+  children: ReactNode;
   isEditMode: boolean;
-  enabled: boolean;
   isMobile: boolean;
   onToggle: () => void;
   onMoveUp?: () => void;
   onMoveDown?: () => void;
-  canMoveUp?: boolean;
-  canMoveDown?: boolean;
-  animationDelay?: number;
+  editControls?: ReactNode;
 }
 
-export const SortableWidget: React.FC<SortableWidgetProps> = ({
-  id,
-  children,
-  isEditMode,
-  enabled,
-  isMobile,
-  onToggle,
-  onMoveUp,
-  onMoveDown,
-  canMoveUp,
-  canMoveDown,
-  animationDelay = 0,
-}) => {
-  const { t } = useTranslation();
+function widgetWidth({ id, size }: WidgetConfig) {
+  if (id === "clock") return "flex-[1.3_1_320px]";
+  if (id !== "bible-verse" || size === "large") return "basis-full";
+  return size === "small" ? "flex-[1_1_280px]" : "flex-[2_1_380px]";
+}
 
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
-    id,
-    disabled: !isEditMode || isMobile,
-    transition: {
-      duration: 150,
-      easing: "cubic-bezier(0.25, 1, 0.5, 1)",
-    },
+export function SortableWidget({
+  widget, label, children, isEditMode, isMobile, onToggle, onMoveUp, onMoveDown, editControls,
+}: SortableWidgetProps) {
+  const { t } = useTranslation();
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+    id: widget.id, disabled: !isEditMode || isMobile,
   });
 
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  };
-
-  if (!enabled && !isEditMode) {
-    return null;
-  }
-
   return (
-    <motion.div
-      ref={setNodeRef}
-      style={style}
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: enabled ? 1 : 0.5, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
-      transition={{ duration: 0.3, delay: animationDelay }}
-      className={`relative group ${isDragging ? "opacity-50 z-50" : ""} ${
-        isEditMode && !isMobile ? "cursor-move" : ""
-      } ${!enabled && isEditMode ? "opacity-50" : ""}`}
-      {...(isMobile ? {} : { ...attributes, ...listeners })}
+    <section
+      ref={setNodeRef} aria-label={label}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={`relative flex flex-col min-w-0 ${widgetWidth(widget)} ${isDragging ? "z-40 shadow-lg" : ""} ${
+        isEditMode ? "surface p-2" : ""
+      }`}
     >
       {isEditMode && (
-        <div className="absolute top-2 right-2 z-10 flex flex-col space-y-2">
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggle();
-            }}
-            className="p-1 bg-white dark:bg-gray-800 rounded-lg shadow-md hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-            title={enabled ? t("dashboard.hideWidget") : t("dashboard.showWidget")}
-          >
-            {enabled ? (
-              <EyeOff className="w-4 h-4 text-gray-600 dark:text-gray-400" />
-            ) : (
-              <Eye className="w-4 h-4 text-gray-600 dark:text-gray-400" />
-            )}
-          </button>
-
-          {isMobile && (
-            <div className="flex flex-col space-y-1">
-              {canMoveUp && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onMoveUp?.();
-                  }}
-                  className="p-1 bg-white dark:bg-gray-800 rounded-lg shadow-md hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-                  title={t("common.moveUp")}
-                >
-                  <ChevronUp className="w-4 h-4 text-gray-600 dark:text-gray-400" />
-                </button>
-              )}
-              {canMoveDown && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onMoveDown?.();
-                  }}
-                  className="p-1 bg-white dark:bg-gray-800 rounded-lg shadow-md hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-                  title={t("common.moveDown")}
-                >
-                  <ChevronDown className="w-4 h-4 text-gray-600 dark:text-gray-400" />
-                </button>
-              )}
-            </div>
-          )}
-
+        <div className="flex flex-wrap items-center gap-0.5 pb-2">
           {!isMobile && (
-            <div className="p-1 bg-white dark:bg-gray-800 rounded-lg shadow-md">
-              <Move className="w-4 h-4 text-gray-600 dark:text-gray-400" />
-            </div>
+            <button
+              ref={setActivatorNodeRef} {...attributes} {...listeners}
+              aria-label={`${label} · ${t("common.drag")}`}
+              className="icon-button touch-none cursor-grab active:cursor-grabbing"
+            >
+              <GripVertical size={18} />
+            </button>
           )}
+          <h2 className="flex-1 px-1 text-sm font-semibold [overflow-wrap:anywhere]">{label}</h2>
+          <div className="ml-auto flex items-center gap-0.5">
+            {editControls}
+            <button className="icon-button" disabled={!onMoveUp} onClick={onMoveUp} title={t("common.moveUp")} aria-label={t("common.moveUp")}>
+              <ChevronUp size={18} />
+            </button>
+            <button className="icon-button" disabled={!onMoveDown} onClick={onMoveDown} title={t("common.moveDown")} aria-label={t("common.moveDown")}>
+              <ChevronDown size={18} />
+            </button>
+            <button
+              onClick={onToggle} className="icon-button"
+              title={t(widget.enabled ? "dashboard.hideWidget" : "dashboard.showWidget")}
+              aria-label={t(widget.enabled ? "dashboard.hideWidget" : "dashboard.showWidget")}
+            >
+              {widget.enabled ? <Eye size={18} /> : <EyeOff size={18} />}
+            </button>
+          </div>
         </div>
       )}
-      <div
-        className={
-          isEditMode
-            ? "border-2 border-dashed border-blue-300 dark:border-blue-600 rounded-lg p-2"
-            : ""
-        }
-      >
-        {children}
-      </div>
-    </motion.div>
+      {widget.enabled && children}
+    </section>
   );
-};
+}
