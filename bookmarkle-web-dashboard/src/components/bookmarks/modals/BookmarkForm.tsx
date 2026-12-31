@@ -44,7 +44,6 @@ export function BookmarkForm({ bookmark, collections, initialCollection = "", in
   const titleRef = useRef<HTMLInputElement>(null);
   const iconRef = useRef<HTMLInputElement>(null);
   const tagRef = useRef<HTMLInputElement>(null);
-  const detailsRef = useRef<HTMLDetailsElement>(null);
   const [url, setUrl] = useState(bookmark?.url ?? initialUrl);
   const [title, setTitle] = useState(bookmark?.title);
   const [collection, setCollection] = useState(bookmark?.collection ?? initialCollection);
@@ -98,7 +97,6 @@ export function BookmarkForm({ bookmark, collections, initialCollection = "", in
     }
     if (invalidIcon) {
       setIconTouched(true);
-      if (detailsRef.current) detailsRef.current.open = true;
       iconRef.current?.focus();
       return;
     }
@@ -220,42 +218,29 @@ export function BookmarkForm({ bookmark, collections, initialCollection = "", in
               </div>
             </div>
           </div>
-          <details
-            ref={detailsRef} className="group/details scroll-mb-4"
-            onToggle={event => {
-              if (event.currentTarget.open) event.currentTarget.scrollIntoView({ block: "nearest" });
-            }}
-          >
-            <summary className="control-target flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg text-sm font-medium text-[var(--muted)] hover:text-[var(--ink)] focus-visible:outline-[var(--accent)] [&::-webkit-details-marker]:hidden">
-              {t("bookmarks.descriptionAndIcon")}
-              <ChevronDown size={16} className="transition-transform group-open/details:rotate-180" />
-            </summary>
-            <div className="mt-2 space-y-3">
-              <div>
-                <label htmlFor="bookmark-form-description" className={labelClass}>{t("bookmarks.bookmarkDescription")}</label>
-                <textarea
-                  id="bookmark-form-description" rows={2} className="workspace-input block resize-y" value={description}
-                  onChange={event => setDescription(event.target.value)} placeholder={t("bookmarks.bookmarkDescriptionPlaceholder")}
-                />
-              </div>
-              <div>
-                <label htmlFor="bookmark-form-icon" className={labelClass}>{t("bookmarks.customFaviconInput")}</label>
-                <div className="relative">
-                  <input
-                    id="bookmark-form-icon" ref={iconRef} type="url" dir="ltr" value={customIcon} className={`${urlClass} pr-11`}
-                    placeholder={t("bookmarks.customFaviconPlaceholder")} onBlur={() => setIconTouched(true)}
-                    onChange={event => setIconOverride(event.target.value)} aria-invalid={iconTouched && invalidIcon}
-                    aria-describedby={iconTouched && invalidIcon ? "bookmark-icon-error" : undefined}
-                  />
-                  {customIcon && (
-                    <button type="button" className="icon-button absolute right-0 top-1/2 -translate-y-1/2" onClick={() => setIconOverride("")}
-                      aria-label={t("bookmarks.resetIcon")} title={t("bookmarks.resetIcon")}><X size={16} /></button>
-                  )}
-                </div>
-                {iconTouched && invalidIcon && <p id="bookmark-icon-error" role="alert" className="mt-1 text-xs text-[var(--danger)]">{t("bookmarks.invalidUrlFormat")}</p>}
-              </div>
+          <div>
+            <label htmlFor="bookmark-form-description" className={labelClass}>{t("bookmarks.bookmarkDescription")}</label>
+            <textarea
+              id="bookmark-form-description" rows={2} className="workspace-input block resize-y" value={description}
+              onChange={event => setDescription(event.target.value)} placeholder={t("bookmarks.bookmarkDescriptionPlaceholder")}
+            />
+          </div>
+          <div>
+            <label htmlFor="bookmark-form-icon" className={labelClass}>{t("bookmarks.customFaviconInput")}</label>
+            <div className="relative">
+              <input
+                id="bookmark-form-icon" ref={iconRef} type="url" dir="ltr" value={customIcon} className={`${urlClass} pr-11`}
+                placeholder={t("bookmarks.customFaviconPlaceholder")} onBlur={() => setIconTouched(true)}
+                onChange={event => setIconOverride(event.target.value)} aria-invalid={iconTouched && invalidIcon}
+                aria-describedby={iconTouched && invalidIcon ? "bookmark-icon-error" : undefined}
+              />
+              {customIcon && (
+                <button type="button" className="icon-button absolute right-0 top-1/2 -translate-y-1/2" onClick={() => setIconOverride("")}
+                  aria-label={t("bookmarks.resetIcon")} title={t("bookmarks.resetIcon")}><X size={16} /></button>
+              )}
             </div>
-          </details>
+            {iconTouched && invalidIcon && <p id="bookmark-icon-error" role="alert" className="mt-1 text-xs text-[var(--danger)]">{t("bookmarks.invalidUrlFormat")}</p>}
+          </div>
         </fieldset>
       </form>
     </WorkspaceDialog>
