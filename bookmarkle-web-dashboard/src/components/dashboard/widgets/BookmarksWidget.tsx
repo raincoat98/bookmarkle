@@ -100,6 +100,25 @@ function BookmarkRow({ bookmark, collection, date, onEdit, onDelete, onToggleFav
   );
 }
 
+function BookmarkRowSkeleton({ showDate }: { showDate: boolean }) {
+  return (
+    <li aria-hidden="true" className="flex items-center gap-0.5 rounded-[10px] px-1 motion-safe:animate-pulse">
+      <div className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-1.5">
+        <div className="size-9 shrink-0 rounded-[10px] border border-[var(--rule)] bg-[var(--subtle)]" />
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="h-4 w-3/5 rounded bg-[var(--rule)]" />
+          <div className="h-3 w-2/5 rounded bg-[var(--subtle)]" />
+        </div>
+        {showDate && <div className="hidden h-3 w-10 shrink-0 rounded bg-[var(--subtle)] xl:block" />}
+      </div>
+      <div className="flex shrink-0 items-center gap-1 pr-1">
+        <div className="size-8 rounded-lg bg-[var(--subtle)]" />
+        <div className="size-8 rounded-lg bg-[var(--subtle)]" />
+      </div>
+    </li>
+  );
+}
+
 interface PanelProps extends BookmarkActions {
   favorites: boolean;
   bookmarks: Bookmark[];
@@ -137,9 +156,15 @@ function BookmarkPanel({ favorites, bookmarks, collectionNames, loading, ...acti
           </label>
         )}
       </header>
-      {loading || !sorted.length ? (
+      {loading ? (
+        <ul className="flex-1" aria-label={t("common.loading")}>
+          {Array.from({ length: 5 }, (_, i) => (
+            <BookmarkRowSkeleton key={i} showDate={!favorites} />
+          ))}
+        </ul>
+      ) : !sorted.length ? (
         <p className="flex-1 flex items-center justify-center py-10 text-sm text-center text-[var(--muted)]">
-          {t(loading ? "common.loading" : favorites ? "bookmarks.noFavorites" : "bookmarks.noRecentBookmarks")}
+          {t(favorites ? "bookmarks.noFavorites" : "bookmarks.noRecentBookmarks")}
         </p>
       ) : (
         <ul className="flex-1">
