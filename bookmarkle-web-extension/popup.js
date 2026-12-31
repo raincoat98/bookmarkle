@@ -8,32 +8,29 @@ import { initializeTagInput } from "./popup/tags.js";
 import { initializeEventListeners } from "./popup/events.js";
 import { setCollectionControlsState } from "./popup/collection-state.js";
 import { setSaveButtonState } from "./popup/bookmark.js";
+import { showQuickDuplicate } from "./popup/duplicate.js";
 
-// 초기화
-setCollectionControlsState();
-setSaveButtonState();
+loadTheme();
 
-// DOM이 완전히 로드된 후 아이콘 초기화 및 언어 설정
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", async () => {
-    initializeIcons();
-    await updateUIWithLanguage();
-    initializeTagInput();
-    initializeEventListeners();
-  });
+const params = new URLSearchParams(location.search);
+if (params.has("confirmation")) {
+  showQuickDuplicate(Number(params.get("tab")), params.get("confirmation"));
 } else {
-  // DOM이 이미 로드됨
-  setTimeout(async () => {
+  setCollectionControlsState();
+  setSaveButtonState();
+
+  const initialize = async () => {
     initializeIcons();
     await updateUIWithLanguage();
     initializeTagInput();
     initializeEventListeners();
-  }, 0);
-}
+  };
 
-// 팝업 초기화 - 테마와 인증 상태 로드
-loadTheme(); // 테마는 즉시 로드
-(async () => {
-  await loadAuthState();
-  loadCurrentTabInfoToInput();
-})();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initialize);
+  } else {
+    setTimeout(initialize, 0);
+  }
+
+  loadAuthState().then(loadCurrentTabInfoToInput);
+}

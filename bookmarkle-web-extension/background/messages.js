@@ -8,7 +8,11 @@ import {
   handleFetchCollections,
   handleCreateCollection,
 } from "./collection.js";
-import { handleSaveBookmark, quickSaveBookmark } from "./bookmark.js";
+import {
+  getBookmarkDuplicate,
+  resolveBookmarkDuplicate,
+  saveBookmark,
+} from "./bookmark.js";
 import {
   currentUser,
   setCurrentUser,
@@ -48,17 +52,22 @@ export async function handleMessage(message, sender, sendResponse) {
       return true; // 비동기 응답 처리
     }
 
-    if (messageType === "SAVE_BOOKMARK") {
-      console.log("📚 북마크 저장 요청 수신");
-      await handleSaveBookmark(message, sendResponse);
-      return true; // 비동기 응답 처리
-    }
+    if (
+      messageType === "SAVE_BOOKMARK" ||
+      messageType === "GET_BOOKMARK_DUPLICATE" ||
+      messageType === "RESOLVE_BOOKMARK_DUPLICATE"
+    ) {
+      const popupUrl = chrome.runtime.getURL("popup.html");
+      if (sender.url?.split("?")[0] !== popupUrl) return false;
 
-    if (messageType === "QUICK_SAVE_BOOKMARK") {
-      console.log("⚡ 빠른 실행 모드: 북마크 저장 요청 수신");
-      const result = await quickSaveBookmark();
-      sendResponse(result);
-      return true; // 비동기 응답 처리
+      if (messageType === "SAVE_BOOKMARK") {
+        sendResponse(await saveBookmark(message));
+      } else if (messageType === "GET_BOOKMARK_DUPLICATE") {
+        sendResponse(await getBookmarkDuplicate(message.tabId, message.confirmationId));
+      } else {
+        sendResponse(await resolveBookmarkDuplicate(message));
+      }
+      return true;
     }
 
     if (messageType === "GET_CURRENT_USER") {

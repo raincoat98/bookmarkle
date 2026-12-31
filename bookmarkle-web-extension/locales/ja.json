@@ -29,6 +29,16 @@
     "support": "★ 支援する",
     "bugReport": "バグを報告"
   },
+  "duplicate": {
+    "heading": "このページは保存済みです",
+    "unfiled": "コレクションなし",
+    "missingCollection": "コレクションが見つかりません",
+    "open": "保存済みのブックマークを開く",
+    "saveAnyway": "そのまま保存",
+    "staleTarget": "ページが変わったか、確認の有効期限が切れました。もう一度保存してください。",
+    "unsupportedPage": "このページはブックマークできません。",
+    "openError": "既存のブックマークを開けませんでした。"
+  },
   "collection": {
     "createCollection": "コレクションを作成",
     "collectionName": "コレクション名",

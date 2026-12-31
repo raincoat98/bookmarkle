@@ -1,9 +1,9 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, Folder, Globe, LoaderCircle, Plus, Star, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Bookmark, BookmarkFormData, Collection } from "../../../types";
 import { getFaviconUrl } from "../../../utils/favicon";
-import { normalizeBookmarkUrl, webHost } from "../../../hooks/bookmark/usePasteBookmark";
+import { normalizeBookmarkUrl, webHost } from "../../../utils/bookmarkUrl";
 import { WorkspaceDialog } from "../../common/WorkspaceDialog";
 
 const labelClass = "mb-1.5 block text-[13px] font-medium";
@@ -34,7 +34,7 @@ interface BookmarkFormProps {
   initialCollection?: string;
   initialUrl?: string;
   onClose: () => void;
-  onSubmit: (data: BookmarkFormData) => Promise<void>;
+  onSubmit: (data: BookmarkFormData, allowDuplicate: boolean) => Promise<Bookmark | void>;
 }
 
 export function BookmarkForm({ bookmark, collections, initialCollection = "", initialUrl = "", onClose, onSubmit }: BookmarkFormProps) {
@@ -44,6 +44,8 @@ export function BookmarkForm({ bookmark, collections, initialCollection = "", in
   const titleRef = useRef<HTMLInputElement>(null);
   const iconRef = useRef<HTMLInputElement>(null);
   const tagRef = useRef<HTMLInputElement>(null);
+  const existingLinkRef = useRef<HTMLAnchorElement>(null);
+  const [duplicate, setDuplicate] = useState<Bookmark>();
   const [url, setUrl] = useState(bookmark?.url ?? initialUrl);
   const [title, setTitle] = useState(bookmark?.title);
   const [collection, setCollection] = useState(bookmark?.collection ?? initialCollection);
@@ -66,6 +68,10 @@ export function BookmarkForm({ bookmark, collections, initialCollection = "", in
     input?.focus({ preventScroll: true });
   }, [focusTitle]);
 
+  useEffect(() => {
+    if (duplicate) existingLinkRef.current?.focus();
+  }, [duplicate]);
+
   const address = normalizeBookmarkUrl(url);
   const host = webHost(address);
   const defaultTitle = host.replace(/^www\./i, "");
@@ -87,8 +93,7 @@ export function BookmarkForm({ bookmark, collections, initialCollection = "", in
     tagRef.current?.focus();
   };
 
-  const save = async (event: FormEvent) => {
-    event.preventDefault();
+  const save = async (allowDuplicate: boolean) => {
     if (busy) return;
     if (urlError) {
       setUrlTouched(true);
@@ -103,7 +108,7 @@ export function BookmarkForm({ bookmark, collections, initialCollection = "", in
     setBusy(true);
     setError("");
     try {
-      await onSubmit({
+      const existing = await onSubmit({
         title: title?.trim() || defaultTitle,
         url: address,
         description: description.trim(),
@@ -111,7 +116,12 @@ export function BookmarkForm({ bookmark, collections, initialCollection = "", in
         collection,
         tags: pendingTag && !tags.includes(pendingTag) ? [...tags, pendingTag] : tags,
         isFavorite,
-      });
+      }, allowDuplicate);
+      if (existing) {
+        setDuplicate(existing);
+        setBusy(false);
+        return;
+      }
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : t(bookmark ? "bookmarks.bookmarkUpdateError" : "bookmarks.bookmarkAddError"));
@@ -126,6 +136,23 @@ export function BookmarkForm({ bookmark, collections, initialCollection = "", in
       footer={
         <>
           {error && <p role="alert" className="mb-2 text-sm text-[var(--danger)] [overflow-wrap:anywhere]">{error}</p>}
+          {duplicate && (
+            <div className="mb-3 rounded-[var(--radius-control)] border border-[var(--rule)] bg-[var(--subtle)] p-3">
+              <div role="status">
+                <p className="text-sm font-semibold">{t("bookmarks.duplicateBookmark")}</p>
+                <p className="mt-1 truncate text-sm" title={duplicate.title}>{duplicate.title}</p>
+                <p className="truncate text-xs text-[var(--muted)]">
+                  {collections.find(item => item.id === duplicate.collection)?.name ?? t("collections.noCollection")}
+                </p>
+              </div>
+              <a
+                ref={existingLinkRef} href={normalizeBookmarkUrl(duplicate.url)} target="_blank" rel="noopener noreferrer"
+                className="tool-button mt-2"
+              >
+                {t("bookmarks.openExistingBookmark")}
+              </a>
+            </div>
+          )}
           <div className="flex items-center justify-between gap-3">
             <button
               type="button" aria-pressed={isFavorite} disabled={busy} onClick={() => setIsFavorite(!isFavorite)}
@@ -133,15 +160,23 @@ export function BookmarkForm({ bookmark, collections, initialCollection = "", in
             >
               <Star size={18} fill={isFavorite ? "currentColor" : "none"} />{t("bookmarks.isFavorite")}
             </button>
-            <button type="submit" form={formId} disabled={busy} className="primary-button button-large min-w-28 max-sm:flex-1">
+            <button
+              type={duplicate ? "button" : "submit"} form={formId} disabled={busy}
+              onClick={duplicate ? () => void save(true) : undefined}
+              className="primary-button button-large min-w-28 max-sm:flex-1"
+            >
               {busy && <LoaderCircle size={16} className="motion-safe:animate-spin" />}
-              {busy ? t(bookmark ? "common.updating" : "common.adding") : t(bookmark ? "common.save" : "common.add")}
+              {busy ? t(bookmark ? "common.updating" : "common.adding") :
+                t(duplicate ? "bookmarks.saveAnyway" : bookmark ? "common.save" : "common.add")}
             </button>
           </div>
         </>
       }
     >
-      <form id={formId} noValidate onSubmit={save}>
+      <form id={formId} noValidate onSubmit={event => {
+        event.preventDefault();
+        if (!duplicate) void save(false);
+      }}>
         <fieldset disabled={busy} className="min-w-0 space-y-4">
           <div>
             <label htmlFor="bookmark-form-url" className={labelClass}>
@@ -158,7 +193,11 @@ export function BookmarkForm({ bookmark, collections, initialCollection = "", in
               <input
                 id="bookmark-form-url" ref={urlRef} type="url" dir="ltr" autoComplete="url"
                 className={`${urlClass} pl-10`} value={url} placeholder="https://example.com"
-                onChange={event => setUrl(event.target.value)} onBlur={() => setUrlTouched(true)}
+                onChange={event => {
+                  setUrl(event.target.value);
+                  setDuplicate(undefined);
+                }}
+                onBlur={() => setUrlTouched(true)}
                 required aria-invalid={urlTouched && !!urlError} aria-describedby={urlTouched && urlError ? "bookmark-url-error" : undefined}
               />
             </div>

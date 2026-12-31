@@ -1,15 +1,5 @@
 import { useEffect } from "react";
-import { getDomainFromUrl } from "../../utils/favicon";
-
-export function normalizeBookmarkUrl(value: string) {
-  const url = value.trim();
-  if (!url || /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(url)) return url;
-  return `https://${url}`;
-}
-
-export function webHost(url: string) {
-  return /^https?:\/\//i.test(url) ? getDomainFromUrl(url) : "";
-}
+import { normalizeBookmarkUrl, webHost } from "../../utils/bookmarkUrl";
 
 export function usePasteBookmark(enabled: boolean, onPasteUrl: (url: string) => void) {
   useEffect(() => {

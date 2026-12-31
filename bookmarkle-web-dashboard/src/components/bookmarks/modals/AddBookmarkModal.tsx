@@ -1,10 +1,10 @@
 import { BookmarkForm } from "./BookmarkForm";
-import type { BookmarkFormData, Collection } from "../../../types";
+import type { Bookmark, BookmarkFormData, Collection } from "../../../types";
 
 interface AddBookmarkModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAdd: (bookmark: BookmarkFormData) => Promise<void>;
+  onAdd: (bookmark: BookmarkFormData, allowDuplicate: boolean) => Promise<Bookmark | void>;
   collections: Collection[];
   initialCollection?: string;
   initialUrl?: string;

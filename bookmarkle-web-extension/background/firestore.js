@@ -21,6 +21,13 @@ async function refreshToken() {
   return refreshedToken;
 }
 
+function assertOwnerToken(idToken, userId) {
+  const claims = JSON.parse(atob(idToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+  if (claims.sub !== userId) {
+    throw new Error("로그인한 사용자가 변경되었습니다. 다시 시도해주세요.");
+  }
+}
+
 // Firestore 쿼리 실행 (WHERE 절) - 토큰 만료 시 자동 갱신 및 재시도
 export async function runFirestoreQuery(
   collectionId,
@@ -28,9 +35,10 @@ export async function runFirestoreQuery(
   operator,
   value,
   idToken,
-  retryOnAuthError = true
+  { fields, retryOnAuthError = true } = {}
 ) {
   try {
+    if (fieldPath === "userId" && operator === "EQUAL") assertOwnerToken(idToken, value);
     const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents:runQuery`;
 
     const body = {
@@ -43,6 +51,7 @@ export async function runFirestoreQuery(
             value: { stringValue: value },
           },
         },
+        ...(fields && { select: { fields: fields.map((fieldPath) => ({ fieldPath })) } }),
       },
     };
 
@@ -57,7 +66,10 @@ export async function runFirestoreQuery(
 
     if (!response.ok && response.status === 401 && retryOnAuthError) {
       const refreshedToken = await refreshToken();
-      return runFirestoreQuery(collectionId, fieldPath, operator, value, refreshedToken, false);
+      return runFirestoreQuery(collectionId, fieldPath, operator, value, refreshedToken, {
+        fields,
+        retryOnAuthError: false,
+      });
     }
 
     if (!response.ok) {
@@ -79,6 +91,7 @@ export async function addFirestoreDocument(
   retryOnAuthError = true
 ) {
   try {
+    if (documentData.userId) assertOwnerToken(idToken, documentData.userId);
     const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/${collectionId}`;
 
     const firestoreData = {};

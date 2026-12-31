@@ -4,7 +4,7 @@ import type { Bookmark, BookmarkFormData, Collection } from "../../../types";
 interface EditBookmarkModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onUpdate: (id: string, bookmarkData: BookmarkFormData) => Promise<void>;
+  onUpdate: (id: string, bookmarkData: BookmarkFormData, allowDuplicate: boolean) => Promise<Bookmark | void>;
   bookmark: Bookmark | null;
   collections: Collection[];
 }
@@ -17,7 +17,7 @@ export function EditBookmarkModal({ isOpen, onClose, onUpdate, bookmark, collect
       bookmark={bookmark}
       collections={collections}
       onClose={onClose}
-      onSubmit={data => onUpdate(bookmark.id, data)}
+      onSubmit={(data, allowDuplicate) => onUpdate(bookmark.id, data, allowDuplicate)}
     />
   );
 }

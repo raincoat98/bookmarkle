@@ -29,6 +29,16 @@
     "support": "★ Support",
     "bugReport": "Report Bug"
   },
+  "duplicate": {
+    "heading": "Bookmark already saved",
+    "unfiled": "No collection",
+    "missingCollection": "Collection unavailable",
+    "open": "Open existing bookmark",
+    "saveAnyway": "Save anyway",
+    "staleTarget": "The page changed or the confirmation expired. Start the save again.",
+    "unsupportedPage": "This page can’t be bookmarked.",
+    "openError": "Couldn’t open the existing bookmark."
+  },
   "collection": {
     "createCollection": "Create Collection",
     "collectionName": "Collection Name",

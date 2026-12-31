@@ -4,6 +4,7 @@ import { updateStatus } from "./status.js";
 import { loadCurrentTabInfo } from "./tabs.js";
 import { getTags } from "./tags.js";
 import { getCollections, showCollectionModal } from "./collection.js";
+import { bookmarkErrorMessage, confirmDuplicate } from "./duplicate.js";
 
 let isSaving = false;
 let userIsLoggedIn = false;
@@ -25,86 +26,75 @@ export async function saveCurrentPageBookmark() {
     return;
   }
 
-  const currentTabInfo = await loadCurrentTabInfo();
-  if (!currentTabInfo || !currentTabInfo.url || !currentTabInfo.title) {
-    updateStatus(await t("common.pageInfoError"), "error");
-    return;
-  }
-
-  const { selectedCollectionId, collectionInput, memoTextarea } = elements;
-  let collectionId = selectedCollectionId?.value || null;
-  let collectionName = collectionInput?.value?.trim() || "";
-
-  if (collectionName) {
-    const parts = collectionName.split(/\s+/);
-    // 첫 번째 부분이 단일 emoji/기호인 경우(surrogate pair 포함) 아이콘으로 간주
-    if (parts.length > 1 && Array.from(parts[0]).length === 1) {
-      collectionName = parts.slice(1).join(" ");
-    }
-  }
-
-  if (collectionName && !collectionId) {
-    const collections = getCollections();
-    const existingCollection = collections.find(
-      (col) => col.name.toLowerCase() === collectionName.toLowerCase()
-    );
-
-    if (existingCollection) {
-      collectionId = existingCollection.id;
-    } else {
-      updateStatus(await t("common.collectionRequired"), "error");
-      showCollectionModal(collectionName);
-      return;
-    }
-  }
-
-  const bookmarkData = {
-    title: currentTabInfo.title,
-    url: currentTabInfo.url,
-    description: memoTextarea?.value?.trim() || "",
-    collection: collectionId,
-    tags: getTags(),
-  };
-
   isSaving = true;
   setSaveButtonState();
   const { saveBookmarkBtn } = elements;
-  const previousButtonText = saveBookmarkBtn?.textContent;
-  if (saveBookmarkBtn) {
-    saveBookmarkBtn.textContent = await t("bookmark.saving");
-  }
 
   try {
-    const response = await new Promise((resolve, reject) => {
-      chrome.runtime.sendMessage(
-        { type: "SAVE_BOOKMARK", bookmarkData },
-        (result) => {
-          if (chrome.runtime.lastError) {
-            reject(chrome.runtime.lastError);
-          } else {
-            resolve(result);
-          }
-        }
+    const tab = await loadCurrentTabInfo();
+    if (!tab?.url || !tab.title) {
+      updateStatus(await t("common.pageInfoError"), "error");
+      return;
+    }
+
+    const { selectedCollectionId, collectionInput, memoTextarea } = elements;
+    let collectionId = selectedCollectionId?.value || null;
+    let collectionName = collectionInput?.value?.trim() || "";
+
+    if (collectionName) {
+      const parts = collectionName.split(/\s+/);
+      // 첫 번째 부분이 단일 emoji/기호인 경우(surrogate pair 포함) 아이콘으로 간주
+      if (parts.length > 1 && Array.from(parts[0]).length === 1) {
+        collectionName = parts.slice(1).join(" ");
+      }
+    }
+
+    if (collectionName && !collectionId) {
+      const existingCollection = getCollections().find(
+        (col) => col.name.toLowerCase() === collectionName.toLowerCase()
       );
+
+      if (!existingCollection) {
+        updateStatus(await t("common.collectionRequired"), "error");
+        showCollectionModal(collectionName);
+        return;
+      }
+      collectionId = existingCollection.id;
+    }
+
+    const bookmarkData = {
+      description: memoTextarea?.value?.trim() || "",
+      collection: collectionId,
+      tags: getTags(),
+    };
+
+    saveBookmarkBtn.textContent = await t("bookmark.saving");
+    let response = await chrome.runtime.sendMessage({
+      type: "SAVE_BOOKMARK",
+      tabId: tab.id,
+      url: tab.url,
+      bookmarkData,
     });
 
-    if (response?.success) {
+    let choice = "save";
+    if (response?.duplicate) {
+      ({ result: response, choice } = await confirmDuplicate(tab.id, response));
+    }
+
+    if (!response?.success) {
+      updateStatus(await bookmarkErrorMessage(response), "error");
+    } else if (choice === "save") {
       updateStatus(await t("common.bookmarkSaved"), "success");
-    } else {
-      const errorMsg = response?.error || (await t("common.bookmarkSaveError"));
-      updateStatus(errorMsg, "error");
     }
   } catch (error) {
     console.error("북마크 저장 실패:", error);
-    updateStatus(
-      error?.message || "북마크 저장 중 오류가 발생했습니다.",
-      "error"
-    );
+    updateStatus(await bookmarkErrorMessage(error), "error");
   } finally {
+    saveBookmarkBtn.textContent = await t("bookmark.saveBookmark");
     isSaving = false;
     setSaveButtonState();
-    if (saveBookmarkBtn && previousButtonText) {
-      saveBookmarkBtn.textContent = previousButtonText;
+    if (!document.activeElement || document.activeElement === document.body) {
+      saveBookmarkBtn.focus();
     }
   }
 }

@@ -1,6 +1,6 @@
 import { restoreUserInfo } from "./auth.js";
 import { currentUser } from "./state.js";
-import { quickSaveBookmark } from "./bookmark.js";
+import { clearBookmarkDuplicate, saveBookmark } from "./bookmark.js";
 
 function showBadge(text, color) {
   chrome.action.setBadgeText({ text });
@@ -30,6 +30,7 @@ export async function updateQuickModePopup() {
 
 // 빠른 실행 모드 클릭 핸들러 초기화
 export function setupQuickModeHandler() {
+  chrome.tabs.onRemoved.addListener((tabId) => clearBookmarkDuplicate(tabId));
   // 확장 프로그램 아이콘 클릭 처리 (빠른 실행 모드일 때만)
   chrome.action.onClicked.addListener(async (tab) => {
     try {
@@ -58,15 +59,27 @@ export function setupQuickModeHandler() {
       // 빠른 실행 모드 활성화 + 로그인됨 → 바로 북마크 저장
       console.log("⚡ 빠른 실행 모드: 바로 북마크 저장");
 
-      const saveResult = await quickSaveBookmark();
+      const saveResult = await saveBookmark({ tabId: tab.id, url: tab.url });
 
-      if (saveResult.success) {
+      if (saveResult.duplicate) {
+        const promptUrl = new URL(chrome.runtime.getURL("popup.html"));
+        promptUrl.searchParams.set("tab", tab.id);
+        promptUrl.searchParams.set("confirmation", saveResult.confirmationId);
+        await chrome.windows.create({
+          type: "popup",
+          url: promptUrl.href,
+          width: 390,
+          height: 420,
+          focused: true,
+        });
+      } else if (saveResult.success) {
         console.log("✅ 빠른 실행 모드: 북마크 저장 완료");
         showBadge("✓", "#4CAF50");
       } else {
         showBadge("✕", "#F44336");
       }
     } catch (error) {
+      showBadge("✕", "#F44336");
       console.error("❌ 빠른 실행 모드 클릭 처리 오류:", error);
     }
   });

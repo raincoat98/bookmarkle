@@ -163,7 +163,7 @@
 
         <button id="saveBookmarkBtn" class="primary-btn"></button>
 
-        <div id="statusMessage" class="status-chip" style="display: none"></div>
+        <div id="statusMessage" class="status-chip" role="status" style="display: none"></div>
 
         <footer class="footer-row">
           <button
@@ -298,6 +298,23 @@
     <div id="emojiPickerModal" class="emoji-picker-modal">
       <div id="emojiPickerContainer" class="emoji-picker-container"></div>
     </div>
+
+    <p id="quickDuplicateStatus" class="status-chip" role="status" hidden></p>
+    <dialog id="duplicateDialog" class="duplicate-dialog" aria-labelledby="duplicateHeading"
+      aria-describedby="duplicateDetails">
+      <header class="modal-header">
+        <h2 id="duplicateHeading"></h2>
+      </header>
+      <div id="duplicateDetails" class="duplicate-details">
+        <p id="duplicateTitle" dir="auto"></p>
+        <p><span id="duplicateCollectionLabel"></span>: <span id="duplicateCollection" dir="auto"></span></p>
+      </div>
+      <form method="dialog" class="duplicate-actions">
+        <button id="openDuplicateBtn" class="primary-btn" type="submit" value="open"></button>
+        <button id="saveDuplicateBtn" class="ghost-btn" type="submit" value="save"></button>
+        <button id="cancelDuplicateBtn" class="ghost-btn" type="submit" value="cancel" autofocus></button>
+      </form>
+    </dialog>
 
     <script src="lucide.js"></script>
     <script src="popup.js"></script>

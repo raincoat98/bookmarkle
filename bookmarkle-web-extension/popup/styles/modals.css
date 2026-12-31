@@ -1,3 +1,75 @@
+.duplicate-dialog {
+  width: min(calc(100% - 28px), 330px);
+  max-height: calc(100% - 28px);
+  padding: 20px;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background: #0f1228;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.duplicate-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.65);
+}
+
+.duplicate-details {
+  margin: 12px 0 16px;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--field-bg);
+}
+
+.duplicate-details p {
+  margin: 0;
+}
+
+.duplicate-details p:first-child {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.duplicate-details p + p {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted-strong);
+}
+
+.duplicate-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.duplicate-actions .primary-btn {
+  grid-column: 1 / -1;
+  margin: 0;
+  background: #563abb;
+  box-shadow: none;
+  transition: background 0.2s ease;
+}
+
+.duplicate-actions .primary-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, #563abb, white 8%);
+  box-shadow: none;
+  transform: none;
+}
+
+.duplicate-actions button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+body.quick-duplicate-page {
+  width: 100%;
+  min-height: 100vh;
+}
+
+.quick-duplicate-page .popup-card {
+  display: none;
+}
+
 /* 언어 모달 스타일 */
 .modal-overlay {
   position: fixed;

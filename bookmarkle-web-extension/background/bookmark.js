@@ -1,26 +1,70 @@
 import { ensureFreshToken } from "./auth.js";
 import { currentUser, currentIdToken } from "./state.js";
-import { addFirestoreDocument } from "./firestore.js";
+import { addFirestoreDocument, runFirestoreQuery } from "./firestore.js";
 import { sendBookmarkSavedNotification } from "./notifications.js";
 import { getFaviconUrl } from "./utils.js";
 
-async function getValidatedTab() {
-  const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tabs || tabs.length === 0) {
-    return { error: "현재 탭 정보를 가져올 수 없습니다." };
+const staleTarget = { success: false, errorKey: "duplicate.staleTarget" };
+const confirmationKey = (tabId) => `bookmarkDuplicate:${tabId}`;
+let saveQueue = Promise.resolve();
+
+function canonicalHttpUrl(value) {
+  const input = value?.trim();
+  if (!input) return null;
+  // Legacy imports can store a bare address; interpret it the same way as the dashboard.
+  const url = /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(input) ? input : `https://${input}`;
+  if (!/^https?:\/\//i.test(url)) return null;
+  try {
+    return new URL(url).href;
+  } catch {
+    return null;
   }
-  const tab = tabs[0];
-  if (!tab.url || !tab.title) {
-    return { error: "현재 페이지의 URL 또는 제목을 가져올 수 없습니다." };
+}
+
+async function getMatchingTab(tabId, url) {
+  try {
+    const tab = await chrome.tabs.get(tabId);
+    return tab.url === url ? tab : null;
+  } catch {
+    return null;
   }
-  if (
-    tab.url.startsWith("chrome://") ||
-    tab.url.startsWith("edge://") ||
-    tab.url.startsWith("about:")
-  ) {
-    return { error: "이 페이지는 북마크할 수 없습니다." };
+}
+
+async function findDuplicate(url, userId, idToken) {
+  const canonical = canonicalHttpUrl(url);
+  if (!canonical) return null;
+
+  // Older records may store unnormalized URLs, so a Firestore URL equality
+  // filter would miss some matches. Read only the owner's fields we need.
+  const rows = await runFirestoreQuery("bookmarks", "userId", "EQUAL", userId, idToken, {
+    fields: ["url", "deletedAt", "title", "collection"],
+  });
+  for (const { document } of rows) {
+    const fields = document?.fields;
+    const savedUrl = fields?.url?.stringValue;
+    if (!savedUrl || fields.deletedAt?.timestampValue || canonicalHttpUrl(savedUrl) !== canonical) {
+      continue;
+    }
+
+    const collectionId = fields.collection?.stringValue || null;
+    let collectionName = null;
+    if (collectionId) {
+      const collections = await runFirestoreQuery("collections", "userId", "EQUAL", userId, idToken, {
+        fields: ["name"],
+      });
+      collectionName = collections.find(({ document: collection }) =>
+        collection?.name.split("/").pop() === collectionId
+      )?.document.fields?.name?.stringValue || null;
+    }
+
+    return {
+      title: fields.title?.stringValue || savedUrl,
+      url: savedUrl,
+      collectionId,
+      collectionName,
+    };
   }
-  return { tab };
+  return null;
 }
 
 function buildBookmarkData(tab, userId, extraData = {}) {
@@ -47,125 +91,103 @@ function buildBookmarkData(tab, userId, extraData = {}) {
   };
 }
 
-// 북마크 저장 처리
-export async function handleSaveBookmark(request, sendResponse) {
-  try {
-    console.log("📚 북마크 저장 요청 처리 시작");
+async function persistBookmark(tab, userId, extraData) {
+  const data = buildBookmarkData(tab, userId, extraData);
+  const response = await addFirestoreDocument("bookmarks", data, currentIdToken);
+  return { success: true, bookmarkId: response.name?.split("/").pop(), savedTab: tab, userId };
+}
 
-    const tokenReady = await ensureFreshToken();
-    if (!tokenReady || !currentUser || !currentUser.uid) {
-      sendResponse({
+async function saveInOrder(save) {
+  // Keep check and write ordered across both extension entry points.
+  const next = saveQueue.then(save);
+  saveQueue = next.then(() => {}, () => {});
+  try {
+    const { savedTab, userId, ...result } = await next;
+    if (savedTab && currentUser?.uid === userId) {
+      await sendBookmarkSavedNotification(result.bookmarkId, savedTab.title, savedTab.url);
+    }
+    return result;
+  } catch (error) {
+    console.error("❌ 북마크 저장 실패:", error);
+    return { success: false, error: error.message };
+  }
+}
+
+export function saveBookmark({ tabId, url, bookmarkData = {} }) {
+  return saveInOrder(async () => {
+    if (!(await ensureFreshToken()) || !currentUser?.uid || !currentIdToken) {
+      return {
         success: false,
         error: !currentUser
           ? "확장 프로그램에서 먼저 로그인해주세요."
           : "인증이 만료되었습니다. 다시 로그인해주세요.",
-      });
-      return;
+      };
     }
 
-    const { tab, error: tabError } = await getValidatedTab();
-    if (tabError) {
-      sendResponse({ success: false, error: tabError });
-      return;
+    const userId = currentUser.uid;
+    const idToken = currentIdToken;
+    const tab = await getMatchingTab(tabId, url);
+    if (!tab) return staleTarget;
+    if (!tab.url || !tab.title) {
+      return { success: false, errorKey: "common.pageInfoError" };
+    }
+    if (/^(chrome|edge|about):/.test(tab.url)) {
+      return { success: false, errorKey: "duplicate.unsupportedPage" };
     }
 
-    console.log("📋 현재 탭 정보:", { title: tab.title, url: tab.url });
+    if (currentUser?.uid !== userId) return staleTarget;
+    const source = { url: tab.url, title: tab.title, windowId: tab.windowId };
+    const duplicate = await findDuplicate(source.url, userId, idToken);
+    if (currentUser?.uid !== userId) return staleTarget;
+    if (!duplicate) return persistBookmark(source, userId, bookmarkData);
 
-    if (!currentIdToken) {
-      sendResponse({
-        success: false,
-        error: "인증 토큰이 없습니다. 다시 로그인해주세요.",
-      });
-      return;
-    }
-
-    try {
-      console.log("📤 Firestore REST API로 북마크 저장 요청 전송 중...");
-      const bookmarkDataToSave = buildBookmarkData(
-        tab,
-        currentUser.uid,
-        request?.bookmarkData
-      );
-      const response = await addFirestoreDocument(
-        "bookmarks",
-        bookmarkDataToSave,
-        currentIdToken
-      );
-
-      const bookmarkId = response.name?.split("/").pop();
-      console.log("✅ 북마크 저장 완료, ID:", bookmarkId);
-
-      await sendBookmarkSavedNotification(
-        bookmarkId,
-        bookmarkDataToSave.title,
-        bookmarkDataToSave.url
-      );
-
-      sendResponse({ success: true, bookmarkId });
-    } catch (error) {
-      console.error("❌ Firestore 문서 추가 실패:", error);
-      sendResponse({
-        success: false,
-        error: error.message || "북마크 저장 중 오류가 발생했습니다.",
-      });
-    }
-  } catch (error) {
-    console.error("❌ handleSaveBookmark 오류:", error);
-    sendResponse({
-      success: false,
-      error: error.message || "북마크 저장 중 오류가 발생했습니다.",
+    const id = crypto.randomUUID();
+    await chrome.storage.session.set({
+      [confirmationKey(tabId)]: { id, userId, source, bookmarkData, duplicate },
     });
-  }
+    return { success: false, duplicate, confirmationId: id };
+  });
 }
 
-// 빠른 실행 모드로 북마크 저장 (popup 없이)
-export async function quickSaveBookmark() {
-  try {
-    const tokenReady = await ensureFreshToken();
-    if (!tokenReady || !currentUser || !currentUser.uid) {
-      console.log("⚠️ 빠른 실행 모드: 로그인되지 않음 또는 토큰 만료");
-      return {
-        success: false,
-        error: !currentUser
-          ? "로그인이 필요합니다."
-          : "인증이 만료되었습니다. 다시 로그인해주세요.",
-      };
-    }
+async function readConfirmation(tabId, confirmationId) {
+  const key = confirmationKey(tabId);
+  const pending = (await chrome.storage.session.get(key))[key];
+  return pending?.id === confirmationId ? pending : null;
+}
 
-    const { tab, error: tabError } = await getValidatedTab();
-    if (tabError) {
-      return { success: false, error: tabError };
-    }
-
-    if (!currentIdToken) {
-      return {
-        success: false,
-        error: "인증 토큰이 없습니다. 다시 로그인해주세요.",
-      };
-    }
-
-    const bookmarkDataToSave = buildBookmarkData(tab, currentUser.uid);
-    const response = await addFirestoreDocument(
-      "bookmarks",
-      bookmarkDataToSave,
-      currentIdToken
-    );
-
-    const bookmarkId = response.name?.split("/").pop();
-    console.log("✅ 빠른 실행 모드: 북마크 저장 완료, ID:", bookmarkId);
-
-    await sendBookmarkSavedNotification(
-      bookmarkId,
-      bookmarkDataToSave.title,
-      bookmarkDataToSave.url
-    );
-
-    return { success: true, bookmarkId };
-  } catch (error) {
-    console.error("❌ 빠른 실행 모드 북마크 저장 실패:", error);
-    return {
-      success: false,
-      error: error.message || "북마크 저장 중 오류가 발생했습니다.",
-    };
+export async function getBookmarkDuplicate(tabId, confirmationId) {
+  const pending = await readConfirmation(tabId, confirmationId);
+  if (!pending || !(await ensureFreshToken()) || pending.userId !== currentUser?.uid) {
+    return staleTarget;
   }
+  return { duplicate: pending.duplicate };
+}
+
+export function resolveBookmarkDuplicate({ tabId, confirmationId, choice }) {
+  return saveInOrder(async () => {
+    const pending = await readConfirmation(tabId, confirmationId);
+    if (!pending) return staleTarget;
+    await chrome.storage.session.remove(confirmationKey(tabId));
+    if (choice === "cancel") return { success: true };
+
+    if (!(await ensureFreshToken()) || pending.userId !== currentUser?.uid || !currentIdToken) {
+      return staleTarget;
+    }
+
+    if (choice === "open") {
+      const url = canonicalHttpUrl(pending.duplicate.url);
+      if (!url) return staleTarget;
+      await chrome.tabs.create({ url, windowId: pending.source.windowId });
+      return { success: true };
+    }
+
+    if (choice === "save" && await getMatchingTab(tabId, pending.source.url)) {
+      return persistBookmark(pending.source, pending.userId, pending.bookmarkData);
+    }
+    return staleTarget;
+  });
+}
+
+export function clearBookmarkDuplicate(tabId) {
+  return chrome.storage.session.remove(confirmationKey(tabId));
 }

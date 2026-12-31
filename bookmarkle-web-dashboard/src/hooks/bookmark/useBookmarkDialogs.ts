@@ -4,10 +4,18 @@ import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
 import { useBookmarkStore, useCollectionStore } from "../../stores";
 import type { Bookmark, BookmarkFormData } from "../../types";
+import { bookmarkUrlKey } from "../../utils/bookmarkUrl";
 import { gateAddBookmark, gateAddSubCollection } from "../../utils/planAccess";
 import { usePasteBookmark } from "./usePasteBookmark";
 
 type Dialog = { kind: "add"; url?: string } | { kind: "edit" | "delete"; bookmark: Bookmark };
+
+function findDuplicateBookmark(bookmarks: Bookmark[], userId: string, key: string | undefined) {
+  if (!key) return;
+  return bookmarks.find(
+    item => item.userId === userId && !item.deletedAt && bookmarkUrlKey(item.url) === key
+  );
+}
 
 export function useBookmarkDialogs(user: User | null, enabled: boolean) {
   const { t } = useTranslation();
@@ -17,8 +25,13 @@ export function useBookmarkDialogs(user: User | null, enabled: boolean) {
   const openAdd = () => setDialog({ kind: "add" });
   const close = () => setDialog(null);
 
-  const handleAdd = async (data: BookmarkFormData) => {
+  const handleAdd = async (data: BookmarkFormData, allowDuplicate: boolean) => {
     const { rawBookmarks, addBookmark } = useBookmarkStore.getState();
+    if (!allowDuplicate) {
+      const existing = findDuplicateBookmark(rawBookmarks, uid, bookmarkUrlKey(data.url));
+      if (existing) return existing;
+    }
+
     const gate = gateAddBookmark(user, rawBookmarks.length);
     if (!gate.ok) throw new Error(gate.reason);
     try {
@@ -31,9 +44,19 @@ export function useBookmarkDialogs(user: User | null, enabled: boolean) {
   const openPastedUrl = useCallback((url: string) => setDialog({ kind: "add", url }), []);
   usePasteBookmark(!!user && enabled && !dialog, openPastedUrl);
 
-  const handleUpdate = async (id: string, data: BookmarkFormData) => {
+  const handleUpdate = async (id: string, data: BookmarkFormData, allowDuplicate: boolean) => {
+    const { rawBookmarks, updateBookmark } = useBookmarkStore.getState();
+    if (!allowDuplicate) {
+      const current = rawBookmarks.find(item => item.id === id);
+      const key = bookmarkUrlKey(data.url);
+      if (current && bookmarkUrlKey(current.url) !== key) {
+        const existing = findDuplicateBookmark(rawBookmarks, uid, key);
+        if (existing) return existing;
+      }
+    }
+
     try {
-      await useBookmarkStore.getState().updateBookmark(id, data, uid);
+      await updateBookmark(id, data, uid);
     } catch {
       throw new Error(t("bookmarks.bookmarkUpdateError"));
     }
