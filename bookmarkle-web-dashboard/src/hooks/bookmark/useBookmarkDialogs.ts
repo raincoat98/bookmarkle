@@ -6,6 +6,7 @@ import { useBookmarkStore, useCollectionStore } from "../../stores";
 import type { Bookmark, BookmarkFormData } from "../../types";
 import { bookmarkUrlKey } from "../../utils/bookmarkUrl";
 import { gateAddBookmark, gateAddSubCollection } from "../../utils/planAccess";
+import { showUndoToast } from "../../components/common/UndoToast";
 import { usePasteBookmark } from "./usePasteBookmark";
 
 type Dialog = { kind: "add"; url?: string } | { kind: "edit" | "delete"; bookmark: Bookmark };
@@ -68,7 +69,18 @@ export function useBookmarkDialogs(user: User | null, enabled: boolean) {
     try {
       await useBookmarkStore.getState().deleteBookmark(id);
       close();
-      toast.success(t("bookmarks.bookmarkDeleted"));
+      showUndoToast({
+        message: t("bookmarks.bookmarkDeleted"),
+        undoLabel: t("bookmarks.undo", { defaultValue: "실행 취소" }),
+        onUndo: async () => {
+          try {
+            await useBookmarkStore.getState().restoreBookmark(id);
+            toast.success(t("settings.restoreSuccess"));
+          } catch {
+            toast.error(t("settings.restoreError"));
+          }
+        },
+      });
     } catch {
       toast.error(t("bookmarks.bookmarkDeleteError"));
     } finally {
@@ -114,6 +126,7 @@ export function useBookmarkDialogs(user: User | null, enabled: boolean) {
     editing: dialog?.kind === "edit" ? dialog.bookmark : null,
     deleting: dialog?.kind === "delete" ? dialog.bookmark : null,
     isDeleting, close, openAdd,
+    openAddWithUrl: openPastedUrl,
     openEdit: (bookmark: Bookmark) => setDialog({ kind: "edit", bookmark }),
     openDelete: (bookmark: Bookmark) => setDialog({ kind: "delete", bookmark }),
     handleAdd, handleUpdate, handleDelete, handleToggleFavorite, handleAddCollection,

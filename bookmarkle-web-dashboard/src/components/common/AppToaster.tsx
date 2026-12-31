@@ -1,4 +1,4 @@
-import { Toaster, ToastBar, toast as toastApi } from "react-hot-toast";
+import { Toaster, ToastBar, resolveValue, toast as toastApi } from "react-hot-toast";
 import { useTranslation } from "react-i18next";
 
 const BASE_STYLE = {
@@ -52,22 +52,27 @@ export function AppToaster() {
         },
       }}
     >
-      {(item) => (
-        <ToastBar toast={item}>
-          {({ icon, message }) => (
-            <div className="control-target relative flex flex-1 items-center gap-2">
-              {icon}
-              {message}
-              <button
-                type="button"
-                aria-label={t("common.close")}
-                className="absolute inset-0 cursor-pointer rounded-lg"
-                onClick={() => toastApi.dismiss(item.id)}
-              />
-            </div>
-          )}
-        </ToastBar>
-      )}
+      {(item) => {
+        if (item.type === "custom") {
+          return <>{resolveValue(item.message, item)}</>;
+        }
+        return (
+          <ToastBar toast={item}>
+            {({ icon, message }) => (
+              <div className="control-target relative flex flex-1 items-center gap-2">
+                {icon}
+                {message}
+                <button
+                  type="button"
+                  aria-label={t("common.close")}
+                  className="absolute inset-0 cursor-pointer rounded-lg"
+                  onClick={() => toastApi.dismiss(item.id)}
+                />
+              </div>
+            )}
+          </ToastBar>
+        );
+      }}
     </Toaster>
   );
 }
