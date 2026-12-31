@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { User } from "firebase/auth";
 import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
@@ -7,7 +7,7 @@ import type { Bookmark, BookmarkFormData } from "../../types";
 import { gateAddBookmark, gateAddSubCollection } from "../../utils/planAccess";
 import { usePasteBookmark } from "./usePasteBookmark";
 
-type Dialog = { kind: "add" } | { kind: "edit" | "delete"; bookmark: Bookmark };
+type Dialog = { kind: "add"; url?: string } | { kind: "edit" | "delete"; bookmark: Bookmark };
 
 export function useBookmarkDialogs(user: User | null, enabled: boolean) {
   const { t } = useTranslation();
@@ -28,7 +28,8 @@ export function useBookmarkDialogs(user: User | null, enabled: boolean) {
     }
     toast.success(t("bookmarks.bookmarkAdded"));
   };
-  usePasteBookmark({ onAddBookmark: handleAdd, onOpenModal: openAdd, enabled: !!user && enabled && !dialog });
+  const openPastedUrl = useCallback((url: string) => setDialog({ kind: "add", url }), []);
+  usePasteBookmark(!!user && enabled && !dialog, openPastedUrl);
 
   const handleUpdate = async (id: string, data: BookmarkFormData) => {
     try {
@@ -86,6 +87,7 @@ export function useBookmarkDialogs(user: User | null, enabled: boolean) {
 
   return {
     isAddOpen: dialog?.kind === "add",
+    initialUrl: dialog?.kind === "add" ? dialog.url : undefined,
     editing: dialog?.kind === "edit" ? dialog.bookmark : null,
     deleting: dialog?.kind === "delete" ? dialog.bookmark : null,
     isDeleting, close, openAdd,

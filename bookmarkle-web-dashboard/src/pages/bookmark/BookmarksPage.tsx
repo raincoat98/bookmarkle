@@ -140,6 +140,7 @@ export const BookmarksPage: React.FC = () => {
 
       <AddBookmarkModal
         isOpen={dialogs.isAddOpen}
+        initialUrl={dialogs.initialUrl}
         onClose={dialogs.close}
         onAdd={dialogs.handleAdd}
         initialCollection={collections.find((c) => c.id === selectedCollection)?.id}

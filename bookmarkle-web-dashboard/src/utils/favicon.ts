@@ -68,53 +68,6 @@ export const validateFaviconUrl = async (url: string): Promise<string> => {
   return getFaviconUrl(url);
 };
 
-// 웹사이트에서 파비콘 찾기 (CORS 우회)
-export const findFaviconFromWebsite = async (url: string): Promise<string> => {
-  try {
-    // CORS 정책으로 인해 직접 접근이 불가능하므로
-    // Google 파비콘 서비스를 우선적으로 사용
-    const domain = getDomainFromUrl(url);
-    if (!domain) return getFaviconUrl(url);
-
-    // Google 파비콘 서비스를 기본으로 사용 (가장 안정적)
-    const googleFavicon = `https://www.google.com/s2/favicons?domain=${domain}&sz=32`;
-
-    // 파비콘 유효성 검사
-    try {
-      const status = await checkFaviconStatus(googleFavicon);
-      if (status.valid) {
-        return googleFavicon;
-      }
-    } catch (error) {
-      console.warn("Google 파비콘 서비스 검증 실패:", error);
-    }
-
-    // Google 파비콘이 실패하면 다른 서비스 시도
-    const alternativeServices = [
-      `https://favicon.ico/${domain}`,
-      `https://icon.horse/icon/${domain}`,
-    ];
-
-    for (const serviceUrl of alternativeServices) {
-      try {
-        const status = await checkFaviconStatus(serviceUrl);
-        if (status.valid) {
-          console.log("대체 파비콘 서비스 사용:", serviceUrl);
-          return serviceUrl;
-        }
-      } catch (error) {
-        console.warn("대체 파비콘 서비스 실패:", serviceUrl, error);
-      }
-    }
-
-    // 모든 서비스가 실패하면 기본 Google 파비콘 반환
-    return googleFavicon;
-  } catch (error) {
-    console.error("파비콘 서비스 접근 실패:", error);
-    return getFaviconUrl(url);
-  }
-};
-
 // 파비콘 재가져오기 (안정적인 방법)
 export const refreshFavicon = async (url: string): Promise<string> => {
   console.log("파비콘 재가져오기 시작:", url);
