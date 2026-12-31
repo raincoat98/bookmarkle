@@ -7,12 +7,13 @@ import { BookmarkListItemSkeleton } from "../skeletons/BookmarkListItemSkeleton"
 import { MobileIconSkeleton } from "../skeletons/MobileIconSkeleton";
 import { MobileIconView } from "./MobileIconView";
 
-export interface SectionOptions extends Omit<BookmarkItemProps, "bookmark" | "faviconLoading"> {
+export interface SectionOptions extends Omit<BookmarkItemProps, "bookmark" | "faviconLoading" | "selected"> {
   layout: "grid" | "list" | "icons";
   isEditMode: boolean;
   onEditModeChange: (value: boolean) => void;
   onDelete: (bookmark: Bookmark) => void;
   faviconLoadingStates: Record<string, boolean>;
+  selectedIds?: Set<string>;
 }
 
 interface BookmarkSectionProps {
@@ -53,6 +54,9 @@ export const BookmarkSection = ({ bookmarks, options, loading = false }: Bookmar
           faviconLoading={!!faviconLoadingStates[bookmark.id]}
           onActions={onActions}
           onToggleFavorite={onToggleFavorite}
+          selectionMode={options.selectionMode}
+          selected={!!options.selectedIds?.has(bookmark.id)}
+          onToggleSelect={options.onToggleSelect}
         />
       ))}
     </div>

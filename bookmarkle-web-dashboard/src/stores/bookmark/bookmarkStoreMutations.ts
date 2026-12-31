@@ -34,6 +34,11 @@ type BookmarkMutationActions = Pick<
   | "updateBookmark"
   | "deleteBookmark"
   | "restoreBookmark"
+  | "bulkMoveToCollection"
+  | "bulkUpdateTags"
+  | "bulkSetFavorite"
+  | "bulkDeleteBookmarks"
+  | "bulkRestoreBookmarks"
   | "permanentlyDeleteBookmark"
   | "emptyTrash"
   | "cleanupOldTrash"
@@ -194,6 +199,84 @@ export const createBookmarkMutations = (
       updatedAt: Timestamp.now(),
     });
     removeTrashBookmark(set, bookmarkId);
+  },
+
+  bulkMoveToCollection: async (bookmarkIds: string[], collectionId: string | null) => {
+    if (!bookmarkIds.length) return;
+    const now = Timestamp.now();
+    for (let offset = 0; offset < bookmarkIds.length; offset += 400) {
+      const batch = writeBatch(db);
+      bookmarkIds.slice(offset, offset + 400).forEach((id) => {
+        batch.update(bookmarkDocRef(id), {
+          collection: collectionId || null,
+          updatedAt: now,
+        });
+      });
+      await batch.commit();
+    }
+  },
+
+  bulkUpdateTags: async (bookmarkIds: string[], addTags: string[], removeTags: string[] = []) => {
+    if (!bookmarkIds.length) return;
+    const byId = new Map(get().rawBookmarks.map((b) => [b.id, b]));
+    const cleanAdd = addTags.map((tag) => tag.trim()).filter(Boolean);
+    const removeSet = new Set(removeTags.map((tag) => tag.trim()).filter(Boolean));
+    const now = Timestamp.now();
+
+    for (let offset = 0; offset < bookmarkIds.length; offset += 400) {
+      const batch = writeBatch(db);
+      bookmarkIds.slice(offset, offset + 400).forEach((id) => {
+        const bookmark = byId.get(id);
+        if (!bookmark) return;
+        const nextSet = new Set((bookmark.tags ?? []).filter((tag) => !removeSet.has(tag)));
+        cleanAdd.forEach((tag) => nextSet.add(tag));
+        batch.update(bookmarkDocRef(id), {
+          tags: Array.from(nextSet),
+          updatedAt: now,
+        });
+      });
+      await batch.commit();
+    }
+  },
+
+  bulkSetFavorite: async (bookmarkIds: string[], isFavorite: boolean) => {
+    if (!bookmarkIds.length) return;
+    const now = Timestamp.now();
+    for (let offset = 0; offset < bookmarkIds.length; offset += 400) {
+      const batch = writeBatch(db);
+      bookmarkIds.slice(offset, offset + 400).forEach((id) => {
+        batch.update(bookmarkDocRef(id), { isFavorite, updatedAt: now });
+      });
+      await batch.commit();
+    }
+  },
+
+  bulkDeleteBookmarks: async (bookmarkIds: string[]) => {
+    if (!bookmarkIds.length) return;
+    const now = Timestamp.now();
+    for (let offset = 0; offset < bookmarkIds.length; offset += 400) {
+      const batch = writeBatch(db);
+      bookmarkIds.slice(offset, offset + 400).forEach((id) => {
+        batch.update(bookmarkDocRef(id), { deletedAt: now, updatedAt: now });
+      });
+      await batch.commit();
+    }
+  },
+
+  bulkRestoreBookmarks: async (bookmarkIds: string[]) => {
+    if (!bookmarkIds.length) return;
+    const now = Timestamp.now();
+    for (let offset = 0; offset < bookmarkIds.length; offset += 400) {
+      const batch = writeBatch(db);
+      bookmarkIds.slice(offset, offset + 400).forEach((id) => {
+        batch.update(bookmarkDocRef(id), { deletedAt: null, updatedAt: now });
+      });
+      await batch.commit();
+    }
+    const idSet = new Set(bookmarkIds);
+    set((state) => ({
+      trashBookmarks: state.trashBookmarks.filter((b) => !idSet.has(b.id)),
+    }));
   },
 
   permanentlyDeleteBookmark: async (bookmarkId: string) => {

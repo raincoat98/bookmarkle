@@ -13,6 +13,9 @@ export interface BookmarkItemProps {
   faviconLoading: boolean;
   onToggleFavorite: (id: string, isFavorite: boolean) => void;
   onActions: (bookmark: Bookmark) => void;
+  selectionMode?: boolean;
+  selected?: boolean;
+  onToggleSelect?: (id: string) => void;
 }
 
 type BookmarkProps = Pick<BookmarkItemProps, "bookmark">;

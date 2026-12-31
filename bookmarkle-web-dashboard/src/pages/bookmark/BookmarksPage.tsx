@@ -26,8 +26,16 @@ export const BookmarksPage: React.FC = () => {
     setViewMode,
     searchTerm,
     setSearchTerm,
-    selectedTag,
-    setSelectedTag,
+    selectedTags,
+    toggleTag,
+    clearTags,
+    selectedDomain,
+    setSelectedDomain,
+    dateRange,
+    setDateRange,
+    untaggedOnly,
+    setUntaggedOnly,
+    resetAllFilters,
     currentSort,
     setCurrentSort,
     dialogs,
@@ -46,6 +54,7 @@ export const BookmarksPage: React.FC = () => {
     setSubCollectionParentId,
     filteredBookmarksData,
     visibleTags,
+    visibleDomains,
     handleRefreshFavicon,
     handleDeleteCollection,
     handleUpdateCollection,
@@ -120,11 +129,8 @@ export const BookmarksPage: React.FC = () => {
           currentSort={currentSort}
           onSortChange={setCurrentSort}
           hasSearch={!!searchTerm}
-          hasTag={selectedTag !== null}
-          onResetFilters={() => {
-            setSearchTerm("");
-            setSelectedTag(null);
-          }}
+          hasTag={selectedTags.length > 0 || !!selectedDomain || dateRange !== "all" || untaggedOnly}
+          onResetFilters={resetAllFilters}
           onAdd={dialogs.openAdd}
           onEdit={dialogs.openEdit}
           onDelete={dialogs.openDelete}
@@ -133,8 +139,16 @@ export const BookmarksPage: React.FC = () => {
           onMoveBookmark={handleMoveBookmarkToCollection}
           onRefreshFavicon={handleRefreshFavicon}
           tags={visibleTags}
-          selectedTag={selectedTag}
-          onSelectTag={setSelectedTag}
+          selectedTags={selectedTags}
+          onToggleTag={toggleTag}
+          onClearTags={clearTags}
+          domains={visibleDomains}
+          selectedDomain={selectedDomain}
+          onSelectDomain={setSelectedDomain}
+          dateRange={dateRange}
+          onDateRangeChange={setDateRange}
+          untaggedOnly={untaggedOnly}
+          onToggleUntagged={() => setUntaggedOnly((prev) => !prev)}
         />
       </div>
 

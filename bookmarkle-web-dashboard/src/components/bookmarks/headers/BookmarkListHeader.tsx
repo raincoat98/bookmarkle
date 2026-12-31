@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Check, LayoutGrid, List, Pencil, SlidersHorizontal } from "lucide-react";
+import { Check, CheckSquare, LayoutGrid, List, Pencil, SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { SortOption } from "../../../types";
 import { bookmarkSortOptions } from "../../../utils/bookmarkSortOptions";
@@ -21,6 +21,8 @@ interface BookmarkListHeaderProps extends BookmarkListControls {
   totalCount: number;
   isEditMode: boolean;
   onToggleEditMode?: () => void;
+  selectionMode?: boolean;
+  onToggleSelectionMode?: () => void;
   children?: ReactNode;
 }
 
@@ -31,11 +33,14 @@ const views = [
 
 export const BookmarkListHeader = ({
   wide, totalCount, collectionLabel, loading, currentSort, onSortChange,
-  viewMode, onViewModeChange, isEditMode, onToggleEditMode, children, ...tagProps
+  viewMode, onViewModeChange, isEditMode, onToggleEditMode, selectionMode, onToggleSelectionMode, children, ...tagProps
 }: BookmarkListHeaderProps) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const editLabel = t(isEditMode ? "common.done" : "common.edit");
+  const selectLabel = t(selectionMode ? "common.done" : "bookmarks.select", {
+    defaultValue: selectionMode ? "완료" : "선택",
+  });
   const viewButtons = views.map(({ mode, icon: Icon, label }) => (
     <button
       key={mode} type="button" onClick={() => onViewModeChange(mode)}
@@ -61,7 +66,18 @@ export const BookmarkListHeader = ({
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {children}
-        {onToggleEditMode && (
+        {onToggleSelectionMode && totalCount > 0 && (
+          <button
+            type="button"
+            onClick={onToggleSelectionMode}
+            aria-pressed={!!selectionMode}
+            className={`${selectionMode ? "primary-button" : "tool-button"} px-2.5 text-[13px]`}
+          >
+            <CheckSquare size={15} />
+            <span className="hidden sm:inline">{selectLabel}</span>
+          </button>
+        )}
+        {onToggleEditMode && !selectionMode && (
           <button type="button" onClick={onToggleEditMode} aria-pressed={isEditMode} aria-label={editLabel} title={editLabel}
             className={`${isEditMode ? "primary-button" : "tool-button"} min-w-[var(--control-size)] px-0`}>
             {isEditMode ? <Check size={15} /> : <Pencil size={15} />}
@@ -95,7 +111,7 @@ export const BookmarkListHeader = ({
                   ))}
                 </div>
               </fieldset>
-              {(tagProps.tags.length > 0 || tagProps.selectedTag) && (
+              {(tagProps.tags.length > 0 || tagProps.selectedTags.length > 0 || tagProps.untaggedOnly) && (
                 <fieldset className="mt-5 min-w-0">
                   <legend className="mb-2 text-sm font-semibold">{t("bookmarks.filterByTag")}</legend>
                   <TagChoices {...tagProps} />

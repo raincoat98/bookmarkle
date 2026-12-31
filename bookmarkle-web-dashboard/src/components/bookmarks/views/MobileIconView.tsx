@@ -14,10 +14,21 @@ interface IconProps {
 
 const SortableIcon = ({ bookmark, options }: IconProps) => {
   const { t } = useTranslation();
-  const { isEditMode, onEditModeChange, onActions, onDelete, onToggleFavorite, faviconLoadingStates } = options;
+  const {
+    isEditMode,
+    onEditModeChange,
+    onActions,
+    onDelete,
+    onToggleFavorite,
+    faviconLoadingStates,
+    selectionMode,
+    selectedIds,
+    onToggleSelect,
+  } = options;
+  const selected = !!selectedIds?.has(bookmark.id);
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: bookmark.id,
-    disabled: !isEditMode,
+    disabled: !isEditMode || !!selectionMode,
   });
   const timer = useRef<number | undefined>(undefined);
   const origin = useRef({ x: 0, y: 0 });
@@ -28,7 +39,7 @@ const SortableIcon = ({ bookmark, options }: IconProps) => {
   const startPress = (event: PointerEvent<HTMLAnchorElement>) => {
     if (!event.isPrimary || event.button !== 0) return;
     longPress.current = false;
-    if (!options.canReorder || isEditMode) return;
+    if (!options.canReorder || isEditMode || selectionMode) return;
     origin.current = { x: event.clientX, y: event.clientY };
     timer.current = window.setTimeout(() => {
       longPress.current = true;
@@ -39,10 +50,25 @@ const SortableIcon = ({ bookmark, options }: IconProps) => {
   return (
     <div
       ref={setNodeRef}
-      className={`surface relative flex flex-col gap-2 px-1.5 py-2.5 min-[360px]:px-2.5 ${isDragging ? "z-10 opacity-80" : ""}`}
+      onClick={selectionMode && onToggleSelect ? () => onToggleSelect(bookmark.id) : undefined}
+      className={`surface relative flex flex-col gap-2 px-1.5 py-2.5 min-[360px]:px-2.5 ${
+        selectionMode ? "cursor-pointer select-none" : ""
+      } ${selected ? "ring-2 ring-[var(--accent)]" : ""} ${isDragging ? "z-10 opacity-80" : ""}`}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
-      {isEditMode ? (
+      {selectionMode && onToggleSelect ? (
+        <div className="flex items-center justify-between">
+          <BookmarkIcon bookmark={bookmark} faviconLoading={!!faviconLoadingStates[bookmark.id]} />
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={() => onToggleSelect(bookmark.id)}
+            onClick={(e) => e.stopPropagation()}
+            aria-label={bookmark.title}
+            className="size-4 shrink-0 cursor-pointer rounded accent-[var(--accent)]"
+          />
+        </div>
+      ) : isEditMode ? (
         <div className="flex items-center justify-between">
           <button type="button" ref={setActivatorNodeRef} {...attributes} {...listeners}
             className="icon-button cursor-grab touch-none bg-[var(--selected)] text-[var(--accent)]"
@@ -59,7 +85,7 @@ const SortableIcon = ({ bookmark, options }: IconProps) => {
         </div>
       )}
       <a
-        href={isEditMode ? undefined : bookmark.url}
+        href={isEditMode || selectionMode ? undefined : bookmark.url}
         target="_blank" rel="noopener noreferrer"
         className="block min-h-[var(--control-size-compact)] min-w-0 flex-1 touch-manipulation select-none rounded-lg text-sm font-medium"
         title={bookmark.title}
@@ -71,7 +97,7 @@ const SortableIcon = ({ bookmark, options }: IconProps) => {
         onPointerCancel={cancelPress}
         onPointerLeave={cancelPress}
         onPointerUp={cancelPress}
-        onClick={(event) => { if (longPress.current || isEditMode) event.preventDefault(); }}
+        onClick={(event) => { if (longPress.current || isEditMode || selectionMode) event.preventDefault(); }}
       >
         <span className="line-clamp-2 leading-5 [overflow-wrap:anywhere]">{bookmark.title}</span>
         <BookmarkSite bookmark={bookmark} />

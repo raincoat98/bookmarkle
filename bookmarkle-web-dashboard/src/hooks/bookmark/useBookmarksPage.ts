@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { useShallow } from "zustand/react/shallow";
 import toast from "react-hot-toast";
 import {
@@ -16,6 +16,7 @@ import type {
 import { auth } from "../../firebase";
 import { useBookmarkDialogs } from "./useBookmarkDialogs";
 import { useFilteredBookmarks } from "./useFilteredBookmarks";
+import { collectDomainCounts, type DateRangeFilter } from "../../utils/bookmarkFilter";
 import { bookmarkSortOptions, manualSort, sortKey } from "../../utils/bookmarkSortOptions";
 
 export const useBookmarksPage = () => {
@@ -30,7 +31,10 @@ export const useBookmarksPage = () => {
   const { t } = useTranslation();
 
   const { state } = useLocation();
-  const [selection, setSelection] = useState<string | null>(state?.collection ?? null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [selection, setSelection] = useState<string | null>(
+    () => state?.collection ?? searchParams.get("collection") ?? null
+  );
   const [currentSort, setCurrentSort] = useState<SortOption>(() => {
     const saved = localStorage.getItem("bookmarkSort");
     return bookmarkSortOptions.find((option) => sortKey(option) === saved) ?? manualSort;
@@ -117,12 +121,43 @@ export const useBookmarksPage = () => {
     localStorage.setItem("bookmarkSort", sortKey(currentSort));
   }, [currentSort]);
 
-  const [searchTerm, setSearchTerm] = useState<string>(state?.searchTerm ?? "");
-  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState<string>(
+    () => state?.searchTerm ?? searchParams.get("q") ?? ""
+  );
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [selectedDomain, setSelectedDomain] = useState<string | null>(
+    () => searchParams.get("domain") ?? null
+  );
+  const [dateRange, setDateRange] = useState<DateRangeFilter>("all");
+  const [untaggedOnly, setUntaggedOnly] = useState<boolean>(
+    () => searchParams.get("filter") === "untagged"
+  );
+
+  const toggleTag = useCallback((tag: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag]
+    );
+  }, []);
+
+  const clearTags = useCallback(() => {
+    setSelectedTags([]);
+  }, []);
+
   const setSelectedCollection = (id: string) => {
     setSelection(id);
-    setSelectedTag(null);
+    setSelectedTags([]);
+    setSelectedDomain(null);
+    setUntaggedOnly(false);
   };
+
+  const resetAllFilters = useCallback(() => {
+    setSearchTerm("");
+    setSelectedTags([]);
+    setSelectedDomain(null);
+    setDateRange("all");
+    setUntaggedOnly(false);
+  }, []);
+
   const [editingCollection, setEditingCollection] = useState<Collection | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [targetCollectionId, setTargetCollectionId] = useState<string | null>(null);
@@ -135,11 +170,56 @@ export const useBookmarksPage = () => {
     user, isActive !== false && !showDeleteModal && !editingCollection && !isAddCollectionModalOpen && !isAddSubCollectionModalOpen
   );
 
+  // URL 쿼리 파라미터(PWA 공유, 커맨드 팔레트, 통계 바로가기 등) 처리
+  useEffect(() => {
+    const shareUrl = searchParams.get("share_url") || searchParams.get("url");
+    const shareText = searchParams.get("share_text") || searchParams.get("text") || "";
+    const extracted = shareUrl || shareText.match(/https?:\/\/\S+/)?.[0];
+    const queryCollection = searchParams.get("collection");
+    const querySearch = searchParams.get("q");
+    const queryFilter = searchParams.get("filter");
+    const queryDomain = searchParams.get("domain");
+    const shouldAdd = searchParams.get("action") === "add";
+
+    let consumed = false;
+    if (extracted) {
+      dialogs.openAddWithUrl(extracted);
+      consumed = true;
+    } else if (shouldAdd) {
+      dialogs.openAdd();
+      consumed = true;
+    }
+    if (queryCollection) {
+      setSelection(queryCollection);
+      consumed = true;
+    }
+    if (querySearch !== null) {
+      setSearchTerm(querySearch);
+      consumed = true;
+    }
+    if (queryFilter === "untagged") {
+      setUntaggedOnly(true);
+      consumed = true;
+    }
+    if (queryDomain) {
+      setSelectedDomain(queryDomain);
+      consumed = true;
+    }
+
+    if (consumed) {
+      setSearchParams({}, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
   const filteredBookmarksData = useFilteredBookmarks(
     bookmarks,
     searchTerm,
     selectedCollection,
-    selectedTag,
+    selectedTags,
+    selectedDomain,
+    dateRange,
+    untaggedOnly,
     collections
   );
 
@@ -150,6 +230,8 @@ export const useBookmarksPage = () => {
     }
     return Array.from(tags).sort();
   }, [bookmarks]);
+
+  const visibleDomains = useMemo(() => collectDomainCounts(bookmarks, 30), [bookmarks]);
 
   const handleRefreshFavicon = async (bookmarkId: string, url: string) => {
     try {
@@ -170,7 +252,7 @@ export const useBookmarksPage = () => {
         await deleteCollection(collectionId, user?.uid || "");
         if (selectedCollection === collectionId) {
           setSelection("all");
-          setSelectedTag(null);
+          setSelectedTags([]);
         }
         toast.success(t("collections.collectionDeleted"));
         setDeletingCollectionId(null);
@@ -248,8 +330,16 @@ export const useBookmarksPage = () => {
     setViewMode,
     searchTerm,
     setSearchTerm,
-    selectedTag,
-    setSelectedTag,
+    selectedTags,
+    toggleTag,
+    clearTags,
+    selectedDomain,
+    setSelectedDomain,
+    dateRange,
+    setDateRange,
+    untaggedOnly,
+    setUntaggedOnly,
+    resetAllFilters,
     currentSort,
     setCurrentSort,
     dialogs,
@@ -268,6 +358,7 @@ export const useBookmarksPage = () => {
     setSubCollectionParentId,
     filteredBookmarksData,
     visibleTags,
+    visibleDomains,
     handleRefreshFavicon,
     handleDeleteCollection,
     handleUpdateCollection,

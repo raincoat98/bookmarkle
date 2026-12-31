@@ -17,20 +17,41 @@ export const SortableBookmarkListItem = ({
   faviconLoading,
   onToggleFavorite,
   onActions,
+  selectionMode,
+  selected,
+  onToggleSelect,
 }: BookmarkItemProps) => {
-  const sortable = useSortable({ id: bookmark.id, disabled: !canReorder });
+  const sortable = useSortable({ id: bookmark.id, disabled: !canReorder || selectionMode });
   const { setNodeRef, transform, transition, isDragging } = sortable;
 
   return (
     <article
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`relative flex min-w-0 items-center gap-1 rounded-[10px] bg-[var(--panel)] px-1 py-2.5 hover:bg-[var(--subtle)] focus-within:bg-[var(--subtle)] sm:gap-3 sm:px-2 ${isDragging ? "z-10 opacity-80" : ""}`}
+      onClick={selectionMode && onToggleSelect ? () => onToggleSelect(bookmark.id) : undefined}
+      className={`relative flex min-w-0 items-center gap-1 rounded-[10px] px-1 py-2.5 sm:gap-3 sm:px-2 ${
+        selectionMode ? "cursor-pointer select-none" : ""
+      } ${
+        selected
+          ? "bg-[var(--selected)]"
+          : "bg-[var(--panel)] hover:bg-[var(--subtle)] focus-within:bg-[var(--subtle)]"
+      } ${isDragging ? "z-10 opacity-80" : ""}`}
     >
+      {selectionMode && onToggleSelect && (
+        <input
+          type="checkbox"
+          checked={!!selected}
+          onChange={() => onToggleSelect(bookmark.id)}
+          onClick={(e) => e.stopPropagation()}
+          aria-label={bookmark.title}
+          className="ml-1 size-4 shrink-0 cursor-pointer rounded accent-[var(--accent)]"
+        />
+      )}
       <a
-        href={bookmark.url}
+        href={selectionMode ? undefined : bookmark.url}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={selectionMode ? (e) => e.preventDefault() : undefined}
         className="group flex min-h-[var(--control-size-compact)] min-w-0 flex-1 items-center gap-2 self-stretch rounded-lg pl-1 sm:gap-3"
         title={bookmark.title}
       >
@@ -46,10 +67,12 @@ export const SortableBookmarkListItem = ({
         <BookmarkMetadata bookmark={bookmark} collections={collections} />
         <BookmarkTags bookmark={bookmark} />
       </div>
-      <div className="flex shrink-0 items-center">
-        <BookmarkControls bookmark={bookmark} onToggleFavorite={onToggleFavorite} onActions={onActions} />
-        {canReorder && <DragHandle bookmark={bookmark} sortable={sortable} />}
-      </div>
+      {!selectionMode && (
+        <div className="flex shrink-0 items-center">
+          <BookmarkControls bookmark={bookmark} onToggleFavorite={onToggleFavorite} onActions={onActions} />
+          {canReorder && <DragHandle bookmark={bookmark} sortable={sortable} />}
+        </div>
+      )}
     </article>
   );
 };

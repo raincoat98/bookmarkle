@@ -32,6 +32,18 @@ export interface BookmarkActions {
   ) => Promise<void>;
   deleteBookmark: (bookmarkId: string) => Promise<void>;
   restoreBookmark: (bookmarkId: string) => Promise<void>;
+  bulkMoveToCollection: (
+    bookmarkIds: string[],
+    collectionId: string | null
+  ) => Promise<void>;
+  bulkUpdateTags: (
+    bookmarkIds: string[],
+    addTags: string[],
+    removeTags?: string[]
+  ) => Promise<void>;
+  bulkSetFavorite: (bookmarkIds: string[], isFavorite: boolean) => Promise<void>;
+  bulkDeleteBookmarks: (bookmarkIds: string[]) => Promise<void>;
+  bulkRestoreBookmarks: (bookmarkIds: string[]) => Promise<void>;
   permanentlyDeleteBookmark: (bookmarkId: string) => Promise<void>;
   emptyTrash: (userId: string) => Promise<void>;
   cleanupOldTrash: (userId: string) => Promise<void>;

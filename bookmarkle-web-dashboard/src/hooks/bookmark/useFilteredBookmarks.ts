@@ -1,6 +1,7 @@
 import { useMemo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { Bookmark, Collection } from "../../types";
+import { filterBookmarks, type DateRangeFilter } from "../../utils/bookmarkFilter";
 
 export type FilteredBookmarksData =
   | {
@@ -22,7 +23,10 @@ export const useFilteredBookmarks = (
   bookmarks: Bookmark[],
   searchTerm: string,
   selectedCollection: string,
-  selectedTag: string | null,
+  selectedTags: string[],
+  selectedDomain: string | null,
+  dateRange: DateRangeFilter,
+  untaggedOnly: boolean,
   collections: Collection[]
 ): FilteredBookmarksData => {
   const { t } = useTranslation();
@@ -45,21 +49,13 @@ export const useFilteredBookmarks = (
   );
 
   return useMemo(() => {
-    const terms = searchTerm.toLowerCase().match(/\S+/g);
-    const filtered = terms || selectedTag ? bookmarks.filter((bookmark) => {
-      if (selectedTag && !bookmark.tags?.includes(selectedTag)) return false;
-      if (!terms) return true;
-      const title = bookmark.title.toLowerCase();
-      const url = bookmark.url.toLowerCase();
-      const description = bookmark.description?.toLowerCase();
-      let tags: string | undefined;
-      return terms.every(term =>
-        title.includes(term) ||
-        url.includes(term) ||
-        description?.includes(term) ||
-        (tags ??= bookmark.tags?.join("\n").toLowerCase() ?? "").includes(term)
-      );
-    }) : bookmarks;
+    const filtered = filterBookmarks(bookmarks, {
+      searchTerm,
+      selectedTags,
+      domain: selectedDomain,
+      dateRange,
+      untaggedOnly,
+    });
 
     if (
       selectedCollection !== "all" &&
@@ -109,7 +105,10 @@ export const useFilteredBookmarks = (
     bookmarks,
     searchTerm,
     selectedCollection,
-    selectedTag,
+    selectedTags,
+    selectedDomain,
+    dateRange,
+    untaggedOnly,
     collections,
     getChildCollectionIds,
     t,
