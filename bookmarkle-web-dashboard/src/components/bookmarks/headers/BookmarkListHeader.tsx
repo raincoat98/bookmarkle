@@ -40,7 +40,9 @@ export const BookmarkListHeader = ({
     <button
       key={mode} type="button" onClick={() => onViewModeChange(mode)}
       title={t(label)} aria-label={t(label)} aria-pressed={viewMode === mode}
-      className={wide ? "icon-button aria-pressed:bg-[var(--selected)] aria-pressed:text-[var(--accent)]" : "settings-choice flex-1 justify-center px-2 py-1.5"}
+      className={wide
+        ? "control-target grid size-[var(--control-size)] place-items-center rounded-xl border-2 border-transparent bg-clip-padding text-[var(--muted)] hover:aria-[pressed=false]:bg-[var(--subtle)] aria-pressed:bg-[var(--selected)] aria-pressed:text-[var(--accent)]"
+        : "settings-choice flex-1 justify-center px-2 py-1.5"}
     >
       <Icon size={17} className="shrink-0" />{!wide && t(label)}
     </button>
@@ -67,7 +69,9 @@ export const BookmarkListHeader = ({
         )}
         {wide ? <>
           <BookmarkSort currentSort={currentSort} onSortChange={onSortChange} />
-          <div className="flex min-h-[var(--control-size)] items-center rounded-xl bg-[var(--panel)] ring-1 ring-inset ring-[var(--rule)]">{viewButtons}</div>
+          <div role="group" aria-label={t("bookmarks.viewOptions")} className="flex rounded-xl bg-[var(--panel)] ring-1 ring-inset ring-[var(--rule)]">
+            {viewButtons}
+          </div>
         </> : <>
           <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="tool-button px-2.5">
             <SlidersHorizontal size={16} />{t("bookmarks.viewOptions")}

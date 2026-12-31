@@ -1,476 +1,263 @@
-import { useEffect, useRef, useState } from "react";
-import {
-  Globe,
-  LoaderCircle,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Star,
-  Tag,
-  X,
-} from "lucide-react";
-import { toast } from "react-hot-toast";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { ChevronDown, Folder, Globe, LoaderCircle, Plus, Star, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Bookmark, BookmarkFormData, Collection } from "../../../types";
-import { findFaviconFromWebsite, getFaviconUrl } from "../../../utils/favicon";
+import { getFaviconUrl } from "../../../utils/favicon";
+import { normalizeBookmarkUrl, webHost } from "../../../hooks/bookmark/usePasteBookmark";
+import { WorkspaceDialog } from "../../common/WorkspaceDialog";
 
-type FaviconState = {
-  value: string;
-  loading: boolean;
-  customOpen: boolean;
-  customUrl: string;
-};
+const labelClass = "mb-1.5 block text-[13px] font-medium";
+const urlClass = "workspace-input text-left aria-invalid:border-[var(--danger)]";
 
-// Google favicon service vs. a user-supplied image URL — the magic string is
-// non-obvious, so the named helper explains it. Used in 3 call sites.
-const isCustomFavicon = (faviconUrl?: string): boolean =>
-  !!faviconUrl && !faviconUrl.includes("google.com/s2/favicons");
-
-const isValidUrl = (url: string): boolean => {
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "https:" || parsed.protocol === "http:";
-  } catch {
-    return false;
-  }
-};
-
-const normalizeUrl = (url: string): string => {
-  const trimmed = url.trim();
-  if (!trimmed) return "";
-  if (/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(trimmed)) return trimmed;
-  return `https://${trimmed}`;
-};
-
-const deriveTitleFromUrl = (url: string): string => {
-  try {
-    return new URL(normalizeUrl(url)).hostname.replace(/^www\./i, "");
-  } catch {
-    return "";
-  }
-};
-
-const makeFaviconState = (value: string, custom: boolean): FaviconState => ({
-  value,
-  loading: false,
-  customOpen: custom,
-  customUrl: custom ? value : "",
-});
-
-export interface BookmarkFormProps {
-  bookmark?: Bookmark | null;
-  collections: Collection[];
-  initialCollection?: string;
-  seedUrl?: string;
-  seedTitle?: string;
-  seedFavicon?: string;
-  busy?: boolean;
-  error?: string | null;
-  onSubmit: (data: BookmarkFormData) => void | Promise<void>;
-}
-
-export const BookmarkForm = ({
-  bookmark,
-  collections,
-  initialCollection = "",
-  seedUrl,
-  seedTitle,
-  seedFavicon,
-  busy = false,
-  error = null,
-  onSubmit,
-}: BookmarkFormProps) => {
-  const { t } = useTranslation();
-  const isEdit = !!bookmark;
-
-  const [title, setTitle] = useState(bookmark?.title ?? "");
-  const [url, setUrl] = useState(bookmark?.url ?? "");
-  const [description, setDescription] = useState(bookmark?.description ?? "");
-  const [collection, setCollection] = useState(bookmark?.collection ?? initialCollection);
-  const [tags, setTags] = useState<string[]>(bookmark?.tags ?? []);
-  const [tagInput, setTagInput] = useState("");
-  const [isFavorite, setIsFavorite] = useState(bookmark?.isFavorite ?? false);
-  const originalUrl = bookmark?.url;
-  const originalFavicon = bookmark?.favicon || "";
-  const [favicon, setFavicon] = useState(() => makeFaviconState(originalFavicon, false));
-  const [failedIcon, setFailedIcon] = useState("");
-  const [touched, setTouched] = useState({ url: false, title: false });
-  const urlRef = useRef<HTMLInputElement>(null);
-  const faviconRequest = useRef(0);
+function IconPreview({ src, saved, onError }: { src: string; saved: boolean; onError: () => void }) {
+  const [ready, setReady] = useState(saved);
   useEffect(() => {
-    const id = window.setTimeout(() => urlRef.current?.focus(), 0);
-    return () => window.clearTimeout(id);
-  }, [bookmark]);
-
-  // Apply a paste seed (add mode only) without resetting the rest of the form.
-  useEffect(() => {
-    if (!seedUrl) return;
-    setUrl(seedUrl);
-    if (seedTitle) setTitle(seedTitle);
-    if (seedFavicon !== undefined) {
-      setFavicon(makeFaviconState(seedFavicon, isCustomFavicon(seedFavicon)));
-    }
-  }, [seedUrl, seedTitle, seedFavicon]);
-
-  const fetchIcon = async (address: string, request: number) => {
-    try {
-      const value = await findFaviconFromWebsite(address);
-      if (request === faviconRequest.current) setFavicon(makeFaviconState(value, false));
-    } catch {
-      if (request !== faviconRequest.current) return;
-      setFavicon(makeFaviconState(getFaviconUrl(address), false));
-      return false;
-    }
-  };
-
-  useEffect(() => {
-    const request = ++faviconRequest.current;
-    const address = normalizeUrl(url);
-    if (address === originalUrl || !isValidUrl(address)) {
-      setFavicon(makeFaviconState(address === originalUrl ? originalFavicon : "", false));
-      return;
-    }
-    setFavicon({ ...makeFaviconState(getFaviconUrl(address), false), loading: true });
-    const timer = window.setTimeout(() => {
-      if (request === faviconRequest.current) void fetchIcon(address, request);
-    }, 700);
+    if (!src || saved) return;
+    const timer = window.setTimeout(() => setReady(true), 350);
     return () => window.clearTimeout(timer);
-  }, [url, originalUrl, originalFavicon]);
-
-  const handleAddTag = () => {
-    const value = tagInput.trim();
-    if (!value) return;
-    if (!tags.includes(value)) setTags((prev) => [...prev, value]);
-    setTagInput("");
-  };
-
-  const handleTagKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-      e.preventDefault();
-      handleAddTag();
-    }
-  };
-
-  const handleAutoFetch = async () => {
-    const address = normalizeUrl(url);
-    if (!isValidUrl(address)) return;
-    setFavicon({ ...makeFaviconState(getFaviconUrl(address), false), loading: true });
-    if (await fetchIcon(address, ++faviconRequest.current) === false) {
-      toast.error(t("bookmarks.faviconFetchError"));
-    }
-  };
-
-  const toggleCustomInput = () => {
-    faviconRequest.current++;
-    setFavicon((prev) => {
-      const open = !prev.customOpen;
-      const seed = isCustomFavicon(prev.value) ? prev.value : "";
-      return { ...prev, loading: false, customOpen: open, customUrl: seed };
-    });
-  };
-
-  const applyCustomFavicon = () => {
-    const trimmed = favicon.customUrl.trim();
-    if (!trimmed) return;
-    if (!isValidUrl(trimmed)) {
-      toast.error(t("bookmarks.invalidUrlFormat"));
-      return;
-    }
-    setFavicon((prev) => ({ ...prev, value: trimmed, customOpen: false }));
-  };
-
-  const cancelCustomFavicon = () => {
-    setFavicon((prev) => ({
-      ...prev,
-      customOpen: false,
-      customUrl: "",
-      value: originalFavicon,
-    }));
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setTouched({ url: true, title: true });
-    const trimmedTitle = title.trim();
-    const normalized = normalizeUrl(url);
-    if (busy || !trimmedTitle || !normalized || !isValidUrl(normalized)) return;
-    onSubmit({
-      title: trimmedTitle,
-      url: normalized,
-      description: description.trim() || "",
-      favicon: favicon.value || "",
-      collection,
-      tags: tagInput.trim() && !tags.includes(tagInput.trim()) ? [...tags, tagInput.trim()] : tags,
-      isFavorite,
-    });
-  };
-
-  const urlInvalid = touched.url && !!url.trim() && !isValidUrl(normalizeUrl(url));
-  const titleInvalid = touched.title && !title.trim();
-  const canSubmit =
-    !busy && !!title.trim() && !!url.trim() && isValidUrl(normalizeUrl(url));
-  const showFaviconRow = isEdit || !!url.trim();
+  }, [src, saved]);
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      {/* URL */}
-      <div className="space-y-1.5">
-        <label htmlFor="bookmark-form-url" className="block text-xs font-medium text-[var(--muted)]">
-          {t("bookmarks.bookmarkUrl")} <span aria-hidden="true">*</span>
-        </label>
-        <div className="relative">
-          <Globe
-            size={16}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]"
-          />
-          <input
-            id="bookmark-form-url"
-            ref={urlRef}
-            type="url"
-            inputMode="url"
-            autoComplete="url"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            onBlur={() => {
-              setTouched((p) => ({ ...p, url: true }));
-              if (!title.trim()) setTitle(deriveTitleFromUrl(url));
-            }}
-            placeholder="https://example.com"
-            aria-required="true"
-            aria-invalid={urlInvalid}
-            className="workspace-input pl-9"
-            required
-          />
-        </div>
-        {urlInvalid && (
-          <p className="text-xs text-[var(--danger)]">{t("bookmarks.invalidUrl")}</p>
-        )}
-      </div>
+    <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[var(--muted)]">
+      {src && (ready || saved) ? (
+        <img src={src} alt="" width={18} height={18} className="aspect-square rounded object-contain" onError={onError} />
+      ) : (
+        <Globe size={18} strokeWidth={1.6} />
+      )}
+    </span>
+  );
+}
 
-      {/* Title */}
-      <div className="space-y-1.5">
-        <label htmlFor="bookmark-form-title" className="block text-xs font-medium text-[var(--muted)]">
-          {t("bookmarks.bookmarkTitle")} <span aria-hidden="true">*</span>
-        </label>
-        <input
-          id="bookmark-form-title"
-          type="text"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onBlur={() => setTouched((p) => ({ ...p, title: true }))}
-          placeholder={t("bookmarks.bookmarkTitlePlaceholder")}
-          aria-required="true"
-          aria-invalid={titleInvalid}
-          className="workspace-input"
-          required
-        />
-      </div>
+interface BookmarkFormProps {
+  bookmark?: Bookmark;
+  collections: Collection[];
+  initialCollection?: string;
+  initialUrl?: string;
+  onClose: () => void;
+  onSubmit: (data: BookmarkFormData) => Promise<void>;
+}
 
-      {/* Favicon (always shown in edit; preview only in add) */}
-      {showFaviconRow && (
-        <div className="space-y-1.5">
-          <label className="block text-xs font-medium text-[var(--muted)]">
-            {t("common.favicon")}
-          </label>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[var(--subtle)] text-[var(--muted)]">
-              {favicon.value && failedIcon !== favicon.value ? (
-                <img
-                  src={favicon.value}
-                  alt={t("common.favicon")}
-                  width={18}
-                  height={18}
-                  className="aspect-square rounded object-contain"
-                  onError={() => setFailedIcon(favicon.value)}
-                />
-              ) : (
-                <Globe size={16} strokeWidth={1.6} />
-              )}
-              {favicon.loading && (
-                <span className="absolute inset-0 flex items-center justify-center bg-[var(--panel)]/70">
-                  <LoaderCircle size={14} className="motion-safe:animate-spin text-[var(--accent)]" />
-                </span>
-              )}
-            </span>
+export function BookmarkForm({ bookmark, collections, initialCollection = "", initialUrl = "", onClose, onSubmit }: BookmarkFormProps) {
+  const { t } = useTranslation();
+  const formId = useId();
+  const urlRef = useRef<HTMLInputElement>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+  const iconRef = useRef<HTMLInputElement>(null);
+  const tagRef = useRef<HTMLInputElement>(null);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const [url, setUrl] = useState(bookmark?.url ?? initialUrl);
+  const [title, setTitle] = useState(bookmark?.title);
+  const [collection, setCollection] = useState(bookmark?.collection ?? initialCollection);
+  const [tags, setTags] = useState(bookmark?.tags ?? []);
+  const [tagInput, setTagInput] = useState("");
+  const [description, setDescription] = useState(bookmark?.description ?? "");
+  const [isFavorite, setIsFavorite] = useState(bookmark?.isFavorite ?? false);
+  const [iconOverride, setIconOverride] = useState<string>();
+  const [failedIcon, setFailedIcon] = useState("");
+  const [failedAutoIcon, setFailedAutoIcon] = useState("");
+  const [urlTouched, setUrlTouched] = useState(false);
+  const [iconTouched, setIconTouched] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
-            {isEdit ? (
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleAutoFetch}
-                  disabled={!url.trim() || favicon.loading}
-                  className="tool-button"
-                >
-                  <RefreshCw size={14} />
-                  {t("bookmarks.autoFetchFavicon")}
-                </button>
-                <button
-                  type="button"
-                  onClick={toggleCustomInput}
-                  className="tool-button"
-                  aria-pressed={favicon.customOpen}
-                >
-                  <Pencil size={14} />
-                  {t("bookmarks.customFaviconInput")}
-                </button>
-              </div>
-            ) : (
-              <span className="text-xs text-[var(--muted)]">
-                {favicon.loading ? t("bookmarks.faviconLoading") : t("bookmarks.faviconPreview")}
-              </span>
-            )}
+  // The native dialog must be open before the browser can focus a field.
+  const focusTitle = !!bookmark || !!initialUrl;
+  useEffect(() => {
+    const input = focusTitle ? titleRef.current : urlRef.current;
+    input?.focus({ preventScroll: true });
+  }, [focusTitle]);
+
+  const address = normalizeBookmarkUrl(url);
+  const host = webHost(address);
+  const defaultTitle = host.replace(/^www\./i, "");
+  const urlError = !address ? t("bookmarks.bookmarkUrlRequired") : !host ? t("bookmarks.invalidUrl") : "";
+  const savedIcon = bookmark?.favicon && host === webHost(normalizeBookmarkUrl(bookmark.url)) ? bookmark.favicon : "";
+  const customIcon = iconOverride ?? (savedIcon.includes("google.com/s2/favicons") ? "" : savedIcon);
+  const invalidIcon = iconOverride !== undefined && !!customIcon.trim() && !webHost(customIcon.trim());
+  const autoIcon = host ? getFaviconUrl(address) : "";
+  const preferredIcon = (iconOverride === undefined && savedIcon) || customIcon.trim() || autoIcon;
+  const fallback = host && failedAutoIcon === autoIcon && preferredIcon === autoIcon
+    ? `https://icon.horse/icon/${host}` : "";
+  const favicon = fallback && failedIcon !== fallback ? fallback : preferredIcon;
+  const preview = invalidIcon || failedIcon === (fallback || favicon) ? "" : favicon;
+  const pendingTag = tagInput.trim();
+
+  const addTag = () => {
+    if (pendingTag && !tags.includes(pendingTag)) setTags([...tags, pendingTag]);
+    setTagInput("");
+    tagRef.current?.focus();
+  };
+
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    if (urlError) {
+      setUrlTouched(true);
+      urlRef.current?.focus();
+      return;
+    }
+    if (invalidIcon) {
+      setIconTouched(true);
+      if (detailsRef.current) detailsRef.current.open = true;
+      iconRef.current?.focus();
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await onSubmit({
+        title: title?.trim() || defaultTitle,
+        url: address,
+        description: description.trim(),
+        favicon,
+        collection,
+        tags: pendingTag && !tags.includes(pendingTag) ? [...tags, pendingTag] : tags,
+        isFavorite,
+      });
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t(bookmark ? "bookmarks.bookmarkUpdateError" : "bookmarks.bookmarkAddError"));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <WorkspaceDialog
+      mobileSheet busy={busy} onClose={onClose}
+      title={t(bookmark ? "bookmarks.editBookmark" : "bookmarks.addBookmark")}
+      footer={
+        <>
+          {error && <p role="alert" className="mb-2 text-sm text-[var(--danger)] [overflow-wrap:anywhere]">{error}</p>}
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button" aria-pressed={isFavorite} disabled={busy} onClick={() => setIsFavorite(!isFavorite)}
+              className="control-target -ml-2 inline-flex items-center gap-2 rounded-[var(--radius-control)] px-2 text-sm font-medium text-[var(--muted)] hover:bg-[var(--subtle)] aria-pressed:text-[var(--accent)] disabled:opacity-50"
+            >
+              <Star size={18} fill={isFavorite ? "currentColor" : "none"} />{t("bookmarks.isFavorite")}
+            </button>
+            <button type="submit" form={formId} disabled={busy} className="primary-button button-large min-w-28 max-sm:flex-1">
+              {busy && <LoaderCircle size={16} className="motion-safe:animate-spin" />}
+              {busy ? t(bookmark ? "common.updating" : "common.adding") : t(bookmark ? "common.save" : "common.add")}
+            </button>
           </div>
-
-          {favicon.customOpen && (
-            <div className="space-y-2 rounded-xl border border-[var(--rule)] bg-[var(--subtle)] p-2">
-              <input
-                type="url"
-                value={favicon.customUrl}
-                onChange={(e) =>
-                  setFavicon((prev) => ({ ...prev, customUrl: e.target.value }))
-                }
-                placeholder={t("bookmarks.customFaviconPlaceholder")}
-                aria-label={t("bookmarks.customFaviconInput")}
-                className="workspace-input"
+        </>
+      }
+    >
+      <form id={formId} noValidate onSubmit={save}>
+        <fieldset disabled={busy} className="min-w-0 space-y-4">
+          <div>
+            <label htmlFor="bookmark-form-url" className={labelClass}>
+              {t("bookmarks.bookmarkUrl")} <span aria-hidden className="text-[var(--accent)]">*</span>
+            </label>
+            <div className="relative">
+              <IconPreview
+                key={preview} src={preview} saved={preview === savedIcon}
+                onError={() => {
+                  if (preview === autoIcon) setFailedAutoIcon(preview);
+                  else setFailedIcon(preview);
+                }}
               />
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={applyCustomFavicon}
-                  disabled={!favicon.customUrl.trim()}
-                  className="primary-button flex-1"
+              <input
+                id="bookmark-form-url" ref={urlRef} type="url" dir="ltr" autoComplete="url"
+                className={`${urlClass} pl-10`} value={url} placeholder="https://example.com"
+                onChange={event => setUrl(event.target.value)} onBlur={() => setUrlTouched(true)}
+                required aria-invalid={urlTouched && !!urlError} aria-describedby={urlTouched && urlError ? "bookmark-url-error" : undefined}
+              />
+            </div>
+            {urlTouched && urlError && <p id="bookmark-url-error" role="alert" className="mt-1 text-xs text-[var(--danger)]">{urlError}</p>}
+          </div>
+          <div>
+            <label htmlFor="bookmark-form-title" className={labelClass}>{t("bookmarks.bookmarkTitle")}</label>
+            <input
+              id="bookmark-form-title" ref={titleRef} className="workspace-input" value={title ?? defaultTitle}
+              onChange={event => setTitle(event.target.value)} onBlur={() => { if (!title?.trim()) setTitle(undefined); }}
+              placeholder={t("bookmarks.bookmarkTitlePlaceholder")}
+            />
+          </div>
+          {collections.length > 0 && (
+            <div>
+              <label htmlFor="bookmark-form-collection" className={labelClass}>{t("bookmarks.bookmarkCollection")}</label>
+              <div className="relative">
+                <Folder size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
+                <select
+                  id="bookmark-form-collection" className="workspace-input cursor-pointer appearance-none truncate px-10"
+                  value={collection} onChange={event => setCollection(event.target.value)}
                 >
-                  {t("common.apply")}
-                </button>
-                <button
-                  type="button"
-                  onClick={cancelCustomFavicon}
-                  className="tool-button flex-1"
-                >
-                  {t("common.cancel")}
-                </button>
+                  <option value="">{t("collections.noCollectionSelection")}</option>
+                  {collections.map(col => <option key={col.id} value={col.id}>{col.name}</option>)}
+                </select>
+                <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
               </div>
             </div>
           )}
-        </div>
-      )}
-
-      {/* Description */}
-      <div className="space-y-1.5">
-        <label htmlFor="bookmark-form-description" className="block text-xs font-medium text-[var(--muted)]">
-          {t("bookmarks.bookmarkDescription")} ({t("common.optional")})
-        </label>
-        <textarea
-          id="bookmark-form-description"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder={t("bookmarks.bookmarkDescriptionPlaceholder")}
-          rows={3}
-          className="workspace-input resize-none"
-        />
-      </div>
-
-      {/* Collection */}
-      {collections.length > 0 && (
-        <div className="space-y-1.5">
-          <label htmlFor="bookmark-form-collection" className="block text-xs font-medium text-[var(--muted)]">
-            {t("bookmarks.bookmarkCollection")} ({t("common.optional")})
-          </label>
-          <select
-            id="bookmark-form-collection"
-            value={collection}
-            onChange={(e) => setCollection(e.target.value)}
-            className="workspace-input cursor-pointer"
-          >
-            <option value="">{t("collections.noCollectionSelection")}</option>
-            {collections.map((col) => (
-              <option key={col.id} value={col.id}>
-                {col.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-
-      {/* Tags */}
-      <div className="space-y-1.5">
-        <label htmlFor="bookmark-form-tag" className="block text-xs font-medium text-[var(--muted)]">
-          {t("bookmarks.bookmarkTags")} ({t("common.optional")})
-        </label>
-        {tags.length > 0 && (
-          <ul className="flex flex-wrap gap-1.5" aria-label={t("bookmarks.bookmarkTags")}>
-            {tags.map((tag) => (
-              <li
-                key={tag}
-                className="inline-flex max-w-full items-center gap-1 rounded-md bg-[var(--subtle)] pl-2 text-xs text-[var(--muted)]"
-              >
-                <Tag size={12} className="shrink-0" />
-                <span className="min-w-0 [overflow-wrap:anywhere]">{tag}</span>
+          <div>
+            <label htmlFor="bookmark-form-tag" className={labelClass}>{t("bookmarks.bookmarkTags")}</label>
+            <div className="flex flex-wrap items-center gap-1 rounded-[var(--radius-control)] border border-[var(--rule)] px-1 focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[var(--accent)]">
+              {tags.map(tag => (
                 <button
-                  type="button"
-                  onClick={() => setTags((prev) => prev.filter((it) => it !== tag))}
-                  className="control-target flex shrink-0 items-center justify-center rounded-md text-[var(--muted)] transition-colors hover:text-[var(--danger)]"
-                  aria-label={`${t("common.delete")} ${tag}`}
+                  key={tag} type="button" aria-label={`${t("common.delete")} ${tag}`}
+                  className="control-target group flex max-w-full items-center rounded-lg text-[13px] text-[var(--accent)]"
+                  onClick={() => setTags(tags.filter(value => value !== tag))}
                 >
-                  <X size={12} />
+                  <span className="flex min-w-0 items-center gap-1.5 rounded-md bg-[var(--selected)] px-2 py-1 group-hover:text-[var(--danger)]">
+                    <span className="truncate">#{tag}</span><X size={14} className="shrink-0" />
+                  </span>
                 </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="flex gap-2">
-          <input
-            id="bookmark-form-tag"
-            type="text"
-            value={tagInput}
-            onChange={(e) => setTagInput(e.target.value)}
-            onKeyDown={handleTagKey}
-            placeholder={t("bookmarks.tagInputPlaceholder")}
-            className="workspace-input flex-1"
-          />
-          <button
-            type="button"
-            onClick={handleAddTag}
-            disabled={!tagInput.trim()}
-            className="tool-button"
+              ))}
+              <div className="flex min-w-0 flex-[1_1_9rem] items-center">
+                <input
+                  id="bookmark-form-tag" ref={tagRef} value={tagInput} onChange={event => setTagInput(event.target.value)}
+                  onKeyDown={event => {
+                    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                      event.preventDefault();
+                      addTag();
+                    }
+                  }}
+                  className="min-h-[var(--control-size)] min-w-0 flex-1 bg-transparent px-2 text-base outline-none placeholder:text-[var(--muted)] sm:text-sm"
+                  placeholder={t("bookmarks.tagInputPlaceholder")}
+                />
+                {pendingTag && <button type="button" className="icon-button" onClick={addTag} aria-label={t("bookmarks.addTag")}><Plus size={17} /></button>}
+              </div>
+            </div>
+          </div>
+          <details
+            ref={detailsRef} className="group/details scroll-mb-4"
+            onToggle={event => {
+              if (event.currentTarget.open) event.currentTarget.scrollIntoView({ block: "nearest" });
+            }}
           >
-            <Plus size={14} />
-            {t("common.add")}
-          </button>
-        </div>
-      </div>
-
-      <label className="flex min-h-[var(--control-size)] cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--rule)] px-3 py-2.5">
-          <span className="flex items-center gap-2 text-sm text-[var(--ink)]">
-            <Star size={16} className="shrink-0 text-[var(--accent)]" />
-            {t("bookmarks.isFavorite")}
-          </span>
-          <input
-            type="checkbox"
-            checked={isFavorite}
-            onChange={(e) => setIsFavorite(e.target.checked)}
-            className="size-4 shrink-0 accent-[var(--accent)]"
-          />
-      </label>
-      {error && (
-        <p role="alert" className="text-xs text-[var(--danger)]">
-          {error}
-        </p>
-      )}
-
-      {/* Actions */}
-      <div className="flex flex-wrap gap-2 pt-1">
-        <button type="submit" disabled={!canSubmit} className="primary-button button-large flex-1">
-          {busy ? (
-            <>
-              <LoaderCircle size={16} className="motion-safe:animate-spin" />
-              {isEdit ? t("common.updating") : t("common.adding")}
-            </>
-          ) : (
-            isEdit ? t("common.edit") : t("common.add")
-          )}
-        </button>
-      </div>
-    </form>
+            <summary className="control-target flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg text-sm font-medium text-[var(--muted)] hover:text-[var(--ink)] focus-visible:outline-[var(--accent)] [&::-webkit-details-marker]:hidden">
+              {t("bookmarks.descriptionAndIcon")}
+              <ChevronDown size={16} className="transition-transform group-open/details:rotate-180" />
+            </summary>
+            <div className="mt-2 space-y-3">
+              <div>
+                <label htmlFor="bookmark-form-description" className={labelClass}>{t("bookmarks.bookmarkDescription")}</label>
+                <textarea
+                  id="bookmark-form-description" rows={2} className="workspace-input block resize-y" value={description}
+                  onChange={event => setDescription(event.target.value)} placeholder={t("bookmarks.bookmarkDescriptionPlaceholder")}
+                />
+              </div>
+              <div>
+                <label htmlFor="bookmark-form-icon" className={labelClass}>{t("bookmarks.customFaviconInput")}</label>
+                <div className="relative">
+                  <input
+                    id="bookmark-form-icon" ref={iconRef} type="url" dir="ltr" value={customIcon} className={`${urlClass} pr-11`}
+                    placeholder={t("bookmarks.customFaviconPlaceholder")} onBlur={() => setIconTouched(true)}
+                    onChange={event => setIconOverride(event.target.value)} aria-invalid={iconTouched && invalidIcon}
+                    aria-describedby={iconTouched && invalidIcon ? "bookmark-icon-error" : undefined}
+                  />
+                  {customIcon && (
+                    <button type="button" className="icon-button absolute right-0 top-1/2 -translate-y-1/2" onClick={() => setIconOverride("")}
+                      aria-label={t("bookmarks.resetIcon")} title={t("bookmarks.resetIcon")}><X size={16} /></button>
+                  )}
+                </div>
+                {iconTouched && invalidIcon && <p id="bookmark-icon-error" role="alert" className="mt-1 text-xs text-[var(--danger)]">{t("bookmarks.invalidUrlFormat")}</p>}
+              </div>
+            </div>
+          </details>
+        </fieldset>
+      </form>
+    </WorkspaceDialog>
   );
-};
+}

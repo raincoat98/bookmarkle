@@ -1,8 +1,8 @@
-import { ExternalLink, Pencil, RefreshCw, Star, Trash2 } from "lucide-react";
+import { ExternalLink, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { WorkspaceDialog } from "../../common/WorkspaceDialog";
 import { useTranslation } from "react-i18next";
 import type { Bookmark } from "../../../types";
-import { BookmarkIcon, BookmarkMetadata, type BookmarkItemProps } from "./BookmarkItem";
+import { BookmarkIcon, BookmarkMetadata, FavoriteButton, type BookmarkItemProps } from "./BookmarkItem";
 
 interface BookmarkActionSheetProps extends Omit<BookmarkItemProps, "onActions" | "canReorder"> {
   onClose: () => void;
@@ -10,8 +10,6 @@ interface BookmarkActionSheetProps extends Omit<BookmarkItemProps, "onActions" |
   onDelete: (bookmark: Bookmark) => void;
   onRefreshFavicon: (bookmark: Bookmark) => Promise<void>;
 }
-
-const actionClass = "flex min-h-[var(--control-size)] w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-[var(--subtle)] [&>svg]:shrink-0";
 
 export const BookmarkActionSheet = ({
   bookmark,
@@ -26,41 +24,52 @@ export const BookmarkActionSheet = ({
   const { t } = useTranslation();
 
   return (
-    <WorkspaceDialog mobileSheet title={bookmark.title} onClose={onClose}>
-      <div>
-        <div className="space-y-3 border-b border-[var(--rule)] pb-4">
-          <div className="flex items-center gap-3">
-            <BookmarkIcon bookmark={bookmark} faviconLoading={faviconLoading} />
-            <p dir="ltr" title={bookmark.url} className="min-w-0 truncate text-[13px] text-[var(--muted)]">{bookmark.url}</p>
-          </div>
-          <BookmarkMetadata bookmark={bookmark} collections={collections} />
-          {bookmark.tags?.length > 0 && (
-            <p className="text-[13px] text-[var(--muted)] [overflow-wrap:anywhere]">#{bookmark.tags.join(" #")}</p>
-          )}
-        </div>
-        <div className="mt-2 space-y-1">
-          <a className={actionClass} href={bookmark.url} target="_blank" rel="noopener noreferrer" onClick={onClose}>
-            <ExternalLink size={17} /> {t("common.visit")}
-          </a>
-          <button type="button" className={actionClass} onClick={() => { onClose(); onToggleFavorite(bookmark.id, !bookmark.isFavorite); }}>
-            <Star size={17} fill={bookmark.isFavorite ? "currentColor" : "none"} />
-            {bookmark.isFavorite ? t("bookmarks.removeFromFavorites") : t("bookmarks.addToFavorites")}
-          </button>
-          <button type="button" className={actionClass} onClick={() => { onClose(); onEdit(bookmark); }}>
-            <Pencil size={17} /> {t("common.edit")}
-          </button>
+    <WorkspaceDialog
+      mobileSheet title={bookmark.title} onClose={onClose}
+      footer={
+        <div className="flex items-center gap-2">
+          <FavoriteButton bookmark={bookmark} onToggleFavorite={(id, favorite) => {
+            onClose();
+            onToggleFavorite(id, favorite);
+          }} />
           <button
-            type="button"
-            className={actionClass}
-            disabled={faviconLoading}
+            type="button" className="icon-button" title={t("common.delete")} aria-label={t("common.delete")}
+            onClick={() => { onClose(); onDelete(bookmark); }}
+          >
+            <Trash2 size={17} className="text-[var(--danger)]" />
+          </button>
+          <button type="button" className="primary-button ml-auto min-w-28 max-sm:flex-1" onClick={() => { onClose(); onEdit(bookmark); }}>
+            <Pencil size={16} />{t("common.edit")}
+          </button>
+        </div>
+      }
+    >
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <a
+            href={bookmark.url} target="_blank" rel="noopener noreferrer" onClick={onClose}
+            title={bookmark.url} aria-label={`${t("common.visit")}: ${bookmark.url}`}
+            className="control-target flex min-w-0 flex-1 items-center gap-2.5 rounded-lg text-sm text-[var(--accent)] hover:underline"
+          >
+            <BookmarkIcon bookmark={bookmark} faviconLoading={faviconLoading} />
+            <span dir="ltr" className="min-w-0 truncate">{bookmark.url}</span>
+            <ExternalLink size={15} className="shrink-0" />
+          </a>
+          <button
+            type="button" className="icon-button" disabled={faviconLoading}
+            aria-label={t("common.refreshFavicon")} title={t("common.refreshFavicon")}
             onClick={() => { onClose(); void onRefreshFavicon(bookmark); }}
           >
-            <RefreshCw size={17} /> {t("common.refreshFavicon")}
-          </button>
-          <button type="button" className={`${actionClass} text-red-700 dark:text-red-400`} onClick={() => { onClose(); onDelete(bookmark); }}>
-            <Trash2 size={17} /> {t("common.delete")}
+            <RefreshCw size={16} />
           </button>
         </div>
+        {bookmark.description && (
+          <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{bookmark.description}</p>
+        )}
+        <BookmarkMetadata bookmark={bookmark} collections={collections} />
+        {bookmark.tags?.length > 0 && (
+          <p className="text-[13px] text-[var(--muted)] [overflow-wrap:anywhere]">#{bookmark.tags.join(" #")}</p>
+        )}
       </div>
     </WorkspaceDialog>
   );

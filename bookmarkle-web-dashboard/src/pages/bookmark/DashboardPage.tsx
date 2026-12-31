@@ -113,6 +113,7 @@ export const DashboardPage: FC = () => {
         />
         <AddBookmarkModal
           isOpen={dialogs.isAddOpen}
+          initialUrl={dialogs.initialUrl}
           onClose={dialogs.close}
           onAdd={dialogs.handleAdd}
           collections={collections}
