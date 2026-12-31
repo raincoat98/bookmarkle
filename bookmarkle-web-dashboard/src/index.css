@@ -286,7 +286,7 @@
     }
 
     .dashboard-widgets > section:has(> .verse-large) {
-      min-height: 100%;
+      min-height: 88%;
     }
 
     .dashboard-widgets:has(.verse-large)::after {
