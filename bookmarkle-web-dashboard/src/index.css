@@ -290,6 +290,36 @@
     .workspace-page { padding: 32px 36px; }
   }
 
+  /* Reserve room for the optional announcement and the dashboard header.
+     Extra widget rows scroll with the page, not inside the verse. */
+  @media (width < 768px) {
+    main:has(> .dashboard-page .dashboard-widgets .verse-large) {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    .dashboard-page:has(.dashboard-widgets .verse-large) {
+      grid-row: 2;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+
+    .dashboard-widgets:has(.verse-large) {
+      align-content: flex-start;
+    }
+
+    .dashboard-widgets > section:has(> .verse-large) {
+      min-height: 100%;
+    }
+
+    .dashboard-widgets:has(.verse-large)::after {
+      content: "";
+      flex-basis: 100%;
+      height: env(safe-area-inset-bottom);
+    }
+  }
+
   .surface {
     background: var(--panel);
     border: 1px solid var(--rule);

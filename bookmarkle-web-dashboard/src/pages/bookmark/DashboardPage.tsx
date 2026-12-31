@@ -94,7 +94,7 @@ export const DashboardPage: FC = () => {
 
   return (
     <Drawer>
-      <div className="workspace-page">
+      <div className="workspace-page dashboard-page">
         <DashboardOverview
           key={user?.uid}
           bookmarks={bookmarks}

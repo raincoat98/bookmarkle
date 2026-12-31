@@ -124,7 +124,7 @@ export function DashboardOverview({
       )}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={enabledWidgets.map((widget) => widget.id)} strategy={rectSortingStrategy}>
-          <div className="flex flex-wrap gap-4 lg:gap-5">
+          <div className={`flex flex-wrap gap-4 lg:gap-5 ${isEditMode ? "" : "dashboard-widgets"}`}>
             {enabledWidgets.map((widget, index) => (
               <SortableWidget
                 key={widget.id} widget={widget} label={labels[widget.id]}

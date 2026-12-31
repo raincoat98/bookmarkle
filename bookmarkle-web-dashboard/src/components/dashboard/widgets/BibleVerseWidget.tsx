@@ -48,7 +48,7 @@ function loadConfig(): Config {
 const sizes = {
   small: { frame: "min-h-44 px-4 py-3 gap-3", text: "text-base leading-relaxed", gap: "gap-2" },
   medium: { frame: "min-h-56 px-5 py-4 gap-4 sm:px-6", text: "text-lg sm:text-[22px] leading-[1.65]", gap: "gap-3" },
-  large: { frame: "min-h-[268px] sm:min-h-[300px] px-5 py-4 gap-6 sm:px-8 sm:py-5", text: "text-[22px] sm:text-[28px] lg:text-[32px] leading-[1.6]", gap: "gap-5" },
+  large: { frame: "verse-large min-h-[268px] md:min-h-[clamp(380px,50dvh,560px)] px-5 py-4 gap-6 sm:px-8 sm:py-5", text: "text-[22px] sm:text-[28px] lg:text-[32px] leading-[1.6]", gap: "gap-5" },
 };
 
 interface BibleVerseWidgetProps {
