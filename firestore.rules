@@ -31,10 +31,10 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // ─── admins 컬렉션 ────────────────────────────────────────────────
-    // 읽기: 인증된 사용자 (관리자 여부 확인용)
+    // 읽기: 본인 문서 또는 관리자 (다른 관리자 목록 열거 방지)
     // 쓰기: 기존 관리자만
     match /admins/{adminId} {
-      allow read:  if signedIn();
+      allow read:  if isAdmin() || isOwner(adminId);
       allow write: if isAdmin();
     }
 
@@ -46,31 +46,31 @@ service cloud.firestore {
     }
 
     // ─── 북마크 (최상위 flat collection) ──────────────────────────────
-    // list: 인증 필수 (클라이언트는 반드시 where('userId','==',uid) 쿼리 사용)
-    // get/write/delete: 소유자 또는 관리자만
+    // list: 소유자 쿼리(where('userId','==',uid)) 또는 관리자만
+    // get/write/delete: 소유자 또는 관리자만 (update 시 userId 변조 방지)
     match /bookmarks/{bookmarkId} {
-      allow list:   if isAdmin() || signedIn();
+      allow list:   if isAdmin() || isDocOwner();
       allow get:    if isAdmin() || isDocOwner();
       allow create: if isAdmin() || isWritingOwnData();
-      allow update: if isAdmin() || isDocOwner();
+      allow update: if isAdmin() || (isDocOwner() && isWritingOwnData());
       allow delete: if isAdmin() || isDocOwner();
     }
 
     // ─── 컬렉션 (최상위 flat collection) ──────────────────────────────
     match /collections/{collectionId} {
-      allow list:   if isAdmin() || signedIn();
+      allow list:   if isAdmin() || isDocOwner();
       allow get:    if isAdmin() || isDocOwner();
       allow create: if isAdmin() || isWritingOwnData();
-      allow update: if isAdmin() || isDocOwner();
+      allow update: if isAdmin() || (isDocOwner() && isWritingOwnData());
       allow delete: if isAdmin() || isDocOwner();
     }
 
     // ─── 알림 (최상위 flat collection) ────────────────────────────────
     match /notifications/{notificationId} {
-      allow list:   if isAdmin() || signedIn();
+      allow list:   if isAdmin() || isDocOwner();
       allow get:    if isAdmin() || isDocOwner();
       allow create: if isAdmin() || isWritingOwnData();
-      allow update: if isAdmin() || isDocOwner();
+      allow update: if isAdmin() || (isDocOwner() && isWritingOwnData());
       allow delete: if isAdmin() || isDocOwner();
     }
 
@@ -89,12 +89,16 @@ service cloud.firestore {
         allow read, write: if isAdmin() || isOwner(userId);
       }
 
-      // 백업 하위 컬렉션
+      // 백업 하위 컬렉션 (대용량 백업 청크 포함)
       match /backups/{backupId} {
         allow read:   if isAdmin() || isOwner(userId);
         allow create: if isAdmin() || isOwner(userId);
         allow update: if isAdmin() || isOwner(userId);
         allow delete: if isAdmin() || isOwner(userId);
+
+        match /chunks/{chunkId} {
+          allow read, write: if isAdmin() || isOwner(userId);
+        }
       }
 
       // 북마크 하위 컬렉션 (향후 마이그레이션 대비)
