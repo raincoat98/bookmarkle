@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  dashboard:
+    name: Dashboard (Lint, Typecheck, Test, Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bookmarkle-web-dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: bookmarkle-web-dashboard/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc -b --noEmit
+      - run: npm test
+      - run: npm run build
+        env:
+          VITE_FIREBASE_API_KEY: ci-placeholder-api-key
+          VITE_FIREBASE_AUTH_DOMAIN: ci-placeholder.firebaseapp.com
+          VITE_FIREBASE_PROJECT_ID: ci-placeholder
+          VITE_FIREBASE_APP_ID: 1:000000000000:web:0000000000000000
+
+  extension:
+    name: Extension (Test, Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bookmarkle-web-extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: bookmarkle-web-extension/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          FIREBASE_API_KEY: ci-placeholder-api-key
+          FIREBASE_PROJECT_ID: ci-placeholder
