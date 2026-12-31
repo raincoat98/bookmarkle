@@ -22,7 +22,7 @@ interface HeaderProps {
 }
 
 export const Header = ({ showMenuButton = false }: HeaderProps) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
   const { theme, setTheme } = useThemeStore();
@@ -67,20 +67,24 @@ export const Header = ({ showMenuButton = false }: HeaderProps) => {
 
   return (
     <header className="sticky top-0 z-40 h-14 lg:h-[80px] bg-white/80 dark:bg-[#111113]/90 backdrop-blur-md border-b border-gray-100 dark:border-white/[0.06] flex items-center">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-        <div className="flex justify-between items-center">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 w-full">
+        <div className="flex items-center justify-between gap-2">
           {/* 왼쪽: 로고 */}
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-1 sm:gap-2">
             {showMenuButton && (
               <button
+                type="button"
                 onClick={() => setIsDrawerOpen(true)}
-                className="flex items-center justify-center w-10 h-10 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white rounded-lg hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors lg:hidden touch-manipulation"
+                aria-label={t("header.openMenu", {
+                  defaultValue: i18n.resolvedLanguage === "ja" ? "メニューを開く" : i18n.resolvedLanguage === "en" ? "Open menu" : "메뉴 열기",
+                })}
+                className="control-target flex shrink-0 items-center justify-center text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white rounded-lg hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors lg:hidden touch-manipulation"
               >
                 <Menu className="w-5 h-5" />
               </button>
             )}
-            <Link to="/dashboard" className="flex items-center gap-2.5">
-              <img src="/icons/icon.svg" alt="" width="32" height="32" />
+            <Link to="/dashboard" className="control-target flex items-center gap-1 sm:gap-2.5" aria-label={t("common.appName")}>
+              <img src="/icons/icon.svg" alt="" width="32" height="32" className={`shrink-0 ${showMenuButton ? "max-[380px]:hidden" : ""}`} />
               <span className="text-sm font-semibold text-gray-900 dark:text-white tracking-tight">
                 {t("common.appName")}
               </span>
@@ -88,13 +92,13 @@ export const Header = ({ showMenuButton = false }: HeaderProps) => {
           </div>
 
           {/* 오른쪽: 알림, 테마, 사용자 */}
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             {user && <NotificationCenter />}
 
             {/* 테마 토글 */}
             <button
               onClick={toggleTheme}
-              className="flex items-center justify-center w-9 h-9 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white rounded-lg hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
+              className="control-target flex items-center justify-center text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white rounded-lg hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
               aria-label={t("header.themeToggle")}
               title={t("header.currentTheme", {
                 theme:
@@ -113,7 +117,9 @@ export const Header = ({ showMenuButton = false }: HeaderProps) => {
               <div className="relative" ref={menuRef}>
                 <button
                   onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                  className="flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-lg hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
+                  aria-label={user.displayName || t("settings.user")}
+                  aria-expanded={isUserMenuOpen}
+                  className="control-target flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-lg hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
                 >
                   <div className="w-7 h-7 bg-violet-600 rounded-full flex items-center justify-center flex-shrink-0">
                     {user.photoURL ? (
@@ -152,9 +158,9 @@ export const Header = ({ showMenuButton = false }: HeaderProps) => {
                           <Link
                             to="/admin"
                             onClick={() => setIsUserMenuOpen(false)}
-                            className="flex items-center gap-3 px-4 py-2 text-sm text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/[0.06] transition-colors"
+                            className="control-target flex items-center gap-3 px-4 py-2 text-sm text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/[0.06] transition-colors"
                           >
-                            <Shield className="w-4 h-4" />
+                            <Shield className="w-4 h-4 shrink-0" />
                             <span>{t("header.adminDashboard")}</span>
                           </Link>
                         )}
@@ -162,9 +168,9 @@ export const Header = ({ showMenuButton = false }: HeaderProps) => {
                         <Link
                           to="/settings"
                           onClick={() => setIsUserMenuOpen(false)}
-                          className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors"
+                          className="control-target flex items-center gap-3 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors"
                         >
-                          <Settings className="w-4 h-4" />
+                          <Settings className="w-4 h-4 shrink-0" />
                           <span>{t("settings.title")}</span>
                         </Link>
 
@@ -174,9 +180,9 @@ export const Header = ({ showMenuButton = false }: HeaderProps) => {
                             handleLogout();
                           }}
                           disabled={isLoggingOut}
-                          className="w-full flex items-center gap-3 px-4 py-2 text-sm text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/[0.06] disabled:opacity-50 transition-colors"
+                          className="control-target w-full flex items-center gap-3 px-4 py-2 text-sm text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/[0.06] disabled:opacity-50 transition-colors"
                         >
-                          <LogOut className="w-4 h-4" />
+                          <LogOut className="w-4 h-4 shrink-0" />
                           <span>
                             {isLoggingOut ? t("auth.loggingOut") : t("auth.logout")}
                           </span>

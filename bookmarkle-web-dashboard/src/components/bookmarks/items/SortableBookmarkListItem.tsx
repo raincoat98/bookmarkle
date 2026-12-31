@@ -31,7 +31,7 @@ export const SortableBookmarkListItem = ({
         href={bookmark.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="group flex min-w-0 flex-1 items-center gap-2 rounded-lg pl-1 sm:gap-3"
+        className="group flex min-h-[var(--control-size-compact)] min-w-0 flex-1 items-center gap-2 self-stretch rounded-lg pl-1 sm:gap-3"
         title={bookmark.title}
       >
         <BookmarkIcon bookmark={bookmark} faviconLoading={faviconLoading} />

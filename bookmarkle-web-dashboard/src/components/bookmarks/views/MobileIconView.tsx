@@ -39,7 +39,7 @@ const SortableIcon = ({ bookmark, options }: IconProps) => {
   return (
     <div
       ref={setNodeRef}
-      className={`surface relative flex flex-col gap-2 p-2.5 ${isDragging ? "z-10 opacity-80" : ""}`}
+      className={`surface relative flex flex-col gap-2 px-1.5 py-2.5 min-[360px]:px-2.5 ${isDragging ? "z-10 opacity-80" : ""}`}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
       {isEditMode ? (
@@ -53,7 +53,7 @@ const SortableIcon = ({ bookmark, options }: IconProps) => {
             aria-label={`${t("common.delete")}: ${bookmark.title}`}><X size={17} /></button>
         </div>
       ) : (
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-y-1">
           <BookmarkIcon bookmark={bookmark} faviconLoading={!!faviconLoadingStates[bookmark.id]} />
           <BookmarkControls bookmark={bookmark} onToggleFavorite={onToggleFavorite} onActions={onActions} />
         </div>
@@ -61,7 +61,7 @@ const SortableIcon = ({ bookmark, options }: IconProps) => {
       <a
         href={isEditMode ? undefined : bookmark.url}
         target="_blank" rel="noopener noreferrer"
-        className="block min-w-0 flex-1 touch-manipulation select-none rounded-lg text-sm font-medium"
+        className="block min-h-[var(--control-size-compact)] min-w-0 flex-1 touch-manipulation select-none rounded-lg text-sm font-medium"
         title={bookmark.title}
         onContextMenu={(event) => event.preventDefault()}
         onPointerDown={startPress}

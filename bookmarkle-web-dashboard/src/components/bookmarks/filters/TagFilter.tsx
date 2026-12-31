@@ -17,13 +17,13 @@ export function TagChoices({ tags, selectedTag, onSelectTag }: TagFilterProps) {
   return <>
     {tags.length > 8 && (
       <label className="relative mb-2 block">
-        <Search size={16} className="pointer-events-none absolute left-3 top-3 text-[var(--muted)]" />
+        <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
         <input type="search" className="workspace-input pl-9" placeholder={t("common.search")} aria-label={t("bookmarks.filterByTag")} value={query} onChange={(e) => setQuery(e.target.value)} />
       </label>
     )}
     <div className="flex flex-wrap gap-2 p-1 sm:max-h-[32dvh] sm:overflow-y-auto">
       {[null, ...matches].map((tag) => (
-        <button type="button" className="settings-choice min-h-10 max-w-full px-3 py-1.5 text-[13px]" key={tag ?? ""} aria-pressed={selectedTag === tag}
+        <button type="button" className="settings-choice max-w-full px-3 py-1.5 text-[13px]" key={tag ?? ""} aria-pressed={selectedTag === tag}
           onClick={() => { onSelectTag(selectedTag === tag ? null : tag); setQuery(""); }}>
           <span className="truncate">{tag === null ? t("bookmarks.allTags") : `#${tag}`}</span>
         </button>
@@ -43,11 +43,11 @@ export function TagFilter({ tags, selectedTag, onSelectTag }: TagFilterProps) {
         <Tags size={15} />{t("bookmarks.allTags")}<ChevronDown size={14} />
       </button>
       {selectedTag ? (
-        <button type="button" onClick={() => onSelectTag(null)} title={`#${selectedTag}`} className="flex h-9 min-w-0 items-center gap-2 rounded-[10px] bg-[var(--selected)] px-3 font-medium text-[var(--accent)]">
+        <button type="button" onClick={() => onSelectTag(null)} title={`#${selectedTag}`} aria-label={`${t("dashboard.reset")}: #${selectedTag}`} className="control-target flex items-center gap-2 rounded-[10px] bg-[var(--selected)] px-3 font-medium text-[var(--accent)]">
           <span className="truncate">#{selectedTag}</span><X size={14} className="shrink-0" />
         </button>
       ) : tags.slice(0, 5).map((tag) => (
-        <button type="button" key={tag} title={`#${tag}`} onClick={() => onSelectTag(tag)} className="h-9 min-w-0 max-w-40 truncate rounded-lg px-2 text-[var(--muted)] hover:bg-[var(--subtle)] hover:text-[var(--ink)]">
+        <button type="button" key={tag} title={`#${tag}`} onClick={() => onSelectTag(tag)} className="control-target max-w-40 truncate rounded-lg px-2 text-[var(--muted)] hover:bg-[var(--subtle)] hover:text-[var(--ink)]">
           #{tag}
         </button>
       ))}

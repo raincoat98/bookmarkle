@@ -134,7 +134,7 @@ export const LandingPage: React.FC = () => {
             scrolled
               ? "bg-white/85 dark:bg-gray-900/85 backdrop-blur-xl shadow-soft border border-gray-200/60 dark:border-gray-700/60"
               : "bg-white/60 dark:bg-gray-900/60 backdrop-blur-md border border-white/30 dark:border-gray-700/30"
-          } rounded-2xl px-5 py-3 flex items-center justify-between`}
+          } rounded-2xl px-3 sm:px-5 py-3 flex items-center justify-between gap-2`}
         >
           {/* Logo */}
           <div className="flex items-center gap-2">
@@ -151,7 +151,7 @@ export const LandingPage: React.FC = () => {
               <a
                 key={l.href}
                 href={l.href}
-                className="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100/70 dark:hover:bg-gray-800/70 transition-all"
+                className="control-target inline-flex items-center px-4 py-2 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100/70 dark:hover:bg-gray-800/70 transition-all"
               >
                 {l.label}
               </a>
@@ -164,14 +164,14 @@ export const LandingPage: React.FC = () => {
               href={CHROME_STORE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all"
+              className="control-target flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all"
             >
               <Chrome className="w-3.5 h-3.5" />
               Chrome 설치
             </a>
             <button
               onClick={() => navigate("/")}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700 text-white transition-all shadow-sm"
+              className="control-target flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700 text-white transition-all shadow-sm"
             >
               시작하기
               <ArrowRight className="w-3.5 h-3.5" />
@@ -180,9 +180,11 @@ export const LandingPage: React.FC = () => {
 
           {/* Mobile toggle */}
           <button
-            className="md:hidden p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-all"
+            className="control-target inline-flex shrink-0 items-center justify-center md:hidden rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-all"
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label="메뉴"
+            aria-expanded={menuOpen}
+            aria-controls={menuOpen ? "landing-mobile-nav" : undefined}
           >
             {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -190,15 +192,15 @@ export const LandingPage: React.FC = () => {
 
         {/* Mobile menu */}
         {menuOpen && (
-          <div className="md:hidden mt-2 max-w-5xl mx-auto bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl rounded-2xl border border-gray-200/60 dark:border-gray-700/60 shadow-soft p-4 flex flex-col gap-2">
-            <a href="#features" className="px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800 transition-all" onClick={() => setMenuOpen(false)}>기능</a>
-            <a href="#how-it-works" className="px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800 transition-all" onClick={() => setMenuOpen(false)}>사용법</a>
-            <hr className="border-gray-200 dark:border-gray-700" />
-            <a href={CHROME_STORE_URL} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-800 transition-all" onClick={() => setMenuOpen(false)}>
-              <Chrome className="w-4 h-4" /> Chrome 설치
+          <div id="landing-mobile-nav" className="md:hidden mt-2 max-w-5xl max-h-[calc(100dvh-6rem)] overflow-y-auto mx-auto bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl rounded-2xl border border-gray-200/60 dark:border-gray-700/60 shadow-soft p-4 flex flex-col gap-2">
+            <a href="#features" className="control-target flex shrink-0 items-center px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800 transition-all" onClick={() => setMenuOpen(false)}>기능</a>
+            <a href="#how-it-works" className="control-target flex shrink-0 items-center px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800 transition-all" onClick={() => setMenuOpen(false)}>사용법</a>
+            <hr className="shrink-0 border-gray-200 dark:border-gray-700" />
+            <a href={CHROME_STORE_URL} target="_blank" rel="noopener noreferrer" className="control-target flex shrink-0 items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-800 transition-all" onClick={() => setMenuOpen(false)}>
+              <Chrome className="w-4 h-4 shrink-0" /> Chrome 설치
             </a>
-            <button onClick={() => { navigate("/"); setMenuOpen(false); }} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-violet-500 to-purple-600 text-white transition-all">
-              무료로 시작하기 <ArrowRight className="w-4 h-4" />
+            <button onClick={() => { navigate("/"); setMenuOpen(false); }} className="control-target flex shrink-0 items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-violet-500 to-purple-600 text-white transition-all">
+              무료로 시작하기 <ArrowRight className="w-4 h-4 shrink-0" />
             </button>
           </div>
         )}
@@ -237,18 +239,18 @@ export const LandingPage: React.FC = () => {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <button
               onClick={() => navigate("/")}
-              className="group flex items-center gap-2 px-7 py-3.5 rounded-2xl text-base font-semibold bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700 text-white shadow-lg shadow-violet-500/25 hover:shadow-violet-500/40 transition-all duration-300 hover:-translate-y-0.5"
+              className="button-cta group flex max-w-full items-center justify-center gap-2 px-5 py-2 sm:px-7 rounded-2xl font-semibold bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700 text-white shadow-lg shadow-violet-500/25 hover:shadow-violet-500/40 transition-all duration-300 hover:-translate-y-0.5"
             >
               무료로 시작하기
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+              <ArrowRight className="w-4 h-4 shrink-0 group-hover:translate-x-0.5 transition-transform" />
             </button>
             <a
               href={CHROME_STORE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 px-7 py-3.5 rounded-2xl text-base font-semibold bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 transition-all duration-300 hover:-translate-y-0.5"
+              className="button-cta flex max-w-full items-center justify-center gap-2 px-5 py-2 sm:px-7 rounded-2xl font-semibold bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 transition-all duration-300 hover:-translate-y-0.5"
             >
-              <Chrome className="w-4 h-4" />
+              <Chrome className="w-4 h-4 shrink-0" />
               Chrome 설치
             </a>
           </div>
@@ -371,7 +373,7 @@ export const LandingPage: React.FC = () => {
               ctaAnim.inView ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
             }`}
           >
-            <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-violet-600 via-purple-600 to-indigo-700 p-12 md:p-16 text-center">
+            <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-violet-600 via-purple-600 to-indigo-700 px-5 py-12 sm:px-12 md:p-16 text-center">
               {/* Mesh overlay */}
               <div className="absolute inset-0 pointer-events-none" aria-hidden>
                 <div className="absolute top-0 left-1/4 w-64 h-64 rounded-full bg-white/10 blur-3xl" />
@@ -390,18 +392,18 @@ export const LandingPage: React.FC = () => {
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
                   <button
                     onClick={() => navigate("/")}
-                    className="group flex items-center gap-2 px-7 py-3.5 rounded-2xl text-base font-semibold bg-white text-violet-700 hover:bg-violet-50 shadow-lg transition-all duration-300 hover:-translate-y-0.5"
+                    className="button-cta group flex max-w-full items-center justify-center gap-2 px-5 py-2 sm:px-7 rounded-2xl font-semibold bg-white text-violet-700 hover:bg-violet-50 shadow-lg transition-all duration-300 hover:-translate-y-0.5"
                   >
                     무료로 시작하기
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                    <ArrowRight className="w-4 h-4 shrink-0 group-hover:translate-x-0.5 transition-transform" />
                   </button>
                   <a
                     href={CHROME_STORE_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-2 px-7 py-3.5 rounded-2xl text-base font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-all duration-300 hover:-translate-y-0.5 backdrop-blur-sm"
+                    className="button-cta flex max-w-full items-center justify-center gap-2 px-5 py-2 sm:px-7 rounded-2xl font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-all duration-300 hover:-translate-y-0.5 backdrop-blur-sm"
                   >
-                    <Chrome className="w-4 h-4" />
+                    <Chrome className="w-4 h-4 shrink-0" />
                     Chrome 설치
                   </a>
                 </div>
@@ -430,9 +432,9 @@ export const LandingPage: React.FC = () => {
           <p className="text-xs text-gray-400 dark:text-gray-500">
             © 2026 북마클. All rights reserved.
           </p>
-          <div className="flex items-center gap-4 text-xs text-gray-400 dark:text-gray-500">
-            <a href={CHROME_STORE_URL} target="_blank" rel="noopener noreferrer" className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors">Chrome 웹 스토어</a>
-            <button onClick={() => navigate("/")} className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors">로그인</button>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 text-xs text-gray-400 dark:text-gray-500">
+            <a href={CHROME_STORE_URL} target="_blank" rel="noopener noreferrer" className="control-target inline-flex items-center hover:text-gray-700 dark:hover:text-gray-300 transition-colors">Chrome 웹 스토어</a>
+            <button onClick={() => navigate("/")} className="control-target hover:text-gray-700 dark:hover:text-gray-300 transition-colors">로그인</button>
           </div>
         </div>
       </footer>

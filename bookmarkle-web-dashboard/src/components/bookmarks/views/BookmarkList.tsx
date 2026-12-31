@@ -132,12 +132,12 @@ export const BookmarkList = ({
       {wide ? (
         <TagFilter tags={tags} selectedTag={selectedTag} onSelectTag={onSelectTag} />
       ) : (selectedTag || currentSort.field !== "order" || (layout === "icons" && canReorder)) && (
-        <div className="flex items-center gap-2 text-[13px] text-[var(--muted)]">
+        <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--muted)]">
           {currentSort.field !== "order" ? t(currentSort.label) : layout === "icons" && canReorder && (
-            <span className="shrink-0">{editing ? `${t("bookmarks.editMode")} · ${t("common.drag")}` : t("bookmarks.longPressHint")}</span>
+            <span>{editing ? `${t("bookmarks.editMode")} · ${t("common.drag")}` : t("bookmarks.longPressHint")}</span>
           )}
           {selectedTag && (
-            <button type="button" onClick={() => onSelectTag(null)} className="flex min-h-9 min-w-0 items-center gap-2 rounded-lg bg-[var(--selected)] px-3 text-[var(--accent)]">
+            <button type="button" onClick={() => onSelectTag(null)} aria-label={`${t("dashboard.reset")}: #${selectedTag}`} className="control-target flex max-w-full items-center gap-2 rounded-lg bg-[var(--selected)] px-3 text-[var(--accent)]">
               <span className="truncate">#{selectedTag}</span><X size={14} className="shrink-0" />
             </button>
           )}

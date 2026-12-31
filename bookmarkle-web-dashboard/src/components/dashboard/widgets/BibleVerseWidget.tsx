@@ -128,16 +128,18 @@ export function BibleVerseWidget({ size, onResize, font, onFontChange }: BibleVe
         <h2 className="flex items-center gap-2 font-medium text-[13px] sm:text-sm">
           <BookOpen size={16} aria-hidden="true" className="shrink-0" />{t("dashboard.todaysBibleVerse")}
         </h2>
-        <div className="flex -mr-2">
+        <div className="flex -mr-2 shrink-0">
           <button
-            className="grid place-items-center size-10 rounded-lg hover:bg-black/10 active:bg-black/20"
+            className="control-target grid place-items-center rounded-lg hover:bg-black/10 active:bg-black/20"
+            aria-label={t("dashboard.copyVerse")}
             title={t(copied ? "dashboard.copied" : "dashboard.copyVerse")} onClick={copyVerse}
           >
             {copied ? <Check size={17} /> : <Copy size={17} />}
           </button>
           <span className="sr-only" role="status">{copied ? t("dashboard.copied") : ""}</span>
           <button
-            className="grid place-items-center size-10 rounded-lg hover:bg-black/10 active:bg-black/20"
+            className="control-target grid place-items-center rounded-lg hover:bg-black/10 active:bg-black/20"
+            aria-label={t("dashboard.verseSettings")}
             title={t("dashboard.verseSettings")} aria-haspopup="dialog" onClick={() => setEditing(true)}
           >
             <SlidersHorizontal size={17} />
@@ -147,7 +149,7 @@ export function BibleVerseWidget({ size, onResize, font, onFontChange }: BibleVe
 
       <div className={`flex flex-1 flex-col items-center justify-center text-center ${sizes[size].gap}`}>
         <button
-          className={`w-full max-w-[30em] text-balance break-keep [overflow-wrap:anywhere] ${sizes[size].text}`}
+          className={`control-target w-full max-w-[30em] text-balance break-keep [overflow-wrap:anywhere] ${sizes[size].text}`}
           style={{ fontFamily: `var(--font-verse-${font})` }}
           title={t("dashboard.copyVerse")} onClick={copyVerse}
         >
@@ -212,7 +214,7 @@ function VerseSettings({ config, size, font, onApply, onFontChange, onClose }: {
           <div className="flex gap-1 text-sm rounded-xl bg-[var(--subtle)] p-1">
             {(["small", "medium", "large"] as const).map(value => (
               <button type="button" key={value} aria-pressed={nextSize === value} onClick={() => setNextSize(value)}
-                className="flex-1 rounded-lg h-10 hover:text-[var(--accent)] aria-pressed:bg-[var(--panel)] aria-pressed:shadow-sm">
+                className="flex-1 rounded-lg min-h-[var(--control-size)] px-1 hover:text-[var(--accent)] aria-pressed:bg-[var(--panel)] aria-pressed:shadow-sm">
                 {t(`dashboard.${value}`)}
               </button>
             ))}
@@ -223,7 +225,7 @@ function VerseSettings({ config, size, font, onApply, onFontChange, onClose }: {
           <div className="grid grid-cols-2 gap-1 text-sm rounded-xl bg-[var(--subtle)] p-1">
             {(["serif", "myeongjo", "nanum", "sans"] as const).map((id) => (
               <button type="button" key={id} aria-pressed={nextFont === id}
-                className={`rounded-lg h-10 ${nextFont === id ? "bg-[var(--panel)] shadow-sm font-semibold" : "hover:text-[var(--accent)]"}`}
+                className={`rounded-lg min-h-[var(--control-size)] px-1 ${nextFont === id ? "bg-[var(--panel)] shadow-sm font-semibold" : "hover:text-[var(--accent)]"}`}
                 style={{ fontFamily: `var(--font-verse-${id})` }}
                 onClick={() => setNextFont(id)}>
                 {t(`dashboard.verseFont_${id}`)}
@@ -235,8 +237,8 @@ function VerseSettings({ config, size, font, onApply, onFontChange, onClose }: {
           <legend className="text-sm font-medium mb-2">{t("dashboard.verseShape")}</legend>
           <div className="grid grid-cols-4 gap-2">
             {shapeIds.map((id) => (
-              <button type="button" key={id} aria-pressed={draft.shape === id} title={t(shapeLabels[id])}
-                className="relative h-11 overflow-hidden rounded-lg border border-[var(--rule)] hover:opacity-90 aria-pressed:ring-2 ring-[var(--accent)] aria-pressed:border-transparent"
+              <button type="button" key={id} aria-pressed={draft.shape === id} title={t(shapeLabels[id])} aria-label={t(shapeLabels[id])}
+                className="control-target relative overflow-hidden rounded-lg border border-[var(--rule)] hover:opacity-90 aria-pressed:ring-2 ring-[var(--accent)] aria-pressed:border-transparent"
                 style={{ background: "var(--verse-dark)" }}
                 onClick={() => setDraft({ ...draft, shape: id })}>
                 <VerseShape shape={id} />
@@ -250,17 +252,17 @@ function VerseSettings({ config, size, font, onApply, onFontChange, onClose }: {
           <div className="grid grid-cols-3 gap-2">
             {presets.map(id => (
               <button type="button" key={id} aria-label={id} aria-pressed={bg.type === "preset" && bg.id === id}
-                className="h-10 rounded-lg grid place-items-center hover:opacity-90 aria-pressed:ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--panel)]"
+                className="min-h-[var(--control-size)] rounded-lg grid place-items-center hover:opacity-90 aria-pressed:ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--panel)]"
                 style={{ background: `var(--verse-${id})` }} onClick={() => fixed({ type: "preset", id })}>
                 {bg.type === "preset" && bg.id === id && <Check className={id === "paper" ? "text-[var(--ink)]" : "text-white"} size={18} />}
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-2 mt-4">
-            <label className="flex flex-1 items-center gap-2 text-sm cursor-pointer">
+          <div className="flex flex-wrap items-center gap-2 mt-4">
+            <label className="flex flex-[1_0_auto] items-center gap-2 text-sm cursor-pointer">
               <input type="color" aria-label={t("dashboard.verseColor")} value={hexColor.test(color) ? color : "#51469b"}
                 onChange={e => chooseColor(e.target.value)}
-                className={`size-10 shrink-0 rounded-lg bg-transparent cursor-pointer ring-offset-2 ring-offset-[var(--panel)] ${custom ? "ring-2 ring-[var(--accent)]" : ""}`} />
+                className={`size-[var(--control-size)] shrink-0 rounded-lg bg-transparent cursor-pointer ring-offset-2 ring-offset-[var(--panel)] ${custom ? "ring-2 ring-[var(--accent)]" : ""}`} />
               {t("dashboard.verseColor")}
             </label>
             <input aria-label={t("dashboard.verseHex")} className="workspace-input w-28 font-mono" placeholder="#51469B"
@@ -270,13 +272,13 @@ function VerseSettings({ config, size, font, onApply, onFontChange, onClose }: {
           <input type="url" placeholder={t("dashboard.backgroundImage")} aria-label={t("dashboard.backgroundImage")}
             className="workspace-input w-full mt-3" value={bg.type === "image" ? bg.url : ""}
             onChange={e => e.target.value ? fixed({ type: "image", url: e.target.value }) : fixed({ type: "preset", id: "aurora" })} />
-          <label className="mt-4 flex items-center gap-2 text-sm cursor-pointer">
-            <input type="checkbox" checked={behavior === "random"} className="size-4 accent-[var(--accent)]"
+          <label className="control-target mt-4 flex items-center gap-2 text-sm cursor-pointer">
+            <input type="checkbox" checked={behavior === "random"} className="size-4 shrink-0 accent-[var(--accent)]"
               onChange={e => setDraft(e.target.checked ? { ...draft, behavior: "random", bg: randomPreset() } : draft)} />
             {t("dashboard.bgRandom")}
           </label>
         </fieldset>
-        <button className="primary-button w-full min-h-11">{t("common.apply")}</button>
+        <button className="primary-button button-large w-full">{t("common.apply")}</button>
       </form>
     </dialog>
   );

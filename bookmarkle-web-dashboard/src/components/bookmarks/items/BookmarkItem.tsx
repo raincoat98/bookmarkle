@@ -148,7 +148,7 @@ export const DragHandle = ({ bookmark, sortable }: DragHandleProps) => {
       {...sortable.listeners}
       aria-label={`${t("common.drag")}: ${bookmark.title}`}
       title={t("common.drag")}
-      className="icon-button w-7 shrink-0 cursor-grab touch-none opacity-70 hover:opacity-100 active:cursor-grabbing"
+      className="icon-button cursor-grab touch-none opacity-70 hover:opacity-100 active:cursor-grabbing"
     >
       <GripVertical size={16} />
     </button>

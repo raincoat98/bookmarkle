@@ -1,4 +1,7 @@
 :root {
+  --control-target-size: 44px;
+  --control-action-size: 48px;
+  --control-cta-size: 56px;
   --bg-gradient: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #1e40af 100%);
   --card-bg: rgba(13, 21, 50, 0.95);
   --field-bg: rgba(20, 26, 58, 0.9);

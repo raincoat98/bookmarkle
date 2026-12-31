@@ -15,7 +15,6 @@
   border-radius: 16px;
   padding: 24px;
   width: min(90%, 320px);
-  position: relative;
   border: 1px solid rgba(255, 255, 255, 0.08);
   transition: background 0.3s ease, border-color 0.3s ease;
 }
@@ -26,11 +25,20 @@ body.light-theme .language-modal-content {
   backdrop-filter: blur(10px);
 }
 
+.language-modal-content,
+.user-info-modal-content,
+.collection-modal-content {
+  max-height: 90vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
 .modal-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 20px;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 
 .modal-header h2 {
@@ -45,10 +53,6 @@ body.light-theme .language-modal-content {
   border: none;
   color: #fff;
   cursor: pointer;
-  padding: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   transition: opacity 0.2s ease;
 }
 
@@ -63,6 +67,7 @@ body.light-theme .language-modal-content {
 }
 
 .language-option {
+  min-height: var(--control-target-size);
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
@@ -124,7 +129,6 @@ body.light-theme .user-info-modal {
   border-radius: 16px;
   padding: 24px;
   width: min(90%, 420px);
-  position: relative;
   border: 1px solid rgba(255, 255, 255, 0.08);
   transition: background 0.3s ease, border-color 0.3s ease;
 }
@@ -145,9 +149,6 @@ body.light-theme .user-info-modal-content div {
 }
 
 .user-info-modal-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
   background: transparent;
   border: none;
   font-size: 20px;
@@ -188,7 +189,6 @@ body.light-theme .collection-modal {
   border-radius: 16px;
   padding: 24px;
   width: min(90%, 420px);
-  position: relative;
   border: 1px solid rgba(255, 255, 255, 0.08);
   transition: background 0.3s ease, border-color 0.3s ease;
 }
@@ -201,9 +201,6 @@ body.light-theme .collection-modal-content {
 }
 
 .collection-modal-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
   background: transparent;
   border: none;
   font-size: 20px;
@@ -219,7 +216,6 @@ body.light-theme .collection-modal-close {
 .collection-modal-title {
   font-size: 18px;
   font-weight: 600;
-  margin-bottom: 16px;
   color: #fff;
   transition: color 0.3s ease;
 }
@@ -232,8 +228,17 @@ body.light-theme .collection-modal-content label {
   color: rgba(255, 255, 255, 0.85) !important;
 }
 
+.collection-icon-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
 .collection-modal-input {
   width: 100%;
+  min-height: var(--control-action-size);
   padding: 12px;
   border-radius: 12px;
   background: var(--field-bg);
@@ -260,11 +265,16 @@ body.light-theme .collection-modal-input::placeholder {
 
 .collection-modal-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   justify-content: flex-end;
 }
 
 .collection-modal-btn {
+  flex: 0 1 112px;
+  min-width: var(--control-target-size);
+  min-height: var(--control-action-size);
+  overflow-wrap: anywhere;
   padding: 10px 20px;
   border-radius: 10px;
   font-size: 14px;
@@ -330,12 +340,13 @@ body.light-theme .collection-modal-btn-cancel:hover {
 .emoji-picker-container {
   position: relative;
   z-index: 10001;
-  max-width: 90vw;
+  max-width: calc(100vw - 16px);
   max-height: 90vh;
   overflow: auto;
 }
 
 .emoji-picker-container em-emoji-picker {
+  max-height: 90vh;
   --rgb-background: 13, 21, 50;
   --rgb-color: 255, 255, 255;
   --rgb-accent: 194, 137, 255;

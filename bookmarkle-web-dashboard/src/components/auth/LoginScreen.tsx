@@ -327,7 +327,7 @@ export const LoginScreen = () => {
   // Extension 탭이 아니거나 email 모드가 아닌 경우에만 UI 표시
   const shouldShowUI = !isExtensionTab || authModeParam === "email";
 
-  const inputCls = "w-full px-4 py-2.5 bg-gray-50 dark:bg-white/[0.06] border border-gray-200 dark:border-white/[0.08] rounded-xl text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500 dark:focus:border-violet-500 transition-all";
+  const inputCls = "min-h-[var(--control-size)] w-full px-4 py-2.5 bg-gray-50 dark:bg-white/[0.06] border border-gray-200 dark:border-white/[0.08] rounded-xl text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500 dark:focus:border-violet-500 transition-all";
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-violet-50 via-indigo-50/50 to-purple-50 dark:bg-[#0d0d10] dark:bg-none flex items-center justify-center px-4 relative overflow-hidden">
@@ -347,7 +347,7 @@ export const LoginScreen = () => {
         )}
 
         {shouldShowUI && (
-          <div className="bg-white dark:bg-[#111113] border border-gray-200/80 dark:border-white/[0.06] rounded-2xl shadow-xl dark:shadow-2xl p-8">
+          <div className="bg-white dark:bg-[#111113] border border-gray-200/80 dark:border-white/[0.06] rounded-2xl shadow-xl dark:shadow-2xl p-5 sm:p-8">
 
             {/* 로고 */}
             <div className="flex flex-col items-center mb-7">
@@ -362,7 +362,7 @@ export const LoginScreen = () => {
             <button
               onClick={handleGoogleLogin}
               disabled={loading}
-              className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 bg-white hover:bg-gray-50 dark:bg-white dark:hover:bg-gray-100 text-gray-700 font-medium text-sm rounded-xl border border-gray-200 shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed mb-5"
+              className="button-cta w-full flex items-center justify-center gap-2.5 px-4 py-2.5 bg-white hover:bg-gray-50 dark:bg-white dark:hover:bg-gray-100 text-gray-700 font-medium rounded-xl border border-gray-200 shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed mb-5"
             >
               <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -395,6 +395,7 @@ export const LoginScreen = () => {
                   onChange={handleInputChange}
                   required={isSignup}
                   placeholder="사용자명"
+                  aria-label="사용자명"
                   className={inputCls}
                 />
               )}
@@ -405,6 +406,7 @@ export const LoginScreen = () => {
                 onChange={handleInputChange}
                 required
                 placeholder="이메일"
+                aria-label="이메일"
                 className={inputCls}
               />
               <input
@@ -414,6 +416,7 @@ export const LoginScreen = () => {
                 onChange={handleInputChange}
                 required
                 placeholder="비밀번호"
+                aria-label="비밀번호"
                 className={inputCls}
               />
               {isSignup && (
@@ -424,6 +427,7 @@ export const LoginScreen = () => {
                   onChange={handleInputChange}
                   required={isSignup}
                   placeholder="비밀번호 확인"
+                  aria-label="비밀번호 확인"
                   className={inputCls}
                 />
               )}
@@ -431,7 +435,9 @@ export const LoginScreen = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 mt-1 bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow-violet-500/25"
+                aria-label={isSignup ? "가입하기" : "로그인"}
+                aria-busy={loading}
+                className="button-cta w-full py-2.5 mt-1 bg-violet-600 hover:bg-violet-700 text-white font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow-violet-500/25"
               >
                 {loading ? (
                   <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -446,7 +452,7 @@ export const LoginScreen = () => {
               {isSignup ? "이미 계정이 있으신가요?" : "계정이 없으신가요?"}
               <button
                 onClick={toggleMode}
-                className="ml-1.5 text-violet-600 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300 font-medium transition-colors"
+                className="control-target ml-1 inline-flex items-center justify-center px-1 text-violet-600 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300 font-medium transition-colors"
               >
                 {isSignup ? "로그인" : "가입하기"}
               </button>

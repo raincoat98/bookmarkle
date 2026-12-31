@@ -158,7 +158,7 @@ export const LocationSearchModal: React.FC<LocationSearchModalProps> = ({
               searchLocation(event.target.value);
             }}
             placeholder={t("weather.searchPlaceholder")}
-            className="h-10 w-full rounded-lg border border-[var(--rule)] bg-[var(--panel)] pl-9 pr-3 font-normal text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[var(--accent)] disabled:cursor-wait disabled:opacity-60"
+            className="min-h-[var(--control-size)] w-full rounded-lg border border-[var(--rule)] bg-[var(--panel)] pl-9 pr-3 font-normal text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[var(--accent)] disabled:cursor-wait disabled:opacity-60"
           />
           <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--muted)]" />
         </span>
@@ -168,9 +168,9 @@ export const LocationSearchModal: React.FC<LocationSearchModalProps> = ({
         type="button"
         onClick={handleUseCurrentLocation}
         disabled={isSearching || saving}
-        className="tool-button h-10 w-full justify-center gap-2 disabled:cursor-wait disabled:opacity-60"
+        className="tool-button w-full justify-center gap-2 whitespace-normal text-center disabled:cursor-wait disabled:opacity-60"
       >
-        <Navigation size={16} aria-hidden="true" />
+        <Navigation size={16} className="shrink-0" aria-hidden="true" />
         {t("weather.useCurrentLocation")}
       </button>
 
@@ -181,11 +181,11 @@ export const LocationSearchModal: React.FC<LocationSearchModalProps> = ({
       {confirmTimeout && (
         <div className="space-y-3 rounded-lg bg-[var(--subtle)] p-3 text-sm">
           <p>{t("weather.geolocationTimeout")}. {t("weather.useDefaultLocation")}</p>
-          <div className="flex gap-2">
-            <button type="button" onClick={() => setConfirmTimeout(false)} className="tool-button flex-1 justify-center">
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setConfirmTimeout(false)} className="tool-button button-large flex-1 justify-center">
               {t("common.cancel")}
             </button>
-            <button type="button" onClick={handleUseDefaultLocation} className="primary-button flex-1 justify-center">
+            <button type="button" onClick={handleUseDefaultLocation} className="primary-button button-large flex-1 justify-center">
               {t("common.confirm")}
             </button>
           </div>
@@ -204,7 +204,7 @@ export const LocationSearchModal: React.FC<LocationSearchModalProps> = ({
               <button
                 type="button"
                 onClick={() => handleSelectLocation(result)}
-                className="flex w-full items-center gap-3 rounded-lg px-2 py-3 text-left text-sm hover:bg-[var(--subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] active:bg-[var(--selected)]"
+                className="control-target flex w-full items-center gap-3 rounded-lg px-2 py-3 text-left text-sm hover:bg-[var(--subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] active:bg-[var(--selected)]"
               >
                 <MapPin aria-hidden="true" size={16} className="shrink-0 text-[var(--muted)]" />
                 <span className="min-w-0 font-medium [overflow-wrap:anywhere]">

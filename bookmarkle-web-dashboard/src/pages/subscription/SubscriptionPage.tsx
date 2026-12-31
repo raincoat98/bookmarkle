@@ -25,9 +25,9 @@ export const SubscriptionPage: React.FC = () => {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
           <Link
             to="/dashboard"
-            className="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 mb-6"
+            className="control-target inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 mb-6"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 shrink-0" />
             대시보드로
           </Link>
 
@@ -45,7 +45,7 @@ export const SubscriptionPage: React.FC = () => {
 
           {/* 결제 주기 토글 */}
           <div className="flex justify-center mb-8">
-            <div className="inline-flex p-1 rounded-xl bg-gray-100 dark:bg-white/[0.05]">
+            <div className="inline-flex flex-wrap p-1 rounded-xl bg-gray-100 dark:bg-white/[0.05]">
               {CYCLES.map((c) => {
                 const active = cycle === c;
                 const info = PREMIUM_PRICING[c];
@@ -53,7 +53,8 @@ export const SubscriptionPage: React.FC = () => {
                   <button
                     key={c}
                     onClick={() => setCycle(c)}
-                    className={`relative px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    aria-pressed={active}
+                    className={`control-target px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                       active
                         ? "bg-white dark:bg-white/[0.12] text-violet-600 dark:text-violet-400 shadow-sm"
                         : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
@@ -194,7 +195,7 @@ const PlanCard: React.FC<PlanCardProps> = ({
 
       <button
         disabled={ctaDisabled}
-        className={`w-full py-2.5 px-4 rounded-xl text-sm font-medium transition-colors disabled:cursor-not-allowed ${
+        className={`button-cta w-full py-2.5 px-4 rounded-xl font-medium transition-colors disabled:cursor-not-allowed ${
           highlighted
             ? "bg-violet-600 hover:bg-violet-700 text-white disabled:bg-violet-300 dark:disabled:bg-violet-500/40"
             : "bg-gray-100 dark:bg-white/[0.06] text-gray-700 dark:text-gray-300 disabled:opacity-60"

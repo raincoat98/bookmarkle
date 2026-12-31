@@ -13,26 +13,28 @@ export const WeatherWidget: React.FC = () => {
   const forecastTitle = `${t("weather.hourlyWeather")} · ${t("weather.weeklyWeather")}`;
 
   return (
-    <div className="relative min-w-0 self-center text-[var(--ink)] [container-type:inline-size]">
+    <div className="relative min-w-0 self-center text-[var(--ink)] [container-type:inline-size] [--weather-actions-width:calc(2*var(--control-size-compact)_+_0.25rem)]">
       {weather ? (
         <button
           type="button"
           aria-haspopup="dialog"
           title={forecastTitle}
           onClick={() => setModal("forecast")}
-          className="group block w-full rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
+          className="control-target group block w-full rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
         >
           <span className="sr-only">{forecastTitle}</span>
           <span className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3">
-            <span className="row-span-2 grid size-12 place-items-center rounded-2xl bg-[var(--subtle)]">
-              <WeatherIcon code={weather.icon} size={28} />
-            </span>
-            <span className="flex h-9 min-w-0 items-center gap-1.5 pr-[4.5rem] text-sm font-medium">
-              <MapPin aria-hidden="true" size={14} className="shrink-0 text-[var(--muted)]" />
-              <span className="truncate" title={weather.city}>{weather.city}</span>
+            <span className="col-span-2 row-start-1 flex min-h-[var(--control-size-compact)] min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 py-1 pr-[var(--weather-actions-width)] text-sm font-medium [@container(min-width:24rem)]:col-span-1 [@container(min-width:24rem)]:col-start-2">
+              <span className="flex min-w-0 items-start gap-1.5">
+                <MapPin aria-hidden="true" size={14} className="mt-0.5 shrink-0 text-[var(--muted)]" />
+                <span className="[overflow-wrap:anywhere]">{weather.city}</span>
+              </span>
               {weather.isSample && <SampleLabel />}
             </span>
-            <span className="flex min-h-9 items-center gap-2">
+            <span className="col-start-1 row-start-2 grid size-12 place-items-center rounded-2xl bg-[var(--subtle)] [@container(min-width:24rem)]:row-span-2 [@container(min-width:24rem)]:row-start-1">
+              <WeatherIcon code={weather.icon} size={28} />
+            </span>
+            <span className="col-start-2 row-start-2 flex min-h-9 items-center gap-2">
               <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 gap-y-1">
                 <span className="whitespace-nowrap text-[32px] font-semibold leading-none tracking-tight tabular-nums">
                   {weather.temperature}<span className="ml-0.5 text-base font-medium text-[var(--muted)]">°C</span>
@@ -65,7 +67,7 @@ export const WeatherWidget: React.FC = () => {
           </span>
         </button>
       ) : (
-        <div className="flex min-h-[109px] items-center gap-3 pt-5 text-sm text-[var(--muted)]" role="status">
+        <div className="flex min-h-[109px] items-center gap-3 pt-[var(--control-size-compact)] text-sm text-[var(--muted)]" role="status">
           <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[var(--subtle)]">
             <Cloud size={24} aria-hidden="true" />
           </span>

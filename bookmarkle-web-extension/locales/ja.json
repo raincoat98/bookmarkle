@@ -1,5 +1,6 @@
 {
   "menu": {
+    "label": "メニュー",
     "userInfo": "ユーザー情報",
     "lightMode": "ライトモード",
     "darkMode": "ダークモード",
@@ -21,6 +22,7 @@
     "collection": "コレクション",
     "memo": "メモ",
     "tag": "タグ",
+    "removeTag": "タグを削除:",
     "optional": "（オプション）",
     "memoPlaceholder": "このページについてのメモを書いてください...",
     "tagPlaceholder": "Enterキーでタグを追加（カンマ区切り）",
@@ -42,7 +44,6 @@
     "iconPlaceholder": "📁",
     "createNew": "新規作成:",
     "refresh": "更新",
-    "manageOnWeb": "ウェブでコレクションを管理",
     "selectEmoji": "絵文字を選択"
   },
   "user": {

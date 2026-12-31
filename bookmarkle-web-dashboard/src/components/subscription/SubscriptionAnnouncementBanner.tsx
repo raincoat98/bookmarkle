@@ -56,10 +56,10 @@ const SubscriptionAnnouncementBannerInner: React.FC<Props> = ({
         <p className="text-center">{t("premium.pricing.launchAnnouncement")}</p>
         <Link
           to="/subscription"
-          className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-lg font-medium text-[var(--accent)] underline-offset-4 hover:underline"
+          className="control-target inline-flex max-w-full items-center gap-1 rounded-lg font-medium text-[var(--accent)] underline-offset-4 hover:underline"
         >
           {t("premium.subscription.banner.viewDetails")}
-          <ArrowRight size={14} aria-hidden />
+          <ArrowRight size={14} className="shrink-0" aria-hidden />
         </Link>
       </div>
       <button

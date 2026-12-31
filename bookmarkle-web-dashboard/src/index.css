@@ -29,25 +29,6 @@
 }
 
 @layer components {
-  /* 현대적인 버튼 스타일 */
-  .btn-primary {
-    @apply bg-violet-600 hover:bg-violet-700
-           text-white font-medium py-2.5 px-5 rounded-lg transition-colors duration-150
-           shadow-sm;
-  }
-
-  .btn-secondary {
-    @apply bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700
-           text-gray-800 dark:text-gray-200 font-medium py-2.5 px-5 rounded-lg
-           transition-colors duration-150 border border-gray-200 dark:border-gray-700;
-  }
-
-  .btn-ghost {
-    @apply bg-transparent hover:bg-white/10 dark:hover:bg-gray-800/10 
-           text-gray-700 dark:text-gray-300 font-medium py-2 px-4 rounded-xl 
-           transition-all duration-200 backdrop-blur-sm;
-  }
-
   /* 글래스모피즘 카드 */
   .card {
     @apply bg-white dark:bg-gray-800/90 rounded-xl
@@ -58,11 +39,6 @@
   .card-glass {
     @apply bg-white dark:bg-gray-800/90 rounded-xl
            shadow-sm border border-gray-200/80 dark:border-white/[0.06];
-  }
-
-  /* 모바일 터치 최적화 */
-  .btn-touch {
-    @apply min-h-[44px] min-w-[44px] flex items-center justify-center;
   }
 
   /* 스크롤바 숨기기 */
@@ -328,12 +304,20 @@
   }
 
   .tool-button, .primary-button, .danger-button, .icon-button {
-    @apply inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap text-sm font-medium;
-    min-height: 36px;
-    padding: 0 12px;
+    @apply inline-flex shrink-0 items-center justify-center gap-2 text-center text-sm font-medium leading-5;
+    min-width: var(--control-size-compact);
+    min-height: var(--control-size);
+    max-width: 100%;
+    padding: 0.375rem 0.75rem;
     border-radius: var(--radius-control);
     color: var(--muted);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
     transition: background-color 120ms, color 120ms;
+  }
+
+  :is(.tool-button, .primary-button, .danger-button, .icon-button) > svg {
+    flex-shrink: 0;
   }
 
   .tool-button {
@@ -342,30 +326,35 @@
     border: 1px solid var(--rule);
   }
 
+  .control-target, .icon-button {
+    min-width: var(--control-size-compact);
+    min-height: var(--control-size-compact);
+  }
+
   .icon-button {
-    width: 36px;
+    width: var(--control-size-compact);
     padding: 0;
   }
 
-  .icon-button:hover, .tool-button:hover {
+  :is(.icon-button, .tool-button):not(:disabled):is(:hover, :active) {
     background: var(--subtle);
     color: var(--ink);
   }
 
   .primary-button, .danger-button {
-    min-height: 38px;
-    padding: 0 16px;
+    padding-inline: 1rem;
     background: var(--action);
     color: var(--on-action);
   }
 
-  .primary-button:hover { background: color-mix(in oklch, var(--action), black 12%); }
+  .primary-button:not(:disabled):is(:hover, :active) { background: color-mix(in oklch, var(--action), black 12%); }
   .danger-button { background: var(--danger-fill); }
-  .danger-button:hover { background: color-mix(in oklch, var(--danger-fill), black 12%); }
+  .danger-button:not(:disabled):is(:hover, :active) { background: color-mix(in oklch, var(--danger-fill), black 12%); }
   :is(.tool-button, .icon-button, .primary-button, .danger-button):disabled { cursor: not-allowed; opacity: 0.45; }
 
   .workspace-input {
-    @apply min-h-[42px] w-full min-w-0 border px-3 py-2 text-base sm:text-sm;
+    @apply w-full min-w-0 border px-3 py-2 text-base sm:text-sm;
+    min-height: var(--control-size);
     color: var(--ink);
     background: var(--panel);
     border-color: var(--rule);
@@ -383,7 +372,9 @@
   .settings-heading > svg { color: var(--muted); flex-shrink: 0; }
 
   .settings-choice {
-    @apply flex min-w-0 items-center gap-2 rounded-xl border p-3 text-sm font-medium;
+    @apply flex items-center gap-2 rounded-xl border p-3 text-sm font-medium;
+    min-width: var(--control-size-compact);
+    min-height: var(--control-size);
     border-color: var(--rule);
   }
   .settings-choice:hover { background: var(--subtle); }
@@ -393,7 +384,18 @@
     border-color: var(--accent);
   }
 
-  .workspace :where(button, a, [tabindex], select):focus-visible {
+  .button-large {
+    min-height: var(--control-size-large);
+    font-size: 0.9375rem;
+  }
+
+  .button-cta {
+    min-height: var(--control-size-cta);
+    font-size: 1rem;
+  }
+
+  .workspace :where(button, a, [tabindex], select):focus-visible,
+  :where(.tool-button, .primary-button, .danger-button, .icon-button, .control-target, .button-large, .button-cta):focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }

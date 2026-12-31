@@ -174,10 +174,10 @@ export function CollectionForm({
           </p>
         )}
 
-        <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-end">
+        <div className="flex flex-col-reverse gap-2 pt-1 sm:ml-auto sm:grid sm:w-64 sm:grid-cols-2">
           <button
             type="button"
-            className="tool-button sm:w-auto"
+            className="tool-button button-large whitespace-normal text-center"
             onClick={onCancel}
             disabled={loading}
           >
@@ -185,7 +185,7 @@ export function CollectionForm({
           </button>
           <button
             type="submit"
-            className="primary-button sm:w-auto"
+            className="primary-button button-large whitespace-normal text-center"
             disabled={!canSubmit}
           >
             {loading ? t("common.processing") : submitLabel}

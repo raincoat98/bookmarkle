@@ -11,7 +11,7 @@ interface BookmarkActionSheetProps extends Omit<BookmarkItemProps, "onActions" |
   onRefreshFavicon: (bookmark: Bookmark) => Promise<void>;
 }
 
-const actionClass = "flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-[var(--subtle)]";
+const actionClass = "flex min-h-[var(--control-size)] w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-[var(--subtle)] [&>svg]:shrink-0";
 
 export const BookmarkActionSheet = ({
   bookmark,

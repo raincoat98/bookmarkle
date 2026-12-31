@@ -128,6 +128,7 @@ export const SubscriptionFeatureSettings: React.FC = () => {
                   </p>
                 </div>
                 <Switch
+                  label="베타 모드"
                   checked={flags.beta}
                   onChange={(v) => toggle("beta", v)}
                 />
@@ -159,6 +160,7 @@ export const SubscriptionFeatureSettings: React.FC = () => {
                       </p>
                     </div>
                     <Switch
+                      label={label}
                       checked={flags[key]}
                       disabled={disabled}
                       onChange={(v) => toggle(key, v)}
@@ -193,9 +195,9 @@ export const SubscriptionFeatureSettings: React.FC = () => {
           </PreviewButton>
           <button
             onClick={resetLocalState}
-            className="inline-flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-400 hover:underline"
+            className="control-target inline-flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-400 hover:underline"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-3.5 h-3.5 shrink-0" />
             로컬 상태 초기화
           </button>
         </div>
@@ -217,14 +219,16 @@ export const SubscriptionFeatureSettings: React.FC = () => {
         />
       )}
       {previewKind === "earlyUser" && (
-        <div className="relative">
+        <div>
+          <div className="flex justify-end">
+            <button
+              onClick={() => setPreviewKind(null)}
+              className="control-target text-xs text-gray-500 hover:underline"
+            >
+              닫기
+            </button>
+          </div>
           <EarlyUserBenefits user={user} forceShow />
-          <button
-            onClick={() => setPreviewKind(null)}
-            className="absolute top-2 right-2 text-xs text-gray-500 hover:underline"
-          >
-            닫기
-          </button>
         </div>
       )}
     </div>
@@ -232,22 +236,23 @@ export const SubscriptionFeatureSettings: React.FC = () => {
 };
 
 const Switch: React.FC<{
+  label: string;
   checked: boolean;
   disabled?: boolean;
   onChange: (v: boolean) => void;
-}> = ({ checked, disabled, onChange }) => (
+}> = ({ label, checked, disabled, onChange }) => (
   <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-label={label}
     onClick={() => onChange(!checked)}
     disabled={disabled}
-    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors flex-shrink-0 disabled:cursor-not-allowed ${
-      checked ? "bg-violet-600" : "bg-gray-300 dark:bg-white/[0.12]"
-    }`}
+    className="inline-flex min-h-[var(--control-size)] w-11 shrink-0 items-center rounded-full disabled:cursor-not-allowed"
   >
-    <span
-      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-        checked ? "translate-x-6" : "translate-x-1"
-      }`}
-    />
+    <span className={`flex h-6 w-full items-center rounded-full transition-colors ${checked ? "bg-violet-600" : "bg-gray-300 dark:bg-white/[0.12]"}`}>
+      <span className={`h-4 w-4 rounded-full bg-white transition-transform ${checked ? "translate-x-6" : "translate-x-1"}`} />
+    </span>
   </button>
 );
 
@@ -275,9 +280,9 @@ const PreviewButton: React.FC<{
 }> = ({ onClick, children }) => (
   <button
     onClick={onClick}
-    className="inline-flex items-center gap-1.5 text-xs text-violet-600 dark:text-violet-400 hover:underline"
+    className="control-target inline-flex items-center gap-1.5 text-xs text-violet-600 dark:text-violet-400 hover:underline"
   >
-    <Eye className="w-3.5 h-3.5" />
+    <Eye className="w-3.5 h-3.5 shrink-0" />
     {children}
   </button>
 );

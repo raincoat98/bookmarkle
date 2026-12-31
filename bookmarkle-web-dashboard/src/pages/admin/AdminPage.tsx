@@ -32,27 +32,29 @@ export function AdminPage() {
 
         {/* 탭 네비게이션 */}
         <div className="mb-4 sm:mb-6 border-b border-gray-200 dark:border-white/[0.06]">
-          <nav className="flex space-x-1">
+          <nav className="flex flex-wrap gap-1">
             <button
               onClick={() => setActiveTab("users")}
-              className={`flex items-center space-x-2 px-3 sm:px-4 py-2.5 sm:py-3 text-sm font-medium rounded-t-lg transition-all duration-200 ${
+              aria-pressed={activeTab === "users"}
+              className={`control-target flex max-w-full items-center gap-2 px-3 sm:px-4 py-2 text-sm font-medium rounded-t-lg transition-all duration-200 ${
                 activeTab === "users"
                   ? "bg-white dark:bg-[#111113] text-violet-600 dark:text-violet-400 border-b-2 border-violet-600 dark:border-violet-400 -mb-px"
                   : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/[0.05]"
               }`}
             >
-              <Users className="w-4 h-4" />
+              <Users className="w-4 h-4 shrink-0" />
               <span>{t("admin.users")}</span>
             </button>
             <button
               onClick={() => setActiveTab("subscription")}
-              className={`flex items-center space-x-2 px-3 sm:px-4 py-2.5 sm:py-3 text-sm font-medium rounded-t-lg transition-all duration-200 ${
+              aria-pressed={activeTab === "subscription"}
+              className={`control-target flex max-w-full items-center gap-2 px-3 sm:px-4 py-2 text-sm font-medium rounded-t-lg transition-all duration-200 ${
                 activeTab === "subscription"
                   ? "bg-white dark:bg-[#111113] text-violet-600 dark:text-violet-400 border-b-2 border-violet-600 dark:border-violet-400 -mb-px"
                   : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/[0.05]"
               }`}
             >
-              <Settings className="w-4 h-4" />
+              <Settings className="w-4 h-4 shrink-0" />
               <span>{t("premium.settings.subscriptionFeatureSettings")}</span>
             </button>
           </nav>

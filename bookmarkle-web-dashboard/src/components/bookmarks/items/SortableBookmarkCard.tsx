@@ -27,20 +27,20 @@ export const SortableBookmarkCard = ({
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={`surface relative flex min-w-0 flex-col gap-3 px-4 pb-3 pt-4 hover:border-[var(--muted)] ${isDragging ? "z-10 opacity-80" : ""}`}
     >
-      <a
-        href={bookmark.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group flex min-w-0 items-start gap-3 rounded-lg pr-[4.25rem]"
-        title={bookmark.title}
-      >
-        <BookmarkIcon bookmark={bookmark} faviconLoading={faviconLoading} />
-        <div className="min-w-0">
-          <h2 className="line-clamp-2 text-[15px] font-semibold leading-5 [overflow-wrap:anywhere] group-hover:text-[var(--accent)]">{bookmark.title}</h2>
-          <BookmarkSite bookmark={bookmark} />
-        </div>
-      </a>
-      <div className="absolute right-2 top-4">
+      <div className="-mr-2 flex items-start gap-2">
+        <a
+          href={bookmark.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group flex min-h-[var(--control-size-compact)] min-w-0 flex-1 items-start gap-3 rounded-lg"
+          title={bookmark.title}
+        >
+          <BookmarkIcon bookmark={bookmark} faviconLoading={faviconLoading} />
+          <div className="min-w-0">
+            <h2 className="line-clamp-2 text-[15px] font-semibold leading-5 [overflow-wrap:anywhere] group-hover:text-[var(--accent)]">{bookmark.title}</h2>
+            <BookmarkSite bookmark={bookmark} />
+          </div>
+        </a>
         <BookmarkControls bookmark={bookmark} onToggleFavorite={onToggleFavorite} onActions={onActions} />
       </div>
       {bookmark.description && (

@@ -25,13 +25,13 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
       {/* 에러 메시지 */}
       {error && (
         <div className="mb-4 sm:mb-6 p-3 sm:p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
-          <div className="flex items-center justify-between gap-4">
-            <p className="text-sm text-red-800 dark:text-red-200 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-red-800 dark:text-red-200 min-w-0 flex-[1_1_12rem] [overflow-wrap:anywhere]">
               {error}
             </p>
             <button
               onClick={onRefetch}
-              className="text-sm text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 font-medium whitespace-nowrap"
+              className="control-target px-2 text-sm text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 font-medium whitespace-nowrap"
             >
               {t("admin.retry")}
             </button>

@@ -40,9 +40,9 @@ export const BookmarkListHeader = ({
     <button
       key={mode} type="button" onClick={() => onViewModeChange(mode)}
       title={t(label)} aria-label={t(label)} aria-pressed={viewMode === mode}
-      className={wide ? "icon-button aria-pressed:bg-[var(--selected)] aria-pressed:text-[var(--accent)]" : "settings-choice flex-1 justify-center px-1"}
+      className={wide ? "icon-button aria-pressed:bg-[var(--selected)] aria-pressed:text-[var(--accent)]" : "settings-choice flex-1 justify-center px-2 py-1.5"}
     >
-      <Icon size={17} />{!wide && t(label)}
+      <Icon size={17} className="shrink-0" />{!wide && t(label)}
     </button>
   ));
 
@@ -61,13 +61,13 @@ export const BookmarkListHeader = ({
         {children}
         {onToggleEditMode && (
           <button type="button" onClick={onToggleEditMode} aria-pressed={isEditMode} aria-label={editLabel} title={editLabel}
-            className={isEditMode ? "primary-button px-2" : "tool-button px-2"}>
+            className={`${isEditMode ? "primary-button" : "tool-button"} min-w-[var(--control-size)] px-0`}>
             {isEditMode ? <Check size={15} /> : <Pencil size={15} />}
           </button>
         )}
         {wide ? <>
           <BookmarkSort currentSort={currentSort} onSortChange={onSortChange} />
-          <div className="flex rounded-xl border border-[var(--rule)] bg-[var(--panel)] p-0.5">{viewButtons}</div>
+          <div className="flex min-h-[var(--control-size)] items-center rounded-xl bg-[var(--panel)] ring-1 ring-inset ring-[var(--rule)]">{viewButtons}</div>
         </> : <>
           <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="tool-button px-2.5">
             <SlidersHorizontal size={16} />{t("bookmarks.viewOptions")}
@@ -77,7 +77,7 @@ export const BookmarkListHeader = ({
               mobileSheet
               title={t("bookmarks.viewOptions")}
               onClose={() => setOpen(false)}
-              footer={<button className="primary-button min-h-11 w-full" onClick={() => setOpen(false)}>{t("common.done")}</button>}
+              footer={<button type="button" className="primary-button button-large w-full" onClick={() => setOpen(false)}>{t("common.done")}</button>}
             >
               <div className="flex gap-2">{viewButtons}</div>
               <fieldset className="mt-5 min-w-0">
@@ -85,7 +85,7 @@ export const BookmarkListHeader = ({
                 <div className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--subtle)] p-1">
                   {bookmarkSortOptions.map((option) => (
                     <button key={option.label} type="button" aria-pressed={option === currentSort} onClick={() => onSortChange(option)}
-                      className="flex min-h-10 items-center justify-between gap-1 rounded-lg px-2 text-left text-[13px] text-[var(--muted)] aria-pressed:bg-[var(--panel)] aria-pressed:font-semibold aria-pressed:text-[var(--accent)]">
+                      className="flex min-h-[var(--control-size)] items-center justify-between gap-1 rounded-lg px-2 text-left text-[13px] text-[var(--muted)] aria-pressed:bg-[var(--panel)] aria-pressed:font-semibold aria-pressed:text-[var(--accent)]">
                       {t(option.label)}{option === currentSort && <Check className="shrink-0" size={15} />}
                     </button>
                   ))}

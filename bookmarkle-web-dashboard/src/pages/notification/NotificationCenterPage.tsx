@@ -61,19 +61,24 @@ const TYPE_STYLE: Record<string, { bg: string; icon: React.ReactNode }> = {
 };
 
 interface ToggleProps {
+  label: string;
   enabled: boolean | null;
   disabled?: boolean;
   onChange: () => void;
 }
-const Toggle: React.FC<ToggleProps> = ({ enabled, disabled, onChange }) => (
+const Toggle: React.FC<ToggleProps> = ({ label, enabled, disabled, onChange }) => (
   <button
+    type="button"
+    role="switch"
+    aria-checked={enabled === true}
+    aria-label={label}
     onClick={onChange}
     disabled={disabled || enabled === null}
-    className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors duration-75 ${
-      enabled ? "bg-violet-600" : "bg-gray-200 dark:bg-white/[0.08]"
-    } disabled:opacity-40 disabled:cursor-not-allowed`}
+    className="inline-flex min-h-[var(--control-size)] w-11 shrink-0 items-center rounded-full disabled:opacity-40 disabled:cursor-not-allowed"
   >
-    <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform duration-200 ${enabled ? "translate-x-6" : "translate-x-1"}`} />
+    <span className={`flex h-6 w-full items-center rounded-full transition-colors duration-75 ${enabled ? "bg-violet-600" : "bg-gray-200 dark:bg-white/[0.08]"}`}>
+      <span className={`h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${enabled ? "translate-x-6" : "translate-x-1"}`} />
+    </span>
   </button>
 );
 
@@ -246,7 +251,8 @@ export const NotificationCenterPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => navigate(-1)}
-                  className="p-1.5 rounded-lg text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/[0.08] transition-colors"
+                  aria-label={t("common.back")}
+                  className="control-target inline-flex shrink-0 items-center justify-center rounded-lg text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/[0.08] transition-colors"
                 >
                   <ArrowLeft className="w-4 h-4" />
                 </button>
@@ -277,8 +283,8 @@ export const NotificationCenterPage: React.FC = () => {
             <div className="divide-y divide-gray-50 dark:divide-white/[0.04] px-2 pb-2">
 
               {/* 북마크 알림 */}
-              <div className="flex items-center justify-between px-3 py-3 rounded-xl hover:bg-gray-50 dark:hover:bg-white/[0.03] transition-colors">
-                <div className="flex items-center gap-3">
+              <div className="flex items-center justify-between gap-2 px-3 py-3 rounded-xl hover:bg-gray-50 dark:hover:bg-white/[0.03] transition-colors">
+                <div className="flex min-w-0 items-center gap-3">
                   <div className="w-8 h-8 rounded-xl bg-violet-50 dark:bg-violet-500/10 flex items-center justify-center flex-shrink-0">
                     <Bell className="w-4 h-4 text-violet-600 dark:text-violet-400" />
                   </div>
@@ -291,12 +297,12 @@ export const NotificationCenterPage: React.FC = () => {
                     </p>
                   </div>
                 </div>
-                <Toggle enabled={notificationsEnabled} onChange={handleNotificationToggle} />
+                <Toggle label={t("notifications.bookmarkNotifications")} enabled={notificationsEnabled} onChange={handleNotificationToggle} />
               </div>
 
               {/* 시스템 알림 */}
-              <div className="flex items-center justify-between px-3 py-3 rounded-xl hover:bg-gray-50 dark:hover:bg-white/[0.03] transition-colors">
-                <div className="flex items-center gap-3">
+              <div className="flex items-center justify-between gap-2 px-3 py-3 rounded-xl hover:bg-gray-50 dark:hover:bg-white/[0.03] transition-colors">
+                <div className="flex min-w-0 items-center gap-3">
                   <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center flex-shrink-0">
                     <Monitor className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                   </div>
@@ -315,6 +321,7 @@ export const NotificationCenterPage: React.FC = () => {
                   </div>
                 </div>
                 <Toggle
+                  label={t("notifications.systemNotifications")}
                   enabled={systemNotificationsEnabled}
                   disabled={!notificationsEnabled || browserPermission.denied}
                   onChange={handleSystemNotificationToggle}
@@ -328,13 +335,14 @@ export const NotificationCenterPage: React.FC = () => {
           <div className="bg-white dark:bg-[#111113] rounded-2xl border border-gray-100 dark:border-white/[0.06] overflow-hidden">
 
             {/* 탭 + 액션 헤더 */}
-            <div className="px-4 py-3 flex items-center justify-between gap-3">
-              <div className="flex gap-1 p-1 bg-gray-50 dark:bg-white/[0.04] rounded-xl">
+            <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1 p-1 bg-gray-50 dark:bg-white/[0.04] rounded-xl">
                 {(["all", "unread"] as FilterTab[]).map(tab => (
                   <button
                     key={tab}
                     onClick={() => setActiveTab(tab)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 ${
+                    aria-pressed={activeTab === tab}
+                    className={`control-target px-3 py-1 rounded-lg text-xs font-medium transition-all duration-150 ${
                       activeTab === tab
                         ? "bg-white dark:bg-white/[0.08] text-gray-900 dark:text-white shadow-sm"
                         : "text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300"
@@ -352,20 +360,22 @@ export const NotificationCenterPage: React.FC = () => {
                 {unreadCount > 0 && (
                   <button
                     onClick={markAllAsRead}
-                    className="flex items-center justify-center w-8 h-8 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 sm:gap-1.5 text-xs font-medium text-violet-600 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-500/10 rounded-lg transition-colors"
+                    className="control-target flex items-center justify-center sm:px-2.5 sm:gap-1.5 text-xs font-medium text-violet-600 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-500/10 rounded-lg transition-colors"
+                    aria-label={t("notifications.markAllAsRead")}
                     title={t("notifications.markAllAsRead")}
                   >
-                    <CheckCheck className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                    <CheckCheck className="w-4 h-4 shrink-0 sm:w-3.5 sm:h-3.5" />
                     <span className="hidden sm:inline">{t("notifications.markAllAsRead")}</span>
                   </button>
                 )}
                 {notifications.length > 0 && (
                   <button
                     onClick={deleteAllNotifications}
-                    className="flex items-center justify-center w-8 h-8 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 sm:gap-1.5 text-xs font-medium text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors"
+                    className="control-target flex items-center justify-center sm:px-2.5 sm:gap-1.5 text-xs font-medium text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors"
+                    aria-label={t("notifications.deleteAll")}
                     title={t("notifications.deleteAll")}
                   >
-                    <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                    <Trash2 className="w-4 h-4 shrink-0 sm:w-3.5 sm:h-3.5" />
                     <span className="hidden sm:inline">{t("notifications.deleteAll")}</span>
                   </button>
                 )}
@@ -405,51 +415,50 @@ export const NotificationCenterPage: React.FC = () => {
                           return (
                             <div
                               key={n.id}
-                              onClick={() => handleNotificationClick(n)}
-                              className={`group flex items-start gap-3 px-3 py-3 rounded-xl cursor-pointer transition-colors ${
+                              className={`group flex items-start rounded-xl transition-colors max-[420px]:flex-col ${
                                 !n.isRead
                                   ? "bg-violet-50/60 dark:bg-violet-500/[0.06] hover:bg-violet-50 dark:hover:bg-violet-500/[0.09]"
                                   : "hover:bg-gray-50 dark:hover:bg-white/[0.03]"
                               }`}
                             >
-                              {/* 읽지 않음 dot */}
-                              <div className="mt-2.5 w-1.5 flex-shrink-0">
-                                {!n.isRead && (
-                                  <span className="block w-1.5 h-1.5 rounded-full bg-violet-500" />
-                                )}
-                              </div>
-
-                              {/* 타입 아이콘 */}
-                              <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${style.bg}`}>
-                                {style.icon}
-                              </div>
-
-                              {/* 내용 */}
-                              <div className="flex-1 min-w-0">
-                                <p className={`text-sm font-medium leading-snug ${
-                                  !n.isRead ? "text-gray-900 dark:text-white" : "text-gray-600 dark:text-gray-300"
-                                }`}>
-                                  {n.title}
-                                </p>
-                                {n.message && (
-                                  <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5 line-clamp-1">
-                                    {n.message}
-                                  </p>
-                                )}
-                                <p className="text-[11px] text-gray-300 dark:text-gray-600 mt-1">
-                                  {formatDate(n.createdAt)}
-                                </p>
-                              </div>
-
-                              {/* 액션 버튼 (hover 시 표시) */}
-                              <div
-                                className="flex items-center gap-0.5 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                                onClick={e => e.stopPropagation()}
+                              <button
+                                type="button"
+                                onClick={() => handleNotificationClick(n)}
+                                className="control-target flex min-w-0 flex-1 items-start gap-3 self-stretch rounded-xl px-3 py-3 text-left"
                               >
+                                <span className="mt-2.5 w-1.5 shrink-0">
+                                  {!n.isRead && (
+                                    <span className="block w-1.5 h-1.5 rounded-full bg-violet-500" />
+                                  )}
+                                </span>
+
+                                <span aria-hidden className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${style.bg}`}>
+                                  {style.icon}
+                                </span>
+
+                                <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">
+                                  <span className={`block text-sm font-medium leading-snug ${
+                                    !n.isRead ? "text-gray-900 dark:text-white" : "text-gray-600 dark:text-gray-300"
+                                  }`}>
+                                    {n.title}
+                                  </span>
+                                  {n.message && (
+                                    <span className="text-xs text-gray-400 dark:text-gray-500 mt-0.5 line-clamp-1">
+                                      {n.message}
+                                    </span>
+                                  )}
+                                  <span className="block text-[11px] text-gray-300 dark:text-gray-600 mt-1">
+                                    {formatDate(n.createdAt)}
+                                  </span>
+                                </span>
+                              </button>
+
+                              <div className="flex shrink-0 items-center gap-0.5 px-2 py-1 max-[420px]:self-end transition-opacity [@media(hover:hover)_and_(pointer:fine)]:group-[:not(:hover):not(:focus-within)]:opacity-0 [@media(any-pointer:coarse)]:!opacity-100">
                                 {!n.isRead && (
                                   <button
                                     onClick={() => markAsRead(n.id)}
-                                    className="p-1.5 text-gray-300 dark:text-gray-600 hover:text-violet-500 dark:hover:text-violet-400 rounded-lg hover:bg-white dark:hover:bg-white/[0.08] transition-colors"
+                                    className="control-target inline-flex items-center justify-center text-gray-300 dark:text-gray-600 hover:text-violet-500 dark:hover:text-violet-400 rounded-lg hover:bg-white dark:hover:bg-white/[0.08] transition-colors"
+                                    aria-label={t("notifications.markAsRead")}
                                     title={t("notifications.markAsRead")}
                                   >
                                     <Check className="w-3.5 h-3.5" />
@@ -457,7 +466,8 @@ export const NotificationCenterPage: React.FC = () => {
                                 )}
                                 <button
                                   onClick={() => deleteNotification(n.id)}
-                                  className="p-1.5 text-gray-300 dark:text-gray-600 hover:text-red-400 dark:hover:text-red-400 rounded-lg hover:bg-white dark:hover:bg-white/[0.08] transition-colors"
+                                  className="control-target inline-flex items-center justify-center text-gray-300 dark:text-gray-600 hover:text-red-400 dark:hover:text-red-400 rounded-lg hover:bg-white dark:hover:bg-white/[0.08] transition-colors"
+                                  aria-label={t("notifications.deleteNotification")}
                                   title={t("notifications.deleteNotification")}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -474,7 +484,7 @@ export const NotificationCenterPage: React.FC = () => {
                     <div className="px-5 py-3 border-t border-gray-50 dark:border-white/[0.04]">
                       <button
                         onClick={deleteReadNotifications}
-                        className="w-full text-xs text-gray-300 dark:text-gray-600 hover:text-red-400 dark:hover:text-red-400 text-center py-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                        className="control-target w-full text-xs text-gray-300 dark:text-gray-600 hover:text-red-400 dark:hover:text-red-400 text-center py-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
                       >
                         {t("notifications.deleteAllRead")}
                       </button>

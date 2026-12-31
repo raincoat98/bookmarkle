@@ -105,12 +105,17 @@ export const AccountSettings: React.FC<AccountSettingsProps> = ({
               autoFocus
             />
             {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               <button type="button" disabled={isSaving} onClick={() => { setIsEditing(false); setError(null); }} className="tool-button">
                 {t("common.cancel")}
               </button>
               <button type="submit" disabled={isSaving || !editName.trim()} className="primary-button">
-                {isSaving ? t("common.processing") : <><Check size={15} />{t("common.save")}</>}
+                <span className="grid">
+                  <span className={`col-start-1 row-start-1 inline-flex items-center justify-center gap-2 ${isSaving ? "invisible" : ""}`}>
+                    <Check size={15} />{t("common.save")}
+                  </span>
+                  <span className={`col-start-1 row-start-1 ${isSaving ? "" : "invisible"}`}>{t("common.processing")}</span>
+                </span>
               </button>
             </div>
           </form>
@@ -120,7 +125,11 @@ export const AccountSettings: React.FC<AccountSettingsProps> = ({
             <button onClick={() => navigate("/admin")} className="tool-button"><Shield size={16} />{t("admin.title")}</button>
           )}
           <button onClick={handleLogout} disabled={isLoggingOut} className="tool-button">
-            <LogOut size={16} />{isLoggingOut ? t("auth.loggingOut") : t("auth.logout")}
+            <LogOut size={16} />
+            <span className="grid">
+              <span className={`col-start-1 row-start-1 ${isLoggingOut ? "invisible" : ""}`}>{t("auth.logout")}</span>
+              <span className={`col-start-1 row-start-1 ${isLoggingOut ? "" : "invisible"}`}>{t("auth.loggingOut")}</span>
+            </span>
           </button>
           {deletionStatus?.isScheduled && deletionStatus.deletionDate ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -129,10 +138,10 @@ export const AccountSettings: React.FC<AccountSettingsProps> = ({
                   date: deletionStatus.deletionDate.toLocaleDateString(dateLocale, { year: "numeric", month: "long", day: "numeric" }),
                 })}
               </p>
-              <button onClick={onCancelDeletion} className="tool-button">{t("settings.cancelDeletion")}</button>
+              <button onClick={onCancelDeletion} className="tool-button max-w-full whitespace-normal">{t("settings.cancelDeletion")}</button>
             </div>
           ) : (
-            <button onClick={onDeleteAccount} className="ml-auto min-h-9 text-sm text-[var(--muted)] hover:text-[var(--danger)]">
+            <button onClick={onDeleteAccount} className="control-target ml-auto min-h-[var(--control-size)] px-1 text-sm text-[var(--muted)] hover:text-[var(--danger)]">
               {t("settings.deleteAccount")}
             </button>
           )}

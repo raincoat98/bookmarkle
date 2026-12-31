@@ -14,7 +14,18 @@
   --danger-fill: oklch(49% 0.19 24);
   --radius-panel: 16px;
   --radius-control: 10px;
+  --control-size-compact: 2.25rem;
+  --control-size: 2.5rem;
+  --control-size-large: 3rem;
+  --control-size-cta: 3.5rem;
   --font-reading: ui-serif, "Nanum Myeongjo", "AppleMyungjo", Georgia, serif;
+}
+
+@media (width < 768px), (any-pointer: coarse) {
+  :root {
+    --control-size-compact: 2.75rem;
+    --control-size: 2.75rem;
+  }
 }
 
 .verse-widget {

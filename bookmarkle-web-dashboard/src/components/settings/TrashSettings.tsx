@@ -220,26 +220,12 @@ export const TrashSettings: React.FC = () => {
           <p className="text-sm text-[var(--muted)]">
             {t("settings.restoreBookmarkConfirm")}
           </p>
-          <div className="flex gap-2 mt-5">
-            <button
-              type="button"
-              onClick={() => setShowRestoreConfirm(null)}
-              disabled={restoringId === showRestoreConfirm}
-              className="tool-button flex-1"
-            >
-              {t("common.cancel")}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleRestore(showRestoreConfirm)}
-              disabled={restoringId === showRestoreConfirm}
-              className="primary-button flex-1"
-            >
-              {restoringId === showRestoreConfirm
-                ? t("common.processing")
-                : t("settings.restore")}
-            </button>
-          </div>
+          <TrashConfirmationActions
+            action={t("settings.restore")}
+            busy={restoringId === showRestoreConfirm}
+            onCancel={() => setShowRestoreConfirm(null)}
+            onConfirm={() => handleRestore(showRestoreConfirm)}
+          />
         </WorkspaceDialog>
       )}
 
@@ -254,26 +240,13 @@ export const TrashSettings: React.FC = () => {
           <p className="text-sm text-[var(--muted)]">
             {t("settings.permanentlyDeleteBookmarkConfirm")}
           </p>
-          <div className="flex gap-2 mt-5">
-            <button
-              type="button"
-              onClick={() => setShowDeleteConfirm(null)}
-              disabled={deletingId === showDeleteConfirm}
-              className="tool-button flex-1"
-            >
-              {t("common.cancel")}
-            </button>
-            <button
-              type="button"
-              onClick={() => handlePermanentlyDelete(showDeleteConfirm)}
-              disabled={deletingId === showDeleteConfirm}
-              className="danger-button flex-1"
-            >
-              {deletingId === showDeleteConfirm
-                ? t("common.processing")
-                : t("settings.permanentlyDelete")}
-            </button>
-          </div>
+          <TrashConfirmationActions
+            action={t("settings.permanentlyDelete")}
+            busy={deletingId === showDeleteConfirm}
+            onCancel={() => setShowDeleteConfirm(null)}
+            onConfirm={() => handlePermanentlyDelete(showDeleteConfirm)}
+            danger
+          />
         </WorkspaceDialog>
       )}
 
@@ -288,26 +261,45 @@ export const TrashSettings: React.FC = () => {
           <p className="text-sm text-[var(--muted)]">
             {t("settings.emptyTrashConfirm")}
           </p>
-          <div className="flex gap-2 mt-5">
-            <button
-              type="button"
-              onClick={() => setShowEmptyConfirm(false)}
-              disabled={emptying}
-              className="tool-button flex-1"
-            >
-              {t("common.cancel")}
-            </button>
-            <button
-              type="button"
-              onClick={handleEmptyTrash}
-              disabled={emptying}
-              className="danger-button flex-1"
-            >
-              {emptying ? t("common.processing") : t("settings.emptyTrash")}
-            </button>
-          </div>
+          <TrashConfirmationActions
+            action={t("settings.emptyTrash")}
+            busy={emptying}
+            onCancel={() => setShowEmptyConfirm(false)}
+            onConfirm={handleEmptyTrash}
+            danger
+          />
         </WorkspaceDialog>
       )}
     </div>
   );
 };
+
+interface TrashConfirmationActionsProps {
+  action: string;
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+  danger?: boolean;
+}
+
+function TrashConfirmationActions({ action, busy, onCancel, onConfirm, danger }: TrashConfirmationActionsProps) {
+  const { t } = useTranslation();
+  return (
+    <div className="mt-5 grid grid-cols-2 gap-2">
+      <button type="button" onClick={onCancel} disabled={busy} className="tool-button button-large whitespace-normal">
+        {t("common.cancel")}
+      </button>
+      <button
+        type="button"
+        onClick={onConfirm}
+        disabled={busy}
+        className={`${danger ? "danger-button" : "primary-button"} button-large min-w-0 whitespace-normal px-2 py-1 [overflow-wrap:anywhere]`}
+      >
+        <span className="grid">
+          <span className={`col-start-1 row-start-1 ${busy ? "invisible" : ""}`}>{action}</span>
+          <span className={`col-start-1 row-start-1 ${busy ? "" : "invisible"}`}>{t("common.processing")}</span>
+        </span>
+      </button>
+    </div>
+  );
+}
