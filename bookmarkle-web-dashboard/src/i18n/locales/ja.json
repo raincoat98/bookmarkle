@@ -595,6 +595,7 @@
     "markAllAsRead": "すべて既読にする",
     "markAsRead": "既読にする",
     "deleteNotification": "削除",
+    "deleteAll": "すべて削除",
     "deleteAllRead": "既読通知をすべて削除",
     "unreadCount": "未読通知 {{count}}件",
     "justNow": "たった今",

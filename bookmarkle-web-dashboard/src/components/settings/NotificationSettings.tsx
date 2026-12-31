@@ -11,7 +11,7 @@ interface NotificationSettingsProps {
   browserNotificationPermission: NotificationPermission;
   onNotificationToggle: () => void;
   onSystemNotificationToggle: () => void;
-  onNavigateToNotifications: () => void;
+  onNavigateToNotifications?: () => void;
 }
 
 interface RowProps {
@@ -30,9 +30,9 @@ function Row({ icon: Icon, title, desc, hint, danger, children }: RowProps) {
         <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--subtle)] ${danger ? "text-[var(--danger)]" : "text-[var(--muted)]"}`}>
           <Icon size={17} />
         </span>
-        <div className="min-w-0">
+        <div className="min-w-0 break-keep [overflow-wrap:anywhere]">
           <p className="text-sm font-medium text-[var(--ink)]">{title}</p>
-          {desc && <p className="text-[13px] text-[var(--muted)] mt-0.5">{desc}</p>}
+          {desc && <p className="mt-0.5 text-pretty text-[13px] text-[var(--muted)]">{desc}</p>}
           {hint && <p className={`text-xs mt-1 ${danger ? "text-[var(--danger)]" : "text-[var(--muted)]"}`}>{hint}</p>}
         </div>
       </div>
@@ -56,7 +56,7 @@ export const NotificationSettings: React.FC<NotificationSettingsProps> = ({
   return (
     <div className="space-y-4">
       <section className="surface p-4 sm:p-5">
-        <h2 className="settings-heading"><Bell size={18} />{t("settings.notifications")}</h2>
+        <h2 className="settings-heading"><Bell size={18} />{t(onNavigateToNotifications ? "settings.notifications" : "notifications.settings")}</h2>
         <div className="mt-3 divide-y divide-[var(--rule)]">
           <Row icon={Bell} title={t("notifications.bookmarkNotifications")} desc={t("notifications.bookmarkNotificationsDescription")}>
             <SettingsSwitch label={t("notifications.bookmarkNotifications")} checked={notifications} onChange={onNotificationToggle} />
@@ -77,12 +77,14 @@ export const NotificationSettings: React.FC<NotificationSettingsProps> = ({
               {t("notifications.permissionHelpButton")}
             </button>
           )}
-          <Row icon={ExternalLink} title={t("notifications.center")} desc={t("notifications.centerDescription")}>
-            <button onClick={onNavigateToNotifications} className="tool-button min-w-[var(--control-size)] max-sm:px-0" aria-label={t("notifications.viewCenter")} title={t("notifications.viewCenter")}>
-              <Bell size={15} />
-              <span className="hidden sm:inline">{t("notifications.viewCenter")}</span>
-            </button>
-          </Row>
+          {onNavigateToNotifications && (
+            <Row icon={ExternalLink} title={t("notifications.center")} desc={t("notifications.centerDescription")}>
+              <button onClick={onNavigateToNotifications} className="tool-button min-w-[var(--control-size)] max-sm:px-0" aria-label={t("notifications.viewCenter")} title={t("notifications.viewCenter")}>
+                <Bell size={15} />
+                <span className="hidden sm:inline">{t("notifications.viewCenter")}</span>
+              </button>
+            </Row>
+          )}
         </div>
       </section>
 
