@@ -46,17 +46,17 @@ export const WeatherDetailModal: React.FC<WeatherDetailModalProps> = ({
       <section>
         <h3 className="mb-3 text-sm font-semibold">{t("weather.hourlyWeather")}</h3>
         {hourlyWeather.length > 0 ? (
-          <ol className="grid grid-cols-4 gap-y-2 tabular-nums sm:grid-cols-8">
+          <ol className="grid grid-cols-4 gap-1 rounded-xl bg-[var(--subtle)] p-1 tabular-nums sm:grid-cols-8">
             {hourlyWeather.map((hour, index) => (
               <li
                 key={hour.time}
-                className={`flex min-w-0 flex-col items-center gap-2 rounded-lg px-1 py-3 text-center text-xs ${index === 0 ? "bg-[var(--selected)]" : ""}`}
+                className={`flex min-w-0 flex-col items-center gap-2 rounded-lg px-0.5 py-2.5 text-center text-xs sm:px-1 ${index === 0 ? "bg-[var(--selected)]" : ""}`}
               >
                 <time dateTime={hour.time} className={`font-medium ${index === 0 ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}>
                   {time.format(new Date(hour.time))}
                 </time>
                 <WeatherIcon code={hour.icon} />
-                <span className="text-sm font-semibold">{hour.temperature}°</span>
+                <span className="text-base font-semibold leading-none">{hour.temperature}°</span>
                 <span className="max-w-full text-[var(--muted)] [overflow-wrap:anywhere]">{hour.description}</span>
               </li>
             ))}
@@ -73,12 +73,14 @@ export const WeatherDetailModal: React.FC<WeatherDetailModalProps> = ({
         {weeklyWeather.length > 0 ? (
           <ol className="divide-y divide-[var(--rule)] text-sm tabular-nums">
             {weeklyWeather.map((day) => (
-              <li key={day.date} className="grid grid-cols-[5rem_auto_minmax(0,1fr)_auto] items-center gap-2 py-3 sm:gap-4">
+              <li key={day.date} className="grid grid-cols-[4.25rem_auto_minmax(0,1fr)_auto] items-center gap-2 py-3 sm:grid-cols-[5rem_auto_minmax(0,1fr)_auto] sm:gap-4">
                 <time className="font-medium" dateTime={day.date}>{getDayName(day.date)}</time>
                 <WeatherIcon code={day.icon} />
                 <span className="text-[var(--muted)] [overflow-wrap:anywhere]">{day.description}</span>
-                <span className="whitespace-nowrap font-medium">
-                  <span className="text-[var(--muted)]">{day.temperature.min}° / </span>{day.temperature.max}°
+                <span className="grid grid-cols-[3.5ch_auto_3.5ch] gap-0.5 whitespace-nowrap text-right font-medium sm:gap-1">
+                  <span className="text-[var(--muted)]">{day.temperature.min}°</span>
+                  <span className="text-[var(--muted)]">/</span>
+                  <span>{day.temperature.max}°</span>
                 </span>
               </li>
             ))}
