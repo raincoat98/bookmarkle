@@ -191,3 +191,75 @@ export function resolveBookmarkDuplicate({ tabId, confirmationId, choice }) {
 export function clearBookmarkDuplicate(tabId) {
   return chrome.storage.session.remove(confirmationKey(tabId));
 }
+
+export function saveLinkBookmark({ url, title, windowId }) {
+  return saveInOrder(async () => {
+    if (!(await ensureFreshToken()) || !currentUser?.uid || !currentIdToken) {
+      return {
+        success: false,
+        error: !currentUser
+          ? "확장 프로그램에서 먼저 로그인해주세요."
+          : "인증이 만료되었습니다. 다시 로그인해주세요.",
+      };
+    }
+
+    const userId = currentUser.uid;
+    const idToken = currentIdToken;
+    const canonical = canonicalHttpUrl(url);
+    if (!canonical) {
+      return { success: false, errorKey: "duplicate.unsupportedPage" };
+    }
+
+    const duplicate = await findDuplicate(canonical, userId, idToken);
+    if (duplicate) {
+      return { success: false, duplicate };
+    }
+
+    const cleanTitle = (typeof title === "string" && title.trim()) ? title.trim() : canonical;
+    return persistBookmark({ url: canonical, title: cleanTitle, windowId }, userId, {});
+  });
+}
+
+let bookmarkSearchCache = { userId: null, loadedAt: 0, items: [] };
+const SEARCH_CACHE_TTL_MS = 60_000;
+
+export async function searchUserBookmarks(queryText, limit = 6) {
+  if (!(await ensureFreshToken()) || !currentUser?.uid || !currentIdToken) {
+    return [];
+  }
+
+  const userId = currentUser.uid;
+  const now = Date.now();
+  if (
+    bookmarkSearchCache.userId !== userId ||
+    now - bookmarkSearchCache.loadedAt > SEARCH_CACHE_TTL_MS
+  ) {
+    const rows = await runFirestoreQuery("bookmarks", "userId", "EQUAL", userId, currentIdToken, {
+      fields: ["title", "url", "deletedAt", "tags"],
+    });
+    const items = [];
+    for (const { document } of rows) {
+      const fields = document?.fields;
+      const url = fields?.url?.stringValue;
+      if (!url || fields.deletedAt?.timestampValue) continue;
+      items.push({
+        title: fields.title?.stringValue || url,
+        url,
+        tags: fields.tags?.arrayValue?.values?.map((v) => v.stringValue).filter(Boolean) || [],
+      });
+    }
+    bookmarkSearchCache = { userId, loadedAt: now, items };
+  }
+
+  const terms = (queryText || "").toLowerCase().match(/\S+/g);
+  if (!terms) {
+    return bookmarkSearchCache.items.slice(0, limit);
+  }
+
+  return bookmarkSearchCache.items
+    .filter((item) => {
+      const hay = `${item.title} ${item.url} ${item.tags.join(" ")}`.toLowerCase();
+      return terms.every((term) => hay.includes(term));
+    })
+    .slice(0, limit);
+}

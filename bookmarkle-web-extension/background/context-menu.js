@@ -4,6 +4,7 @@ import {
   BUG_REPORT_URL,
   CLICK_DEBOUNCE_MS,
 } from "./constants.js";
+import { quickSaveLink, quickSaveTab } from "./commands.js";
 import { updateQuickModePopup } from "./quick-mode.js";
 
 let lastClickTime = {};
@@ -30,6 +31,21 @@ export async function createContextMenus() {
     const isQuickModeEnabled = quickModeResult.quickMode || false;
 
     await new Promise((resolve) => chrome.contextMenus.removeAll(resolve));
+
+    chrome.contextMenus.create(
+      { id: "save-page", title: "📌 현재 페이지 북마크에 저장", contexts: ["page"] },
+      onMenuCreated("현재 페이지 저장")
+    );
+
+    chrome.contextMenus.create(
+      { id: "save-link", title: "🔗 이 링크 북마크에 저장", contexts: ["link"] },
+      onMenuCreated("링크 저장")
+    );
+
+    chrome.contextMenus.create(
+      { id: "separator-save", type: "separator", contexts: ["all"] },
+      onMenuCreated(null)
+    );
 
     chrome.contextMenus.create(
       {
@@ -70,7 +86,7 @@ export async function createContextMenus() {
 
 // 컨텍스트 메뉴 클릭 핸들러 초기화
 export function setupContextMenuHandlers() {
-  chrome.contextMenus.onClicked.addListener(async (info) => {
+  chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     try {
       const now = Date.now();
       const menuItemId = info.menuItemId;
@@ -87,6 +103,20 @@ export function setupContextMenuHandlers() {
       lastClickTime[menuItemId] = now;
 
       switch (menuItemId) {
+        case "save-page":
+          if (tab) await quickSaveTab(tab);
+          break;
+
+        case "save-link":
+          if (info.linkUrl) {
+            await quickSaveLink(
+              info.linkUrl,
+              info.selectionText || info.linkUrl,
+              tab?.windowId
+            );
+          }
+          break;
+
         case "quick-mode": {
           // 빠른 실행 모드 토글
           const stored = await chrome.storage.local.get(["quickMode"]);
@@ -99,17 +129,14 @@ export function setupContextMenuHandlers() {
         }
 
         case "open-dashboard":
-          // 대시보드 열기
           chrome.tabs.create({ url: DASHBOARD_URL });
           break;
 
         case "open-github":
-          // GitHub 저장소 열기
           chrome.tabs.create({ url: GITHUB_URL });
           break;
 
         case "open-bug-report":
-          // 버그 리포트 열기
           chrome.tabs.create({ url: BUG_REPORT_URL });
           break;
 

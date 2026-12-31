@@ -4,7 +4,8 @@
   "type": "module",
   "description": "북마클 Chrome Extension",
   "scripts": {
-    "build": "vite build"
+    "build": "vite build",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "@emoji-mart/data": "^1.2.1",

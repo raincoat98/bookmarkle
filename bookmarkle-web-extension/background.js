@@ -6,6 +6,7 @@ import {
 } from "./background/events.js";
 import { setupContextMenuHandlers, createContextMenus } from "./background/context-menu.js";
 import { setupQuickModeHandler, updateQuickModePopup } from "./background/quick-mode.js";
+import { setupCommandHandlers, setupOmniboxHandlers } from "./background/commands.js";
 import { restoreUserInfo } from "./background/auth.js";
 
 // 메시지 수신 리스너
@@ -22,6 +23,8 @@ setupRuntimeListeners();
 setupNotificationHandlers();
 setupContextMenuHandlers();
 setupQuickModeHandler();
+setupCommandHandlers();
+setupOmniboxHandlers();
 
 // Service Worker 시작 시 초기화
 (async () => {

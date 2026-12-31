@@ -53,6 +53,23 @@
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   },
+  "omnibox": {
+    "keyword": "bm"
+  },
+  "commands": {
+    "save-current-page": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "현재 페이지 북마크에 저장"
+    },
+    "open-dashboard": {
+      "suggested_key": {
+        "default": "Alt+Shift+B"
+      },
+      "description": "북마클 대시보드 열기"
+    }
+  },
   "options_ui": {
     "page": "options.html",
     "open_in_tab": true
