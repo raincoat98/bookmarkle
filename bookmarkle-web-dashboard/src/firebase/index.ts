@@ -21,13 +21,16 @@ export {
   scheduleAccountDeletion,
 } from "./account";
 export {
+  getUserBackupSettings,
   getUserDefaultPage,
   getUserNotificationSettings,
   getUserWeatherLocation,
+  setUserBackupSettings,
   setUserDefaultPage,
   setUserNotificationSettings,
   setUserWeatherLocation,
   type NotificationSettings,
+  type StoredBackupSettings,
   type WeatherLocation,
 } from "./settings";
 export { getRefreshToken } from "./token";

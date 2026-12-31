@@ -21,7 +21,9 @@ import {
 import {
   loadBackupSettings,
   saveBackupSettings,
+  hydrateBackupSettings,
   performBackup,
+  performBackupDetailed,
   getAllBackupsFromFirestore,
   deleteBackupFromFirestore,
   getBackupStatus,
@@ -253,13 +255,18 @@ export const useSettings = ({
     deletionDate: Date | null;
   } | null>(null);
 
-  // 계정 삭제 상태 로드
+  // 계정 삭제 상태 및 백업 설정 동기화 로드
   useEffect(() => {
     if (user?.uid) {
       getAccountDeletionStatus(user.uid).then(setDeletionStatus);
+      void hydrateBackupSettings(user.uid).then((synced) => {
+        setBackupSettings(synced);
+        setBackupStatus((prev) => getBackupStatus(prev.backupCount, backups));
+      });
     } else {
       setDeletionStatus(null);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid]);
 
   // 백업 동기화 함수 (Firestore)
@@ -268,7 +275,7 @@ export const useSettings = ({
     try {
       const fetched = await getAllBackupsFromFirestore(user.uid);
       setBackups(fetched);
-      setBackupStatus(getBackupStatus(fetched.length));
+      setBackupStatus(getBackupStatus(fetched.length, fetched));
     } catch (e) {
       console.error("백업 목록 동기화 실패:", e);
       toast.error(t("settings.backupLoadError"));
@@ -388,13 +395,17 @@ export const useSettings = ({
     const current = loadBackupSettings();
     const newSettings = { ...current, enabled: enabling };
     setBackupSettings(newSettings);
-    saveBackupSettings(newSettings);
-    setBackupStatus(getBackupStatus(backups.length));
+    saveBackupSettings(newSettings, user?.uid);
+    setBackupStatus(getBackupStatus(backups.length, backups));
     toast.success(`자동 백업이 ${enabling ? "활성화" : "비활성화"}되었습니다.`);
 
     if (enabling && user?.uid) {
-      const created = await performBackup(rawBookmarks, collections, user.uid, "auto");
-      if (created) syncBackups();
+      const result = await performBackupDetailed(rawBookmarks, collections, user.uid, "auto");
+      if (result.ok) {
+        syncBackups();
+      } else if (result.reason === "too_large") {
+        toast.error(t("settings.backupTooLarge", { defaultValue: "데이터 크기가 클라우드 백업 한도(10MB)를 초과했습니다. JSON 파일로 내보내기 해주세요." }));
+      }
     }
   };
 
@@ -403,8 +414,8 @@ export const useSettings = ({
     const current = loadBackupSettings();
     const newSettings = { ...current, frequency };
     setBackupSettings(newSettings);
-    saveBackupSettings(newSettings);
-    setBackupStatus(getBackupStatus(backups.length));
+    saveBackupSettings(newSettings, user?.uid);
+    setBackupStatus(getBackupStatus(backups.length, backups));
     toast.success(
       `백업 주기가 ${frequency === "daily" ? "매일" : frequency === "weekly" ? "매주" : "매월"}로 변경되었습니다.`
     );
@@ -427,9 +438,19 @@ export const useSettings = ({
     }
     const toastId = toast.loading("백업 생성 중...");
     try {
-      const created = await performBackup(rawBookmarks, collections, user.uid, "manual");
-      if (created) {
-        toast.success("새 백업이 생성되었습니다.", { id: toastId });
+      const result = await performBackupDetailed(rawBookmarks, collections, user.uid, "manual");
+      if (result.ok) {
+        toast.success(
+          result.chunked
+            ? t("settings.backupCreatedChunked", { defaultValue: "대용량 백업이 분할 저장되었습니다." })
+            : "새 백업이 생성되었습니다.",
+          { id: toastId }
+        );
+      } else if (result.reason === "too_large") {
+        toast.error(
+          t("settings.backupTooLarge", { defaultValue: "데이터 크기가 클라우드 백업 한도(10MB)를 초과했습니다. JSON 파일로 내보내기 해주세요." }),
+          { id: toastId, duration: 4000 }
+        );
       } else {
         toast.error("백업 생성에 실패했습니다.", { id: toastId });
       }

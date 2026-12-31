@@ -14,6 +14,14 @@ export type WeatherLocation = {
   city: string;
 };
 
+export type StoredBackupSettings = {
+  enabled: boolean;
+  frequency: "daily" | "weekly" | "monthly";
+  lastBackup?: string;
+  lastBackupChecksum?: string;
+  maxBackups: number;
+};
+
 const DEFAULT_PAGE = "dashboard";
 const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   notifications: true,
@@ -145,6 +153,44 @@ export async function setUserWeatherLocation(
         city: location.city,
       },
     },
+    { merge: true }
+  );
+}
+
+export async function getUserBackupSettings(
+  uid: string
+): Promise<StoredBackupSettings | null> {
+  if (!isAuthSyncedWithUser(uid)) return null;
+
+  try {
+    const snap = await getDoc(userSettingsRef(uid));
+    if (snap.exists() && snap.data().backupSettings) {
+      return snap.data().backupSettings as StoredBackupSettings;
+    }
+    return null;
+  } catch (error) {
+    if (isPermissionOrAuthError(error)) {
+      return null;
+    }
+    console.error("❌ getUserBackupSettings error:", error);
+    return null;
+  }
+}
+
+export async function setUserBackupSettings(
+  uid: string,
+  settings: StoredBackupSettings
+): Promise<void> {
+  const payload: StoredBackupSettings = {
+    enabled: settings.enabled,
+    frequency: settings.frequency,
+    maxBackups: settings.maxBackups,
+    ...(settings.lastBackup ? { lastBackup: settings.lastBackup } : {}),
+    ...(settings.lastBackupChecksum ? { lastBackupChecksum: settings.lastBackupChecksum } : {}),
+  };
+  await setDoc(
+    userSettingsRef(uid),
+    { backupSettings: payload },
     { merge: true }
   );
 }
