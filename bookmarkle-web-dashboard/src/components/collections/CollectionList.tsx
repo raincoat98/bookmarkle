@@ -131,7 +131,7 @@ export const CollectionList = ({
             >
               <button
                 type="button"
-                className={`flex h-10 min-w-0 flex-1 items-center rounded-lg ${
+                className={`control-target flex min-h-[var(--control-size)] flex-1 items-center rounded-lg ${
                   collapsed ? "justify-center" : "gap-3 pl-3 text-left"
                 }`}
                 title={name}
@@ -154,6 +154,7 @@ export const CollectionList = ({
                 <button
                   type="button"
                   className="icon-button shrink-0"
+                  title={name}
                   aria-label={name}
                   aria-expanded={open}
                   onClick={() => {
@@ -171,7 +172,7 @@ export const CollectionList = ({
                   ref={showActions ? trigger : undefined}
                   type="button"
                   className={`icon-button shrink-0 ${
-                    showActions ? "bg-[var(--subtle)]" : "[@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+                    showActions ? "bg-[var(--subtle)]" : "[@media(hover:hover)_and_(not_(any-pointer:coarse))]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
                   }`}
                   title={t("common.moreActions")}
                   aria-label={`${name} · ${t("common.moreActions")}`}
@@ -250,14 +251,14 @@ export const CollectionList = ({
             aria-label={t(label)}
             title={collapsed ? t(label) : undefined}
             onClick={() => onCollectionChange(id)}
-            className={`flex h-10 w-full items-center rounded-lg ${
+            className={`flex min-h-[var(--control-size)] w-full items-center rounded-lg ${
               collapsed ? "justify-center" : "gap-3 px-3"
             } ${selectedCollection === id ? selectedRow : defaultRow}`}
           >
             <Icon
               size={18}
               aria-hidden
-              className={selectedCollection === id ? undefined : "text-[var(--muted)]"}
+              className={selectedCollection === id ? "shrink-0" : "shrink-0 text-[var(--muted)]"}
             />
             {!collapsed && <span className="truncate">{t(label)}</span>}
           </button>

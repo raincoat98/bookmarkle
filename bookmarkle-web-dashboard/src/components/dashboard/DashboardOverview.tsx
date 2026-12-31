@@ -95,12 +95,12 @@ export function DashboardOverview({
 
   return (
     <>
-      <header className="flex items-center justify-between gap-2 mb-5 sm:mb-6">
+      <header className="flex flex-wrap items-center justify-between gap-2 mb-5 sm:mb-6">
         <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">{t("dashboard.title")}</h1>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           {!isEditMode && !hideNotifications && <NotificationDropdown userId={userId} isMobile={isMobile} />}
           {isEditMode && (
-            <button className="icon-button" title={t("dashboard.reset")} onClick={() => {
+            <button className="icon-button" title={t("dashboard.reset")} aria-label={t("dashboard.reset")} onClick={() => {
               resetWidgetOrder();
               swapPanels(false);
             }}>
@@ -109,7 +109,7 @@ export function DashboardOverview({
           )}
           <button
             onClick={() => setIsEditMode(!isEditMode)}
-            className={isEditMode ? "primary-button" : "tool-button"}
+            className={`${isEditMode ? "primary-button" : "tool-button"} min-w-[var(--control-size)]`}
             aria-pressed={isEditMode}
             aria-label={t(isEditMode ? "dashboard.editComplete" : "dashboard.editWidget")}
           >
@@ -124,7 +124,7 @@ export function DashboardOverview({
       )}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={enabledWidgets.map((widget) => widget.id)} strategy={rectSortingStrategy}>
-          <div className="flex flex-wrap gap-4 lg:gap-5">
+          <div className={`flex flex-wrap gap-4 lg:gap-5 ${isEditMode ? "" : "dashboard-widgets"}`}>
             {enabledWidgets.map((widget, index) => (
               <SortableWidget
                 key={widget.id} widget={widget} label={labels[widget.id]}
@@ -133,7 +133,7 @@ export function DashboardOverview({
                 onMoveUp={index ? () => moveWidgetUp(widget.id) : undefined}
                 onMoveDown={index < enabledWidgets.length - 1 ? () => moveWidgetDown(widget.id) : undefined}
                 editControls={widget.id === "bookmarks" && (
-                  <button className="icon-button" onClick={() => swapPanels(!swapped)} title={t("dashboard.swap")}>
+                  <button className="icon-button" onClick={() => swapPanels(!swapped)} title={t("dashboard.swap")} aria-label={t("dashboard.swap")}>
                     <ArrowLeftRight className="hidden md:block" size={17} />
                     <ArrowUpDown className="md:hidden" size={17} />
                   </button>

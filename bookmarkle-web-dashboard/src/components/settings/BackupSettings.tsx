@@ -116,7 +116,7 @@ export const BackupSettingsComponent: React.FC<BackupSettingsProps> = ({
                     role="radio"
                     aria-checked={active}
                     onClick={() => onBackupFrequencyChange(value)}
-                    className={`tool-button !min-h-[32px] !px-3 ${
+                    className={`tool-button ${
                       active
                         ? "!bg-[var(--panel)] !text-[var(--ink)] !border-[var(--rule)]"
                         : "!bg-transparent !border-transparent !text-[var(--muted)]"
@@ -153,7 +153,7 @@ export const BackupSettingsComponent: React.FC<BackupSettingsProps> = ({
               </p>
             )}
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onRefreshBackups}
@@ -166,7 +166,7 @@ export const BackupSettingsComponent: React.FC<BackupSettingsProps> = ({
             <button
               type="button"
               onClick={onManualBackup}
-              className="primary-button"
+              className="primary-button max-w-full whitespace-normal"
             >
               <Plus className="w-4 h-4" strokeWidth={1.75} />
               {t("settings.createNewBackup")}
@@ -221,7 +221,7 @@ export const BackupSettingsComponent: React.FC<BackupSettingsProps> = ({
                         type="button"
                         onClick={() => !isCurrent && onBackupRestore(id)}
                         disabled={isCurrent}
-                        className="tool-button !min-h-[32px] !px-2.5"
+                        className="tool-button"
                         title={t("settings.restore")}
                       >
                         <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -230,7 +230,7 @@ export const BackupSettingsComponent: React.FC<BackupSettingsProps> = ({
                       <button
                         type="button"
                         onClick={() => onBackupDelete(id)}
-                        className="tool-button !min-h-[32px] !px-2.5 !text-[var(--danger)]"
+                        className="tool-button !text-[var(--danger)]"
                         title={t("common.delete")}
                       >
                         <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />

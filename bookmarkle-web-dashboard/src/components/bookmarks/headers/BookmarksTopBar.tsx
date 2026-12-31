@@ -22,7 +22,7 @@ export function BookmarksTopBar({ searchTerm, onSearchChange, onSearch, onAddBoo
     <div className="flex flex-wrap gap-2 sm:gap-3">
       <form
         role="search"
-        className="flex min-w-0 flex-[1_1_280px] items-center rounded-[10px] border border-[var(--rule)] bg-[var(--panel)] focus-within:ring-2 focus-within:ring-[var(--accent)]"
+        className="flex min-h-[var(--control-size)] min-w-0 flex-[1_1_280px] items-center rounded-[10px] bg-[var(--panel)] shadow-[inset_0_0_0_1px_var(--rule)] focus-within:ring-2 focus-within:ring-[var(--accent)]"
         onSubmit={(event) => {
           event.preventDefault();
           if (onSearch) onSearch(input.current!.value.trim());
@@ -30,20 +30,20 @@ export function BookmarksTopBar({ searchTerm, onSearchChange, onSearch, onAddBoo
         }}
       >
         {onSearch ? (
-          <button className="icon-button ml-1" aria-label={t("common.search")}><Search size={18} /></button>
+          <button type="submit" className="icon-button ml-1" aria-label={t("common.search")}><Search size={18} /></button>
         ) : <Search className="mx-3 shrink-0 text-[var(--muted)]" size={18} />}
         <input ref={input} value={searchTerm} type="search" name="query" aria-label={t("dashboard.searchAll")}
           placeholder={t("dashboard.searchAll")} onChange={(event) => onSearchChange?.(event.target.value)}
           onKeyDown={(event) => { if (event.key === "Escape" && !event.nativeEvent.isComposing && onSearchChange) clear(); }}
-          className={`h-10 min-w-0 flex-1 bg-transparent pr-2 text-base outline-none placeholder:text-[var(--muted)] sm:text-sm ${onSearchChange ? "[&::-webkit-search-cancel-button]:hidden" : ""}`} />
+          className={`min-w-0 flex-1 self-stretch bg-transparent pr-2 text-base outline-none placeholder:text-[var(--muted)] sm:text-sm ${onSearchChange ? "[&::-webkit-search-cancel-button]:hidden" : ""}`} />
         {searchTerm && <button type="button" className="icon-button mr-1" aria-label={`${t("common.search")} ${t("dashboard.reset")}`} onClick={clear}><X size={16} /></button>}
       </form>
       <div className="flex gap-2 max-sm:w-full">
-        <button className="tool-button min-h-10 max-sm:flex-1 max-sm:px-2" onClick={onAddCollection} disabled={loading} aria-label={t("dashboard.addCollection")}>
-          <FolderPlus size={17} /><span className="hidden min-[375px]:inline">{t("dashboard.addCollection")}</span>
+        <button type="button" className="tool-button max-sm:flex-1 max-sm:px-2" onClick={onAddCollection} disabled={loading}>
+          <FolderPlus size={17} aria-hidden="true" /><span className="min-w-0">{t("dashboard.addCollection")}</span>
         </button>
-        <button className="primary-button min-h-10 max-sm:flex-[1.5] max-sm:px-2" onClick={onAddBookmark}>
-          <Plus size={18} />{t("dashboard.addBookmark")}
+        <button type="button" className="primary-button max-sm:flex-1 max-sm:px-2" onClick={onAddBookmark}>
+          <Plus size={18} aria-hidden="true" /><span className="min-w-0">{t("dashboard.addBookmark")}</span>
         </button>
       </div>
     </div>

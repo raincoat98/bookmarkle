@@ -31,7 +31,8 @@ export async function filterCollections(searchText = "") {
     collectionDropdownList.innerHTML = "";
 
     if (!search) {
-      const noneItem = document.createElement("div");
+      const noneItem = document.createElement("button");
+      noneItem.type = "button";
       noneItem.className = "collection-dropdown-item";
       noneItem.textContent = await t("collection.selectNone");
       noneItem.addEventListener("click", () => {
@@ -42,7 +43,8 @@ export async function filterCollections(searchText = "") {
 
     if (filteredCollections.length > 0) {
       filteredCollections.forEach((collection) => {
-        const item = document.createElement("div");
+        const item = document.createElement("button");
+        item.type = "button";
         item.className = "collection-dropdown-item";
         if (collection.icon) {
           const iconSpan = document.createElement("span");

@@ -45,7 +45,7 @@ const navigation = [
 ];
 
 const navLink =
-  "flex items-center rounded-lg font-medium text-[var(--muted)] hover:bg-[var(--subtle)] hover:text-[var(--ink)] aria-[current=page]:bg-[var(--selected)] aria-[current=page]:font-semibold aria-[current=page]:text-[var(--accent)]";
+  "flex min-h-[var(--control-size)] items-center rounded-lg font-medium text-[var(--muted)] hover:bg-[var(--subtle)] hover:text-[var(--ink)] aria-[current=page]:bg-[var(--selected)] aria-[current=page]:font-semibold aria-[current=page]:text-[var(--accent)]";
 
 function ThemeButton() {
   const { t } = useTranslation();
@@ -134,17 +134,17 @@ export function Drawer({ children, ...collectionProps }: DrawerProps) {
     <Link
       to="/dashboard"
       onClick={desktop ? undefined : closeDrawer}
-      className="flex h-10 min-w-0 items-center gap-2 rounded-lg text-base font-semibold tracking-tight text-[var(--ink)]"
+      className={`flex min-h-[var(--control-size)] min-w-0 items-center gap-2 rounded-lg text-base font-semibold tracking-tight text-[var(--ink)] ${collapsed ? "w-[var(--control-size)] justify-center" : ""}`}
       aria-label={t("common.appName")}
     >
-      <img src="/icons/icon.svg" alt="" width="28" height="28" />
+      <img src="/icons/icon.svg" alt="" width="28" height="28" className="shrink-0" />
       {!collapsed && <span className="truncate">{t("common.appName")}</span>}
     </Link>
   );
 
   const sidebar = (
     <div className="flex h-full flex-col bg-[var(--panel)] text-sm text-[var(--ink)]">
-      <div className="min-h-0 flex-1 scroll-pt-28 overflow-y-auto overscroll-contain px-3 pb-3">
+      <div className={`min-h-0 flex-1 scroll-pt-28 overflow-y-auto overscroll-contain pb-3 ${collapsed ? "px-2" : "px-3"}`}>
         <div
           className={`sticky top-0 z-10 flex items-center bg-[var(--panel)] ${
             collapsed ? "flex-col gap-2 py-3" : "h-[72px] justify-between gap-2 pl-2"
@@ -171,11 +171,11 @@ export function Drawer({ children, ...collectionProps }: DrawerProps) {
               onClick={desktop ? undefined : closeDrawer}
               title={collapsed ? t(label) : undefined}
               aria-label={t(label)}
-              className={`${navLink} h-10 ${
+              className={`${navLink} ${
                 collapsed ? "justify-center" : "gap-3 px-3"
               }`}
             >
-              <Icon size={18} aria-hidden />
+              <Icon size={18} className="shrink-0" aria-hidden />
               {!collapsed && <span className="truncate">{t(label)}</span>}
             </NavLink>
           ))}
@@ -207,7 +207,7 @@ export function Drawer({ children, ...collectionProps }: DrawerProps) {
           aria-label={t("settings.title")}
           title={t("settings.title")}
           className={`${navLink} min-w-0 ${
-            collapsed ? "h-10 w-10 justify-center" : "flex-1 gap-2.5 px-2 py-1.5"
+            collapsed ? "w-[var(--control-size)] justify-center" : "flex-1 gap-2.5 px-2 py-1.5"
           }`}
         >
           {!collapsed && user && (
@@ -243,7 +243,7 @@ export function Drawer({ children, ...collectionProps }: DrawerProps) {
       {desktop ? (
         <aside
           className={`shrink-0 border-r border-[var(--rule)] ${
-            collapsed ? "w-[68px]" : "w-60"
+            collapsed ? "w-[calc(var(--control-size-compact)_+_32px)]" : "w-60"
           }`}
         >
           {sidebar}

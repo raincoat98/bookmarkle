@@ -24,6 +24,8 @@ function initializeEmojiPicker() {
       },
       locale: "ko",
       theme: "dark",
+      emojiButtonSize: 44,
+      perLine: 6,
       previewPosition: "none",
       skinTonePosition: "none",
     });

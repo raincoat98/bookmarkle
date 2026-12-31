@@ -1,3 +1,8 @@
+:root {
+  --control-target-size: 44px;
+  --control-action-size: 48px;
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -11,6 +16,8 @@ body {
   color: #333;
   min-height: 100vh;
   padding: 40px 20px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .container {
@@ -141,10 +148,13 @@ input:checked + .toggle-slider:before {
 .default-url-info {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
 }
 
 .default-text {
+  overflow-wrap: anywhere;
   font-size: 13px;
   color: #666;
 }
@@ -155,6 +165,8 @@ input:checked + .toggle-slider:before {
 }
 
 .copy-btn {
+  min-width: 72px;
+  min-height: var(--control-target-size);
   padding: 6px 12px;
   background: #e9d5ff;
   border: none;
@@ -172,6 +184,7 @@ input:checked + .toggle-slider:before {
 
 .url-input {
   width: 100%;
+  min-height: var(--control-action-size);
   padding: 12px 16px;
   border: 1px solid #d1d5db;
   border-radius: 8px;
@@ -218,12 +231,15 @@ input:checked + .toggle-slider:before {
 
 .action-section {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
 .btn {
-  flex: 1;
-  padding: 14px 24px;
+  flex: 1 1 120px;
+  min-height: var(--control-action-size);
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
   border: none;
   border-radius: 8px;
   font-size: 15px;
@@ -258,6 +274,7 @@ input:checked + .toggle-slider:before {
 }
 
 .current-url {
+  overflow-wrap: anywhere;
   margin-top: 8px;
   padding-top: 16px;
   border-top: 1px solid #e5e7eb;
@@ -269,4 +286,18 @@ input:checked + .toggle-slider:before {
 .current-url span {
   color: #333;
   font-weight: 500;
+}
+
+@media (max-width: 480px) {
+  body {
+    padding: 20px 12px;
+  }
+
+  .container {
+    padding: 20px;
+  }
+
+  .option-section {
+    padding: 16px;
+  }
 }

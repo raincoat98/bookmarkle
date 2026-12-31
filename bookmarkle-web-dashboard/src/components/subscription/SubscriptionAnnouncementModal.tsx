@@ -60,10 +60,10 @@ const SubscriptionAnnouncementModalInner: React.FC<Props> = ({
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         onClick={handleClose}
       />
-      <div className="relative w-full max-w-md bg-white dark:bg-[#111113] rounded-2xl shadow-2xl border border-gray-200 dark:border-white/[0.06]">
+      <div className="relative w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white dark:bg-[#111113] rounded-2xl shadow-2xl border border-gray-200 dark:border-white/[0.06]">
         <button
           onClick={handleClose}
-          className="absolute top-4 right-4 p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-white/[0.08]"
+          className="control-target absolute top-4 right-4 inline-flex items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-white/[0.08]"
           aria-label="닫기"
         >
           <X className="w-4 h-4" />
@@ -86,13 +86,13 @@ const SubscriptionAnnouncementModalInner: React.FC<Props> = ({
           <div className="mt-6 flex flex-col-reverse sm:flex-row gap-2">
             <button
               onClick={handleClose}
-              className="flex-1 px-4 py-2.5 rounded-lg bg-gray-100 dark:bg-white/[0.06] hover:bg-gray-200 dark:hover:bg-white/[0.1] text-gray-700 dark:text-gray-300 text-sm font-medium transition-colors"
+              className="button-large flex-1 px-4 py-2 rounded-lg bg-gray-100 dark:bg-white/[0.06] hover:bg-gray-200 dark:hover:bg-white/[0.1] text-gray-700 dark:text-gray-300 font-medium transition-colors"
             >
               나중에
             </button>
             <button
               onClick={handleLearnMore}
-              className="flex-1 px-4 py-2.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium transition-colors"
+              className="button-large flex-1 px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 text-white font-medium transition-colors"
             >
               더 알아보기
             </button>

@@ -199,8 +199,9 @@ export const NotificationCenter = () => {
       {/* 알림 버튼 */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-xl transition-all duration-200 hover:scale-110 hover:bg-white/50 dark:hover:bg-white/[0.05] backdrop-blur-sm"
+        className="control-target relative grid place-items-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-xl transition-all duration-200 hover:scale-110 hover:bg-white/50 dark:hover:bg-white/[0.05] backdrop-blur-sm"
         aria-label={t("notifications.title")}
+        aria-expanded={isOpen}
       >
         <Bell className="w-5 h-5" />
         {unreadCount > 0 && (
@@ -212,17 +213,17 @@ export const NotificationCenter = () => {
 
       {/* 알림 드롭다운 */}
       {isOpen && (
-        <div className="fixed right-2 left-2 top-16 sm:right-4 sm:left-auto sm:w-80 lg:absolute lg:right-0 lg:top-10 lg:mt-2 lg:w-96 bg-white dark:bg-[#111113] rounded-xl shadow-xl border border-gray-200 dark:border-white/[0.06] z-[9999] max-h-[600px] flex flex-col">
+        <div className="fixed right-2 left-2 top-16 sm:right-4 sm:left-auto sm:w-80 lg:absolute lg:right-0 lg:top-full lg:mt-2 lg:w-96 bg-white dark:bg-[#111113] rounded-xl shadow-xl border border-gray-200 dark:border-white/[0.06] z-[9999] max-h-[min(600px,72dvh)] flex flex-col">
           {/* 헤더 */}
-          <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-white/[0.06] gap-2 sm:gap-3">
-            <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white flex-shrink-0">
+          <div className="flex flex-wrap items-center justify-between p-4 border-b border-gray-200 dark:border-white/[0.06] gap-x-2 gap-y-1">
+            <h3 className="min-w-0 text-base sm:text-lg font-semibold text-gray-900 dark:text-white [overflow-wrap:anywhere]">
               {t("notifications.title")}
             </h3>
-            <div className="flex items-center space-x-2 flex-shrink-0">
+            <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1">
               {notifications.length > 0 && (
                 <button
                   onClick={deleteAllNotifications}
-                  className="text-xs sm:text-sm text-red-500 hover:text-red-600 dark:hover:text-red-400 px-2 py-1 rounded-md hover:bg-red-50 dark:hover:bg-red-900/20 whitespace-nowrap"
+                  className="control-target text-xs sm:text-sm text-red-500 hover:text-red-600 dark:hover:text-red-400 px-2 py-1 rounded-md hover:bg-red-50 dark:hover:bg-red-900/20"
                 >
                   {t("notifications.deleteAll")}
                 </button>
@@ -230,14 +231,15 @@ export const NotificationCenter = () => {
               {unreadCount > 0 && (
                 <button
                   onClick={markAllAsRead}
-                  className="text-xs sm:text-sm text-brand-500 hover:text-brand-600 dark:hover:text-brand-400 px-2 py-1 rounded-md hover:bg-brand-50 dark:hover:bg-brand-900/20 whitespace-nowrap"
+                  className="control-target text-xs sm:text-sm text-brand-500 hover:text-brand-600 dark:hover:text-brand-400 px-2 py-1 rounded-md hover:bg-brand-50 dark:hover:bg-brand-900/20"
                 >
                   {t("notifications.markAllAsRead")}
                 </button>
               )}
               <button
                 onClick={() => setIsOpen(false)}
-                className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-white/[0.08] flex-shrink-0"
+                aria-label={t("common.close")}
+                className="control-target grid shrink-0 place-items-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-white/[0.08]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -245,7 +247,7 @@ export const NotificationCenter = () => {
           </div>
 
           {/* 알림 목록 */}
-          <div className="overflow-y-auto flex-1">
+          <div className="min-h-0 overflow-y-auto flex-1">
             {notifications.length === 0 ? (
               <div className="p-8 text-center text-gray-500 dark:text-gray-400">
                 <Bell className="w-12 h-12 mx-auto mb-3 opacity-50" />
@@ -278,7 +280,7 @@ export const NotificationCenter = () => {
                     </div>
 
                     {/* 내용 */}
-                    <div className="flex-1 min-w-0">
+                    <div className="flex-1 min-w-0 [overflow-wrap:anywhere]">
                       <p className="text-sm font-medium text-gray-900 dark:text-white">
                         {notification.title}
                       </p>
@@ -291,20 +293,22 @@ export const NotificationCenter = () => {
                     </div>
 
                     {/* 액션 버튼 */}
-                    <div className="flex flex-col space-y-1">
+                    <div className="flex shrink-0 flex-col gap-1">
                       {!notification.isRead && (
                         <button
                           onClick={() => markAsRead(notification.id)}
-                          className="p-1 text-gray-400 hover:text-blue-500 dark:hover:text-blue-400 rounded hover:bg-gray-100 dark:hover:bg-white/[0.08]"
+                          className="control-target grid place-items-center text-gray-400 hover:text-blue-500 dark:hover:text-blue-400 rounded hover:bg-gray-100 dark:hover:bg-white/[0.08]"
                           title={t("notifications.markAsRead")}
+                          aria-label={t("notifications.markAsRead")}
                         >
                           <Check className="w-4 h-4" />
                         </button>
                       )}
                       <button
                         onClick={() => deleteNotification(notification.id)}
-                        className="p-1 text-gray-400 hover:text-red-500 dark:hover:text-red-400 rounded hover:bg-gray-100 dark:hover:bg-white/[0.08]"
+                        className="control-target grid place-items-center text-gray-400 hover:text-red-500 dark:hover:text-red-400 rounded hover:bg-gray-100 dark:hover:bg-white/[0.08]"
                         title={t("notifications.deleteNotification")}
+                        aria-label={t("notifications.deleteNotification")}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -317,10 +321,10 @@ export const NotificationCenter = () => {
 
           {/* 푸터 */}
           {notifications.filter((n: Notification) => n.isRead).length > 0 && (
-            <div className="p-3 border-t border-gray-200 dark:border-white/[0.06]">
+            <div className="shrink-0 px-4 py-2 border-t border-gray-200 dark:border-white/[0.06]">
               <button
                 onClick={deleteReadNotifications}
-                className="w-full text-sm text-gray-500 hover:text-red-500 dark:hover:text-red-400 text-center"
+                className="control-target w-full text-sm text-gray-500 hover:text-red-500 dark:hover:text-red-400 text-center"
               >
                 {t("notifications.deleteAllRead")}
               </button>

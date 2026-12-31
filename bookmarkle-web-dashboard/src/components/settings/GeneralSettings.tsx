@@ -36,8 +36,8 @@ export function GeneralSettings({ defaultPage, onDefaultPageChange, onExportData
                 setSaving(true);
                 try { await onDefaultPageChange(value); } finally { setSaving(false); }
               }}>
-              <Icon size={19} />{t(label)}
-              {defaultPage === value && <Check className="ml-auto" size={17} />}
+              <Icon size={19} className="shrink-0" />{t(label)}
+              {defaultPage === value && <Check className="ml-auto shrink-0" size={17} />}
             </button>
           ))}
         </div>

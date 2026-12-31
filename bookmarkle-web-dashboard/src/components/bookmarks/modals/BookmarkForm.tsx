@@ -402,14 +402,14 @@ export const BookmarkForm = ({
             {tags.map((tag) => (
               <li
                 key={tag}
-                className="inline-flex max-w-full items-center gap-1 rounded-md bg-[var(--subtle)] px-2 py-0.5 text-xs text-[var(--muted)] [overflow-wrap:anywhere]"
+                className="inline-flex max-w-full items-center gap-1 rounded-md bg-[var(--subtle)] pl-2 text-xs text-[var(--muted)]"
               >
-                <Tag size={12} />
-                {tag}
+                <Tag size={12} className="shrink-0" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{tag}</span>
                 <button
                   type="button"
                   onClick={() => setTags((prev) => prev.filter((it) => it !== tag))}
-                  className="text-[var(--muted)] transition-colors hover:text-[var(--danger)]"
+                  className="control-target flex shrink-0 items-center justify-center rounded-md text-[var(--muted)] transition-colors hover:text-[var(--danger)]"
                   aria-label={`${t("common.delete")} ${tag}`}
                 >
                   <X size={12} />
@@ -440,16 +440,16 @@ export const BookmarkForm = ({
         </div>
       </div>
 
-      <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--rule)] px-3 py-2.5">
+      <label className="flex min-h-[var(--control-size)] cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--rule)] px-3 py-2.5">
           <span className="flex items-center gap-2 text-sm text-[var(--ink)]">
-            <Star size={16} className="text-[var(--accent)]" />
+            <Star size={16} className="shrink-0 text-[var(--accent)]" />
             {t("bookmarks.isFavorite")}
           </span>
           <input
             type="checkbox"
             checked={isFavorite}
             onChange={(e) => setIsFavorite(e.target.checked)}
-            className="size-4 accent-[var(--accent)]"
+            className="size-4 shrink-0 accent-[var(--accent)]"
           />
       </label>
       {error && (
@@ -460,7 +460,7 @@ export const BookmarkForm = ({
 
       {/* Actions */}
       <div className="flex flex-wrap gap-2 pt-1">
-        <button type="submit" disabled={!canSubmit} className="primary-button flex-1">
+        <button type="submit" disabled={!canSubmit} className="primary-button button-large flex-1">
           {busy ? (
             <>
               <LoaderCircle size={16} className="motion-safe:animate-spin" />

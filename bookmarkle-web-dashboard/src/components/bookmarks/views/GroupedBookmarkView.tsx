@@ -16,9 +16,9 @@ export const GroupedBookmarkView = ({ groups, options, hiddenCount, onShow }: Gr
 
   if (hiddenCount) {
     return (
-      <div className="surface flex items-center gap-3 p-4 text-sm text-[var(--muted)]">
+      <div className="surface flex flex-wrap items-center gap-3 p-4 text-sm text-[var(--muted)]">
         <Folder className="shrink-0" size={17} />
-        <p>{t("bookmarks.hiddenSubCollectionBookmarks", { count: hiddenCount })}</p>
+        <p className="min-w-0 flex-[1_1_9rem]">{t("bookmarks.hiddenSubCollectionBookmarks", { count: hiddenCount })}</p>
         <button type="button" className="tool-button ml-auto shrink-0" onClick={onShow}>
           {t("bookmarks.show")}
         </button>

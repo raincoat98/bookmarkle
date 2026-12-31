@@ -199,13 +199,13 @@ export const Settings: React.FC<SettingsProps> = ({
 
   return (
     <div className="workspace-page">
-      <header className="mb-5 flex min-h-9 items-center justify-between gap-2 sm:mb-6">
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{t("settings.title")}</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link to="/about" className="tool-button">
             {t("settings.landingPage")} <ArrowUpRight size={15} />
           </Link>
-          <button className="icon-button" title={t("common.close")} onClick={onBack}><X size={18} /></button>
+          <button className="icon-button" aria-label={t("common.close")} title={t("common.close")} onClick={onBack}><X size={18} /></button>
         </div>
       </header>
       <div className="grid items-start gap-4 lg:grid-cols-[12rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)] xl:gap-5">
@@ -216,9 +216,9 @@ export const Settings: React.FC<SettingsProps> = ({
               <Link
                 to={id === "general" ? "/settings" : `?tab=${id}`}
                 replace aria-current={activeTab === id ? "page" : undefined}
-                className="flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-[var(--muted)] hover:bg-[var(--subtle)] aria-[current=page]:bg-[var(--selected)] aria-[current=page]:text-[var(--accent)]"
+                className="control-target flex items-center gap-3 rounded-[10px] px-3 py-1 text-sm font-medium text-[var(--muted)] hover:bg-[var(--subtle)] aria-[current=page]:bg-[var(--selected)] aria-[current=page]:text-[var(--accent)]"
               >
-                <Icon size={17} />{label}
+                <Icon size={17} className="shrink-0" />{label}
               </Link>
             </React.Fragment>
           ))}
@@ -291,15 +291,18 @@ function Confirmation({ title, action, children, danger, onClose, onConfirm }: C
     <WorkspaceDialog title={title} onClose={onClose} busy={busy} compact>
       <div className="text-sm leading-relaxed text-[var(--muted)]">{children}</div>
       <div className="mt-5 flex flex-wrap justify-end gap-2">
-        <button className="tool-button" disabled={busy} onClick={onClose}>{t("common.cancel")}</button>
+        <button className="tool-button button-large" disabled={busy} onClick={onClose}>{t("common.cancel")}</button>
         <button
-          disabled={busy} className={danger ? "danger-button" : "primary-button"}
+          disabled={busy} className={`${danger ? "danger-button" : "primary-button"} button-large max-w-full whitespace-normal`}
           onClick={async () => {
             setBusy(true);
             try { await onConfirm(); } finally { setBusy(false); }
           }}
         >
-          {busy ? t("common.processing") : action}
+          <span className="grid">
+            <span className={`col-start-1 row-start-1 ${busy ? "invisible" : ""}`}>{action}</span>
+            <span className={`col-start-1 row-start-1 ${busy ? "" : "invisible"}`}>{t("common.processing")}</span>
+          </span>
         </button>
       </div>
     </WorkspaceDialog>

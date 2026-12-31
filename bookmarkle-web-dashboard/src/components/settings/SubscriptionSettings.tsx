@@ -58,7 +58,7 @@ export const SubscriptionSettings: React.FC<Props> = ({ user }) => {
             </div>
           </div>
         </div>
-        <Link to="/subscription" className="primary-button mt-4 w-full">
+        <Link to="/subscription" className="primary-button button-large mt-4 w-full whitespace-normal text-center">
           {t("settings.compareUpgrade")}<ArrowRight size={16} />
         </Link>
       </section>

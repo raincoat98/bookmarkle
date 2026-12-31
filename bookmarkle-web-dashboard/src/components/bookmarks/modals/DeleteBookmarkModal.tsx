@@ -44,11 +44,11 @@ export const DeleteBookmarkModal = ({
             </p>
           )}
         </div>
-        <div className="flex flex-row justify-end gap-2 sm:gap-3">
+        <div className="ml-auto grid w-full max-w-64 grid-cols-2 gap-2 sm:gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="tool-button"
+            className="tool-button button-large whitespace-normal text-center"
             disabled={isDeleting}
             title={t("bookmarks.cancelWithEsc")}
           >
@@ -57,7 +57,7 @@ export const DeleteBookmarkModal = ({
           <button
             type="button"
             onClick={() => onDelete(bookmark.id)}
-            className="danger-button"
+            className="danger-button button-large whitespace-normal text-center"
             disabled={isDeleting}
           >
             {isDeleting ? t("bookmarks.deleting") : t("common.delete")}

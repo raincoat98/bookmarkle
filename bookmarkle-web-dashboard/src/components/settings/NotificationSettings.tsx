@@ -73,12 +73,12 @@ export const NotificationSettings: React.FC<NotificationSettingsProps> = ({
             </div>
           </Row>
           {notifications && browserNotificationPermission.denied && (
-            <button type="button" onClick={() => setShowHelp(true)} className="min-h-10 w-full text-left text-sm text-[var(--accent)] hover:underline">
+            <button type="button" onClick={() => setShowHelp(true)} className="control-target w-full text-left text-sm text-[var(--accent)] hover:underline">
               {t("notifications.permissionHelpButton")}
             </button>
           )}
           <Row icon={ExternalLink} title={t("notifications.center")} desc={t("notifications.centerDescription")}>
-            <button onClick={onNavigateToNotifications} className="tool-button" title={t("notifications.viewCenter")}>
+            <button onClick={onNavigateToNotifications} className="tool-button min-w-[var(--control-size)] max-sm:px-0" aria-label={t("notifications.viewCenter")} title={t("notifications.viewCenter")}>
               <Bell size={15} />
               <span className="hidden sm:inline">{t("notifications.viewCenter")}</span>
             </button>
@@ -96,7 +96,7 @@ export const NotificationSettings: React.FC<NotificationSettingsProps> = ({
             <li>{t("notifications.permissionHelpStep4")}</li>
           </ol>
           <div className="mt-5 flex justify-end">
-            <button className="primary-button" onClick={() => setShowHelp(false)}>{t("common.close")}</button>
+            <button className="primary-button button-large" onClick={() => setShowHelp(false)}>{t("common.close")}</button>
           </div>
         </WorkspaceDialog>
       )}

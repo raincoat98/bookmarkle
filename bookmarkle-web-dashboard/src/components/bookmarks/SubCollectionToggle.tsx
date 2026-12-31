@@ -11,7 +11,7 @@ export function SubCollectionToggle({ showSubCollections, onToggle }: SubCollect
   const Icon = showSubCollections ? EyeOff : Eye;
   const label = t(showSubCollections ? "bookmarks.hideSubCollections" : "bookmarks.showSubCollections");
   return (
-    <button type="button" onClick={onToggle} className="tool-button max-xl:px-2" title={label} aria-label={label}>
+    <button type="button" onClick={onToggle} className="tool-button max-xl:min-w-[var(--control-size)] max-xl:px-0" title={label} aria-label={label}>
       <Icon size={16} /><span className="hidden xl:inline">{label}</span>
     </button>
   );

@@ -1,4 +1,5 @@
 import { Toaster, ToastBar, toast as toastApi } from "react-hot-toast";
+import { useTranslation } from "react-i18next";
 
 const BASE_STYLE = {
   background: "rgba(17, 17, 19, 0.92)",
@@ -16,6 +17,8 @@ const BASE_STYLE = {
 };
 
 export function AppToaster() {
+  const { t } = useTranslation();
+
   return (
     <Toaster
       position="top-right"
@@ -49,22 +52,19 @@ export function AppToaster() {
         },
       }}
     >
-      {(t) => (
-        <ToastBar toast={t}>
+      {(item) => (
+        <ToastBar toast={item}>
           {({ icon, message }) => (
-            <span
-              onClick={() => toastApi.dismiss(t.id)}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                cursor: "pointer",
-                flex: 1,
-              }}
-            >
+            <div className="control-target relative flex flex-1 items-center gap-2">
               {icon}
               {message}
-            </span>
+              <button
+                type="button"
+                aria-label={t("common.close")}
+                className="absolute inset-0 cursor-pointer rounded-lg"
+                onClick={() => toastApi.dismiss(item.id)}
+              />
+            </div>
           )}
         </ToastBar>
       )}

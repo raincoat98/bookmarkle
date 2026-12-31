@@ -40,7 +40,7 @@ export function SortableWidget({
       }`}
     >
       {isEditMode && (
-        <div className="flex items-center gap-0.5 pb-2">
+        <div className="flex flex-wrap items-center gap-0.5 pb-2">
           {!isMobile && (
             <button
               ref={setActivatorNodeRef} {...attributes} {...listeners}
@@ -50,20 +50,23 @@ export function SortableWidget({
               <GripVertical size={18} />
             </button>
           )}
-          <h2 className="flex-1 truncate px-1 text-sm font-semibold">{label}</h2>
-          {editControls}
-          <button className="icon-button" disabled={!onMoveUp} onClick={onMoveUp} title={t("common.moveUp")}>
-            <ChevronUp size={18} />
-          </button>
-          <button className="icon-button" disabled={!onMoveDown} onClick={onMoveDown} title={t("common.moveDown")}>
-            <ChevronDown size={18} />
-          </button>
-          <button
-            onClick={onToggle} className="icon-button"
-            title={t(widget.enabled ? "dashboard.hideWidget" : "dashboard.showWidget")}
-          >
-            {widget.enabled ? <Eye size={18} /> : <EyeOff size={18} />}
-          </button>
+          <h2 className="flex-1 px-1 text-sm font-semibold [overflow-wrap:anywhere]">{label}</h2>
+          <div className="ml-auto flex items-center gap-0.5">
+            {editControls}
+            <button className="icon-button" disabled={!onMoveUp} onClick={onMoveUp} title={t("common.moveUp")} aria-label={t("common.moveUp")}>
+              <ChevronUp size={18} />
+            </button>
+            <button className="icon-button" disabled={!onMoveDown} onClick={onMoveDown} title={t("common.moveDown")} aria-label={t("common.moveDown")}>
+              <ChevronDown size={18} />
+            </button>
+            <button
+              onClick={onToggle} className="icon-button"
+              title={t(widget.enabled ? "dashboard.hideWidget" : "dashboard.showWidget")}
+              aria-label={t(widget.enabled ? "dashboard.hideWidget" : "dashboard.showWidget")}
+            >
+              {widget.enabled ? <Eye size={18} /> : <EyeOff size={18} />}
+            </button>
+          </div>
         </div>
       )}
       {widget.enabled && children}

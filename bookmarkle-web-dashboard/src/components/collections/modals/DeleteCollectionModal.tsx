@@ -33,11 +33,11 @@ export const DeleteCollectionModal = ({
       <p className="mt-3 rounded-xl bg-[color-mix(in_oklch,var(--danger)_12%,transparent)] p-3 text-sm font-medium text-[var(--danger)]">
         {t("collections.deleteWarning")}
       </p>
-      <div className="mt-5 flex flex-wrap justify-end gap-2">
-        <button className="tool-button" disabled={isDeleting} onClick={onClose}>
+      <div className="ml-auto mt-5 grid w-full max-w-64 grid-cols-2 gap-2">
+        <button type="button" className="tool-button button-large whitespace-normal text-center" disabled={isDeleting} onClick={onClose}>
           {t("common.cancel")}
         </button>
-        <button className="danger-button" disabled={isDeleting} onClick={onConfirm}>
+        <button type="button" className="danger-button button-large whitespace-normal text-center" disabled={isDeleting} onClick={onConfirm}>
           {isDeleting ? t("common.processing") : t("common.delete")}
         </button>
       </div>

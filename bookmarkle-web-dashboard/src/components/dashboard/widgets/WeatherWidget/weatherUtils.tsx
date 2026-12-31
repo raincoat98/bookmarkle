@@ -18,7 +18,10 @@ const icons: Record<string, LucideIcon> = {
 
 export const WeatherIcon = ({ code, size = 22 }: { code: string; size?: number }) => {
   const Icon = icons[code] ?? Cloud;
-  const color = code === "01d" ? "text-amber-600 dark:text-amber-400" : "text-[var(--muted)]";
+  const color = Icon === Sun || Icon === CloudSun ? "text-amber-700 dark:text-amber-300"
+    : Icon === Moon || Icon === CloudMoon || Icon === CloudLightning ? "text-[var(--accent)]"
+    : Icon === CloudRain || Icon === CloudDrizzle || Icon === CloudSnow ? "text-sky-700 dark:text-sky-300"
+    : "text-[var(--muted)]";
   return <Icon aria-hidden="true" size={size} strokeWidth={1.7} className={`shrink-0 ${color}`} />;
 };
 
@@ -26,7 +29,7 @@ export const SampleLabel = () => {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage;
   return (
-    <span className="shrink-0 text-xs font-normal text-[var(--muted)]" title={t("weather.fetchError")}>
+    <span className="shrink-0 rounded bg-[var(--subtle)] px-1.5 text-xs font-medium leading-5 text-[var(--muted)]" title={t("weather.fetchError")}>
       {t("weather.sample", locale === "en" ? "Sample" : locale === "ja" ? "サンプル" : "예시")}
     </span>
   );

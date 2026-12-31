@@ -5,6 +5,7 @@ import { WorkspaceDialog } from "../common/WorkspaceDialog";
 import { renderCollectionIcon } from "../../utils/iconRenderer";
 import { useTranslation } from "react-i18next";
 import { useThemeStore } from "../../stores";
+import "./IconPicker.css";
 
 const ICON_CATEGORIES: Record<string, string[]> = {
   general: [
@@ -144,11 +145,11 @@ export const IconPicker = ({
   return (
     <WorkspaceDialog mobileSheet title={t("collections.collectionIcon")} onClose={onClose}>
       <div className="mb-3 flex flex-wrap gap-2">
-        <button type="button" aria-pressed={iconType === "lucide"} className="settings-choice flex-1 justify-center gap-2" onClick={() => setIconType("lucide")}>
-          <Package size={16} />{t("collections.lucideIcons")}
+        <button type="button" aria-pressed={iconType === "lucide"} className="settings-choice flex-1 justify-center gap-2 px-2 py-1.5" onClick={() => setIconType("lucide")}>
+          <Package size={16} className="shrink-0" />{t("collections.lucideIcons")}
         </button>
-        <button type="button" aria-pressed={iconType === "emoji"} className="settings-choice flex-1 justify-center gap-2" onClick={() => setIconType("emoji")}>
-          <Smile size={16} />{t("collections.emojis")}
+        <button type="button" aria-pressed={iconType === "emoji"} className="settings-choice flex-1 justify-center gap-2 px-2 py-1.5" onClick={() => setIconType("emoji")}>
+          <Smile size={16} className="shrink-0" />{t("collections.emojis")}
         </button>
       </div>
       {iconType === "lucide" && (
@@ -163,6 +164,7 @@ export const IconPicker = ({
               type="text"
               className="workspace-input pl-9"
               placeholder={t("collections.searchIcons")}
+              aria-label={t("collections.searchIcons")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -172,7 +174,7 @@ export const IconPicker = ({
 
       {iconType === "lucide" && !searchQuery && (
         <div
-          className="flex gap-1 overflow-x-auto pb-2"
+          className="flex gap-1 overflow-x-auto px-1 pt-1 pb-2"
           role="group"
           aria-label={t("collections.collectionIcon")}
         >
@@ -183,7 +185,7 @@ export const IconPicker = ({
                 key={category}
                 type="button"
                 aria-pressed={active}
-                className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                className={`control-target shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                   active
                     ? "bg-[var(--selected)] text-[var(--accent)]"
                     : "text-[var(--muted)] hover:bg-[var(--subtle)]"
@@ -200,10 +202,7 @@ export const IconPicker = ({
       <div className="max-h-[50dvh] overflow-y-auto">
         {iconType === "lucide" ? (
           <div className="p-1">
-            <div
-              className="grid gap-2"
-              style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 44px), 1fr))" }}
-            >
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(var(--control-size-compact),1fr))] gap-2">
               {filteredIcons.map((iconName) => {
                 const selected = selectedIcon === iconName;
                 return (
@@ -214,13 +213,13 @@ export const IconPicker = ({
                     aria-label={iconName}
                     aria-pressed={selected}
                     onClick={() => onSelect(iconName)}
-                    className={`flex aspect-square items-center justify-center rounded-[var(--radius-control)] border transition-colors touch-manipulation ${
+                    className={`control-target flex aspect-square items-center justify-center rounded-[var(--radius-control)] border transition-colors touch-manipulation ${
                       selected
                         ? "border-[var(--accent)] bg-[var(--selected)]"
                         : "border-[var(--rule)] hover:bg-[var(--subtle)]"
                     }`}
                   >
-                    {renderCollectionIcon(iconName, `size-5 ${selected ? "text-[var(--accent)]" : ""}`)}
+                    {renderCollectionIcon(iconName, `size-5 shrink-0 ${selected ? "text-[var(--accent)]" : ""}`)}
                   </button>
                 );
               })}
@@ -232,7 +231,7 @@ export const IconPicker = ({
             )}
           </div>
         ) : (
-          <div className="epr-theme-override h-[50dvh]">
+          <div className="collection-emoji-picker h-[50dvh]">
             <EmojiPicker
               onEmojiClick={({ emoji }) => onSelect(emoji)}
               width="100%"

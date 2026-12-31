@@ -59,10 +59,10 @@ export function WorkspaceDialog({ title, onClose, children, footer, compact, bus
       className={`surface m-auto max-h-[90dvh] w-[calc(100%-2rem)] flex-col overflow-hidden p-0 text-[var(--ink)] open:flex backdrop:bg-black/40 ${compact ? "max-w-sm" : "max-w-lg"} ${mobileSheet ? "max-sm:mb-0 max-sm:w-full max-sm:max-w-full max-sm:rounded-b-none max-sm:pb-[env(safe-area-inset-bottom)] max-sm:pl-[env(safe-area-inset-left)] max-sm:pr-[env(safe-area-inset-right)]" : ""}`}
     >
       <header
-        className={`shrink-0 border-b border-[var(--rule)] py-3 pl-4 pr-3 sm:pl-5 ${mobileSheet ? "max-sm:cursor-grab max-sm:touch-none max-sm:select-none max-sm:py-2" : ""}`}
+        className={`shrink-0 border-b border-[var(--rule)] px-4 py-2.5 sm:px-5 ${mobileSheet ? "max-sm:cursor-grab max-sm:touch-none max-sm:select-none" : ""}`}
         onPointerDown={startDrag} onPointerMove={drag} onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}
       >
-        {mobileSheet && <div aria-hidden="true" className="mx-auto mb-1 h-1 w-10 rounded-full bg-[var(--muted)] opacity-40 sm:hidden" />}
+        {mobileSheet && <div aria-hidden="true" className="mx-auto mb-2 h-1 w-10 rounded-full bg-[var(--muted)] opacity-40 sm:hidden" />}
         <div className="flex items-center justify-between gap-3">
           <h2 id={titleId} title={title} className="line-clamp-2 text-base font-semibold [overflow-wrap:anywhere]">{title}</h2>
           <button type="button" className="icon-button" aria-label={t("common.close")} disabled={busy} onClick={onClose}>
@@ -71,7 +71,7 @@ export function WorkspaceDialog({ title, onClose, children, footer, compact, bus
         </div>
       </header>
       <div className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5">{children}</div>
-      {footer && <footer className="shrink-0 border-t border-[var(--rule)] p-3">{footer}</footer>}
+      {footer && <footer className="shrink-0 border-t border-[var(--rule)] px-4 py-3 sm:px-5">{footer}</footer>}
     </dialog>
   );
 }

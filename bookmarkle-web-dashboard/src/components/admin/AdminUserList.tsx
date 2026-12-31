@@ -262,30 +262,32 @@ export function AdminUserList({ users, loading, onRefetch, onToggleUserStatus }:
       {/* 검색 + 필터 */}
       <div className="bg-white dark:bg-[#111113] rounded-2xl border border-gray-100 dark:border-white/[0.06] p-3 space-y-3">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
           <input
             type="text"
+            aria-label={t("admin.searchPlaceholder")}
             placeholder={t("admin.searchPlaceholder")}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 text-sm bg-gray-50 dark:bg-white/[0.04] border border-transparent rounded-xl text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:bg-white dark:focus:bg-[#111113] focus:border-violet-500/40 focus:ring-2 focus:ring-violet-500/20 transition-colors"
+            className="min-h-[var(--control-size)] w-full pl-9 pr-3 py-2 text-sm bg-gray-50 dark:bg-white/[0.04] border border-transparent rounded-xl text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:bg-white dark:focus:bg-[#111113] focus:border-violet-500/40 focus:ring-2 focus:ring-violet-500/20 transition-colors"
           />
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide flex-1 min-w-0">
+        <div className="flex flex-wrap items-start gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <div className="flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500 flex-shrink-0">
               <Filter className="w-3 h-3" />
               <span>필터</span>
             </div>
-            <div className="flex gap-1">
+            <div className="flex flex-wrap gap-1">
               {FILTERS.map(({ key, label, count }) => {
                 const active = statusFilter === key;
                 return (
                   <button
                     key={key}
                     onClick={() => setStatusFilter(key)}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors flex-shrink-0 ${
+                    aria-pressed={active}
+                    className={`control-target flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors shrink-0 ${
                       active
                         ? "bg-violet-100 dark:bg-violet-500/15 text-violet-700 dark:text-violet-300"
                         : "text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/[0.04]"
@@ -309,10 +311,11 @@ export function AdminUserList({ users, loading, onRefetch, onToggleUserStatus }:
           <button
             onClick={handleRefresh}
             disabled={refreshing}
+            aria-label="새로고침"
             title="새로고침"
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/[0.04] transition-colors flex-shrink-0 disabled:opacity-50"
+            className="control-target flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/[0.04] transition-colors shrink-0 disabled:opacity-50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${refreshing ? "animate-spin" : ""}`} />
             <span className="hidden sm:inline">새로고침</span>
           </button>
         </div>
@@ -320,7 +323,7 @@ export function AdminUserList({ users, loading, onRefetch, onToggleUserStatus }:
 
       {/* 사용자 테이블 */}
       <div className="bg-white dark:bg-[#111113] rounded-2xl border border-gray-100 dark:border-white/[0.06] overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t("admin.users")}>
           <table className="min-w-full">
             <thead>
               <tr className="border-b border-gray-100 dark:border-white/[0.06]">
@@ -331,7 +334,7 @@ export function AdminUserList({ users, loading, onRefetch, onToggleUserStatus }:
                 </th>
                 <SortableHeader field="createdAt" label="가입일" sortField={sortField} sortDir={sortDir} onSort={toggleSort} />
                 <SortableHeader field="status" label="상태" sortField={sortField} sortDir={sortDir} onSort={toggleSort} />
-                <th className="px-5 py-3 text-right text-[10px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
+                <th className="px-2 py-3 text-right text-[10px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider sm:px-5">
                   작업
                 </th>
               </tr>
@@ -434,22 +437,24 @@ export function AdminUserList({ users, loading, onRefetch, onToggleUserStatus }:
                           {user.isActive ? "활성" : "비활성"}
                         </span>
                       </td>
-                      <td className="px-5 py-3 whitespace-nowrap text-right">
+                      <td className="px-2 py-1 whitespace-nowrap text-right sm:px-5">
                         <div className="flex items-center justify-end gap-1">
                           <button
                             onClick={() => setSelectedUser(user)}
-                            className="p-1.5 rounded-lg text-gray-400 dark:text-gray-500 hover:text-violet-600 dark:hover:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-500/10 transition-colors"
+                            className="control-target inline-flex shrink-0 items-center justify-center rounded-lg text-gray-400 dark:text-gray-500 hover:text-violet-600 dark:hover:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-500/10 transition-colors"
+                            aria-label="상세 보기"
                             title="상세 보기"
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => setConfirmUser(user)}
-                            className={`p-1.5 rounded-lg transition-colors ${
+                            className={`control-target inline-flex shrink-0 items-center justify-center rounded-lg transition-colors ${
                               user.isActive
                                 ? "text-gray-400 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10"
                                 : "text-gray-400 dark:text-gray-500 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10"
                             }`}
+                            aria-label={user.isActive ? "비활성화" : "활성화"}
                             title={user.isActive ? "비활성화" : "활성화"}
                           >
                             {user.isActive ? (
@@ -491,14 +496,14 @@ export function AdminUserList({ users, loading, onRefetch, onToggleUserStatus }:
             className="bg-white dark:bg-[#111113] rounded-2xl shadow-2xl border border-gray-100 dark:border-white/[0.06] max-w-lg w-full max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-white/[0.06]">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-violet-50 dark:bg-violet-500/10 rounded-full flex items-center justify-center">
+            <div className="flex items-center justify-between gap-2 px-5 py-4 border-b border-gray-100 dark:border-white/[0.06]">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="w-10 h-10 shrink-0 bg-violet-50 dark:bg-violet-500/10 rounded-full flex items-center justify-center">
                   <span className="text-base font-semibold text-violet-600 dark:text-violet-400">
                     {(selectedUser.displayName || selectedUser.email || "U")[0].toUpperCase()}
                   </span>
                 </div>
-                <div>
+                <div className="min-w-0 [overflow-wrap:anywhere]">
                   <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
                     {selectedUser.displayName || t("admin.noName")}
                   </h3>
@@ -507,7 +512,8 @@ export function AdminUserList({ users, loading, onRefetch, onToggleUserStatus }:
               </div>
               <button
                 onClick={() => setSelectedUser(null)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
+                aria-label={t("common.close")}
+                className="control-target inline-flex shrink-0 items-center justify-center rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -614,7 +620,7 @@ export function AdminUserList({ users, loading, onRefetch, onToggleUserStatus }:
             <div className="px-5 py-3 border-t border-gray-100 dark:border-white/[0.06] flex gap-2">
               <button
                 onClick={() => setConfirmUser(selectedUser)}
-                className={`flex-1 py-2 rounded-xl text-sm font-medium transition-colors ${
+                className={`button-large min-w-0 flex-1 px-2 py-1 rounded-xl font-medium transition-colors ${
                   selectedUser.isActive
                     ? "bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-500/20"
                     : "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20"
@@ -624,7 +630,7 @@ export function AdminUserList({ users, loading, onRefetch, onToggleUserStatus }:
               </button>
               <button
                 onClick={() => setSelectedUser(null)}
-                className="flex-1 py-2 rounded-xl text-sm font-medium bg-gray-100 dark:bg-white/[0.06] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-white/[0.10] transition-colors"
+                className="button-large min-w-0 flex-1 px-2 py-1 rounded-xl font-medium bg-gray-100 dark:bg-white/[0.06] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-white/[0.10] transition-colors"
               >
                 {t("common.close")}
               </button>
@@ -662,7 +668,7 @@ export function AdminUserList({ users, loading, onRefetch, onToggleUserStatus }:
               </h3>
             </div>
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-5">
-              <span className="font-medium text-gray-900 dark:text-white">
+              <span className="font-medium text-gray-900 dark:text-white [overflow-wrap:anywhere]">
                 {confirmUser.displayName || confirmUser.email || t("admin.noName")}
               </span>
               {confirmUser.isActive
@@ -672,7 +678,7 @@ export function AdminUserList({ users, loading, onRefetch, onToggleUserStatus }:
             <div className="flex gap-2">
               <button
                 onClick={() => setConfirmUser(null)}
-                className="flex-1 py-2 rounded-xl text-sm font-medium bg-gray-100 dark:bg-white/[0.06] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-white/[0.10] transition-colors"
+                className="button-large min-w-0 flex-1 px-2 py-1 rounded-xl font-medium bg-gray-100 dark:bg-white/[0.06] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-white/[0.10] transition-colors"
               >
                 {t("common.cancel")}
               </button>
@@ -682,7 +688,7 @@ export function AdminUserList({ users, loading, onRefetch, onToggleUserStatus }:
                   setConfirmUser(null);
                   setSelectedUser(null);
                 }}
-                className={`flex-1 py-2 rounded-xl text-sm font-medium text-white transition-colors ${
+                className={`button-large min-w-0 flex-1 px-2 py-1 rounded-xl font-medium text-white transition-colors ${
                   confirmUser.isActive
                     ? "bg-red-600 hover:bg-red-700"
                     : "bg-emerald-600 hover:bg-emerald-700"
@@ -709,10 +715,13 @@ interface SortableHeaderProps {
 function SortableHeader({ field, label, sortField, sortDir, onSort }: SortableHeaderProps) {
   const active = sortField === field;
   return (
-    <th className="px-5 py-3 text-left text-[10px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
+    <th
+      aria-sort={active ? (sortDir === "asc" ? "ascending" : "descending") : undefined}
+      className="px-2 py-1 text-left text-[10px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider sm:px-5"
+    >
       <button
         onClick={() => onSort(field)}
-        className={`group inline-flex items-center gap-1 uppercase tracking-wider transition-colors ${
+        className={`control-target group inline-flex items-center gap-1 whitespace-nowrap uppercase tracking-wider transition-colors ${
           active
             ? "text-violet-600 dark:text-violet-400"
             : "hover:text-gray-600 dark:hover:text-gray-300"
@@ -721,12 +730,12 @@ function SortableHeader({ field, label, sortField, sortDir, onSort }: SortableHe
         {label}
         {active ? (
           sortDir === "asc" ? (
-            <ArrowUp className="w-3 h-3" />
+            <ArrowUp className="w-3 h-3 shrink-0" />
           ) : (
-            <ArrowDown className="w-3 h-3" />
+            <ArrowDown className="w-3 h-3 shrink-0" />
           )
         ) : (
-          <ChevronsUpDown className="w-3 h-3 opacity-0 group-hover:opacity-50 transition-opacity" />
+          <ChevronsUpDown className="w-3 h-3 shrink-0 opacity-0 group-hover:opacity-50 group-focus-visible:opacity-50 transition-opacity" />
         )}
       </button>
     </th>

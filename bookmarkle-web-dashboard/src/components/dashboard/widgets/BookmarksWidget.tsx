@@ -64,6 +64,7 @@ function BookmarkRow({ bookmark, collection, date, onEdit, onDelete, onToggleFav
       <button
         className="icon-button" aria-pressed={bookmark.isFavorite}
         title={t(bookmark.isFavorite ? "bookmarks.removeFromFavorites" : "bookmarks.addToFavorites")}
+        aria-label={t(bookmark.isFavorite ? "bookmarks.removeFromFavorites" : "bookmarks.addToFavorites")}
         onClick={() => onToggleFavorite(bookmark.id, !bookmark.isFavorite)}
       >
         <Star size={17} className={bookmark.isFavorite ? "fill-current text-[var(--accent)]" : ""} />
@@ -86,11 +87,11 @@ function BookmarkRow({ bookmark, collection, date, onEdit, onDelete, onToggleFav
         </button>
         {open && (
           <div className="surface absolute right-0 top-full z-20 p-1 shadow-lg w-36" onClick={() => setOpen(false)}>
-            <button className="nav-item w-full text-sm" onClick={() => onEdit(bookmark)}>
-              <Pencil size={15} />{t("common.edit")}
+            <button className="nav-item control-target w-full text-sm" onClick={() => onEdit(bookmark)}>
+              <Pencil size={15} className="shrink-0" />{t("common.edit")}
             </button>
-            <button className="nav-item w-full text-sm text-red-600 dark:text-red-400" onClick={() => onDelete(bookmark.id)}>
-              <Trash2 size={15} />{t("common.delete")}
+            <button className="nav-item control-target w-full text-sm text-red-600 dark:text-red-400" onClick={() => onDelete(bookmark.id)}>
+              <Trash2 size={15} className="shrink-0" />{t("common.delete")}
             </button>
           </div>
         )}
@@ -117,10 +118,10 @@ function BookmarkPanel({ favorites, bookmarks, collectionNames, loading, ...acti
   const title = t(favorites ? "bookmarks.favorites" : "dashboard.recentBookmarks");
 
   return (
-    <section className="surface flex flex-col flex-[1_1_342px] p-2 sm:p-3" aria-busy={loading}>
+    <section className="surface flex min-w-0 flex-col flex-[1_1_342px] p-2 sm:p-3" aria-busy={loading}>
       <header className="flex items-center justify-between gap-1 flex-wrap px-2 pt-1 pb-2">
         <h2 className="flex items-center gap-2 text-base font-semibold">
-          <Icon size={17} className="text-[var(--muted)]" />{title}
+          <Icon size={17} className="shrink-0 text-[var(--muted)]" />{title}
           {!loading && <span className="text-sm font-normal tabular-nums text-[var(--muted)]">{bookmarks.length}</span>}
         </h2>
         {bookmarks.length > 1 && (
@@ -128,7 +129,7 @@ function BookmarkPanel({ favorites, bookmarks, collectionNames, loading, ...acti
             <select
               value={sort} onChange={(event) => setSort(event.target.value as SortKey)}
               aria-label={`${title} · ${t("dashboard.sortBy")}`}
-              className="appearance-none cursor-pointer bg-[var(--panel)] hover:bg-[var(--subtle)] h-9 pl-2 pr-6 rounded-lg"
+              className="control-target appearance-none cursor-pointer bg-[var(--panel)] hover:bg-[var(--subtle)] pl-2 pr-6 rounded-lg"
             >
               {options.map((key) => <option key={key} value={key}>{t(sortOptions[key].label)}</option>)}
             </select>
@@ -153,9 +154,9 @@ function BookmarkPanel({ favorites, bookmarks, collectionNames, loading, ...acti
       )}
       <Link
         to="/bookmarks" state={{ collection: favorites ? "favorites" : "all" }}
-        className="mt-1 flex items-center justify-center gap-1 border-t border-[var(--rule)] pt-3 pb-1.5 text-[13px] font-medium text-[var(--muted)] hover:text-[var(--accent)]"
+        className="control-target mt-1 flex items-center justify-center gap-1 border-t border-[var(--rule)] pt-3 pb-1.5 text-center text-[13px] font-medium text-[var(--muted)] hover:text-[var(--accent)]"
       >
-        {favorites ? `${title} · ${t("dashboard.viewAll")}` : t("dashboard.viewAllBookmarks")}<ArrowUpRight size={15} />
+        {favorites ? `${title} · ${t("dashboard.viewAll")}` : t("dashboard.viewAllBookmarks")}<ArrowUpRight size={15} className="shrink-0" />
       </Link>
     </section>
   );

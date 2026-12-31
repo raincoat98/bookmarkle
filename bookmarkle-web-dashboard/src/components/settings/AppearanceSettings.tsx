@@ -39,7 +39,7 @@ export const AppearanceSettings: React.FC<AppearanceSettingsProps> = ({
               onClick={() => onThemeChange(value)}
               className="settings-choice justify-start gap-3 sm:flex-col sm:justify-center sm:py-5"
             >
-              <Icon size={20} className={theme === value ? "text-[var(--accent)]" : "text-[var(--muted)]"} />
+              <Icon size={20} className={`shrink-0 ${theme === value ? "text-[var(--accent)]" : "text-[var(--muted)]"}`} />
               <span>{t(labelKey)}</span>
             </button>
           ))}
@@ -53,7 +53,7 @@ export const AppearanceSettings: React.FC<AppearanceSettingsProps> = ({
             <button
               key={code}
               onClick={() => i18n.changeLanguage(code)}
-              className="flex w-full items-center justify-between py-3 text-left hover:bg-[var(--subtle)] rounded-lg px-2 transition-colors"
+              className="control-target flex w-full items-center justify-between py-3 text-left hover:bg-[var(--subtle)] rounded-lg px-2 transition-colors"
               aria-pressed={i18n.resolvedLanguage === code}
             >
               <span lang={code} className="text-sm font-medium">{label}</span>

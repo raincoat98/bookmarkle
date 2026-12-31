@@ -54,19 +54,19 @@ export const NotFoundPage: React.FC = () => {
         </div>
 
         {/* 버튼 */}
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-4 justify-center">
           <button
             onClick={handleGoBack}
-            className="flex items-center justify-center gap-2 px-6 py-3 bg-white dark:bg-[#111113] text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-white/[0.06] rounded-lg hover:bg-gray-50 dark:hover:bg-white/[0.08] transition-colors font-medium"
+            className="button-cta flex items-center justify-center gap-2 px-6 py-2 bg-white dark:bg-[#111113] text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-white/[0.06] rounded-lg hover:bg-gray-50 dark:hover:bg-white/[0.08] transition-colors font-medium"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-5 h-5 shrink-0" />
             {t("notFound.goBack", { defaultValue: "이전 페이지" })}
           </button>
           <button
             onClick={handleGoHome}
-            className="flex items-center justify-center gap-2 px-6 py-3 bg-brand-600 hover:bg-brand-700 text-white rounded-lg transition-colors font-medium"
+            className="button-cta flex items-center justify-center gap-2 px-6 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg transition-colors font-medium"
           >
-            <Home className="w-5 h-5" />
+            <Home className="w-5 h-5 shrink-0" />
             {t("notFound.goHome", {
               defaultValue: user ? "대시보드로 이동" : "홈으로 이동",
             })}
