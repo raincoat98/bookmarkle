@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Bookmark import regressions</title>
+<pre id="results">Running bookmark import regressions…</pre>
+<script type="module">
+  import { mergeBookmarkImport, parseBookmarkImport } from "../src/utils/bookmarkImport.ts";
+  import { exportToChromeBookmarks, parseChromeBookmarks } from "../src/utils/chromeBookmarks.ts";
+
+  const url = (path) => `https://example.test/${path}`;
+  const date = new Date("2024-05-01T00:00:00Z");
+  const assertEqual = (actual, expected) => {
+    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+      throw new Error(`Expected ${JSON.stringify(expected)}, received ${JSON.stringify(actual)}`);
+    }
+  };
+
+  const persist = async (data, existingCollections = [], existingBookmarks = []) => {
+    const collections = [...existingCollections];
+    const bookmarks = [...existingBookmarks];
+    const hasFolder = (id) => collections.some((folder) => folder.id === id);
+    await mergeBookmarkImport(data, {
+      bookmarks,
+      collections,
+      async addCollection(folder) {
+        if (folder.parentId && !hasFolder(folder.parentId)) {
+          throw new Error(`Folder has an unsaved parent: ${folder.parentId}`);
+        }
+        const id = `${folder.parentId ?? "db"}/${folder.name}`;
+        if (hasFolder(id)) throw new Error(`Added folder twice: ${id}`);
+        collections.push({ ...folder, id, createdAt: date });
+        return id;
+      },
+      async addBookmark(bookmark) {
+        if (bookmark.collection && !hasFolder(bookmark.collection)) {
+          throw new Error(`Bookmark has an unsaved folder: ${bookmark.collection}`);
+        }
+        bookmarks.push({ ...bookmark, createdAt: date });
+        return `db-bookmark-${bookmarks.length}`;
+      },
+    });
+    return { collections, bookmarks };
+  };
+
+  const placements = ({ bookmarks }) => bookmarks
+    .map((bookmark) => [bookmark.url, bookmark.collection])
+    .sort();
+
+  const tests = {
+    async "Netscape HTML imports and round-trips nested and empty folders"() {
+      const html = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
+        <TITLE>Bookmarks</TITLE><H1>Bookmarks</H1>
+        <DL><p>
+          <DT><H3 PERSONAL_TOOLBAR_FOLDER="true">Work &amp; News</H3>
+          <DL><p>
+            <DT><H3>Shared</H3>
+            <DL><p>
+              <DT><A HREF="${url("work?x=1&amp;y=2")}">Docs &amp; More</A>
+            </DL><p>
+          </DL><p>
+          <DT><H3>Personal</H3></DT>
+          <DD>Folder description
+          <DL><p>
+            <DT><H3>Shared</H3></DT>
+            <DL><p><DT><A HREF="${url("personal")}">Personal link</A></DL><p>
+            <DT><H3>Empty</H3></DT>
+            <DL><p></DL><p>
+          </DL><p>
+          <DT><A HREF="${url("root")}">Root bookmark</A>
+        </DL><p>`;
+      const expectedPlacements = [
+        [url("personal"), "db/Personal/Shared"],
+        [url("root"), ""],
+        [url("work?x=1&y=2"), "db/Work & News/Shared"],
+      ];
+      const expectedFolders = [
+        "db/Personal", "db/Personal/Empty", "db/Personal/Shared", "db/Work & News", "db/Work & News/Shared",
+      ];
+      const first = await persist(parseChromeBookmarks(html));
+      const exported = exportToChromeBookmarks(first.bookmarks, [...first.collections].reverse());
+      const second = await persist(parseChromeBookmarks(exported));
+      for (const saved of [first, second]) {
+        assertEqual(placements(saved), expectedPlacements);
+        assertEqual(saved.collections.map((folder) => folder.id).sort(), expectedFolders);
+        assertEqual(saved.bookmarks.find((bookmark) => bookmark.url === url("work?x=1&y=2"))?.title, "Docs & More");
+      }
+    },
+
+    async "Unordered JSON matches by resolved parent and uses actual collection IDs"() {
+      const sourceCollections = [
+        { id: "src-leaf", name: "Leaf", parentId: "src-work-shared" },
+        { id: "src-personal-shared", name: "Shared", parentId: "src-personal" },
+        { id: "src-work-shared", name: "Shared", parentId: "src-work" },
+        { id: "src-work-alias", name: "Shared", parentId: "src-work" },
+        { id: "src-personal", name: "Personal" },
+        { id: "src-work", name: "Work" },
+      ];
+      const sourceBookmarks = [
+        { url: url("already-saved"), collection: "src-personal" },
+        { url: url("leaf"), collection: "src-leaf" },
+        { url: url("personal"), collection: "src-personal-shared" },
+        { url: url("personal"), collection: "src-work-shared" },
+        { url: url("work"), collection: "src-work-alias" },
+        { url: url("missing-folder"), collection: "db-unrelated" },
+      ];
+      const existingCollections = [
+        { id: "db-work-z", name: "Work", parentId: null },
+        { id: "db-unrelated", name: "Unrelated", parentId: null },
+        { id: "db-work", name: "Work", parentId: null },
+        { id: "db-work-shared", name: "Shared", parentId: "db-work" },
+      ];
+      const existingBookmarks = [{ url: url("already-saved"), collection: "db-unrelated" }];
+      for (const collections of [sourceCollections, [...sourceCollections].reverse()]) {
+        const parsed = parseBookmarkImport(JSON.parse(JSON.stringify({ collections, bookmarks: sourceBookmarks })));
+        const saved = await persist(parsed, existingCollections, existingBookmarks);
+        assertEqual(placements(saved), [
+          [url("already-saved"), "db-unrelated"],
+          [url("leaf"), "db-work-shared/Leaf"],
+          [url("missing-folder"), ""],
+          [url("personal"), "db/Personal/Shared"],
+          [url("work"), "db-work-shared"],
+        ]);
+        assertEqual(saved.collections.slice(existingCollections.length).map((folder) => folder.id).sort(), [
+          "db-work-shared/Leaf", "db/Personal", "db/Personal/Shared",
+        ]);
+      }
+    },
+
+    async "Broken JSON references do not discard valid descendants or invent IDs"() {
+      const parsed = parseBookmarkImport({
+        collections: [
+          { id: "child", name: "Child", parentId: "a" },
+          { id: "b", name: "B", parentId: "a" },
+          { id: "a", name: "A", parentId: "b" },
+          { name: "Legacy folder", parentId: "missing" },
+          null,
+        ],
+        bookmarks: [{ url: url("child"), collection: "child" }, null, { title: "Missing URL" }],
+      });
+      const saved = await persist(parsed);
+      assertEqual(saved.collections.map((folder) => folder.id).sort(), [
+        "db/A", "db/A/Child", "db/B", "db/Legacy folder",
+      ]);
+      assertEqual(placements(saved), [[url("child"), "db/A/Child"]]);
+    },
+  };
+
+  const report = document.querySelector("#results");
+  report.textContent = "";
+  let passed = 0;
+  for (const [name, test] of Object.entries(tests)) {
+    try {
+      await test();
+      report.textContent += `PASS ${name}\n`;
+      passed++;
+    } catch (error) {
+      report.textContent += `FAIL ${name}\n${error.stack ?? error}\n`;
+    }
+  }
+  const total = Object.keys(tests).length;
+  document.title = `${passed}/${total} bookmark import regressions passed`;
+</script>
+</html>

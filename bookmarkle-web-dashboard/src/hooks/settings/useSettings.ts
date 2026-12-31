@@ -32,37 +32,10 @@ import {
 import {
   downloadChromeBookmarks,
   parseChromeBookmarks,
-  convertChromeBookmarksToAppFormat,
 } from "../../utils/chromeBookmarks";
+import { parseBookmarkImport, type ImportPreviewData } from "../../utils/bookmarkImport";
 import { canBackup, showLimitToast } from "../../utils/planAccess";
 import type { Bookmark, Collection } from "../../types";
-
-export interface ImportPreviewData {
-  version?: string;
-  exportedAt?: string;
-  bookmarks: Array<Record<string, unknown>>;
-  collections: Array<Record<string, unknown>>;
-}
-
-const sanitizeImportPreviewData = (data: unknown): ImportPreviewData | null => {
-  if (typeof data !== "object" || data === null) {
-    return null;
-  }
-
-  const record = data as Record<string, unknown>;
-
-  if (!Array.isArray(record.bookmarks) || !Array.isArray(record.collections)) {
-    return null;
-  }
-
-  return {
-    version: typeof record.version === "string" ? record.version : undefined,
-    exportedAt:
-      typeof record.exportedAt === "string" ? record.exportedAt : undefined,
-    bookmarks: record.bookmarks as Array<Record<string, unknown>>,
-    collections: record.collections as Array<Record<string, unknown>>,
-  };
-};
 
 interface UseSettingsProps {
   user: User | null;
@@ -578,7 +551,7 @@ export const useSettings = ({
   // Chrome 북마크 형식으로 내보내기 핸들러
   const handleExportChromeBookmarks = () => {
     try {
-      if (!rawBookmarks || rawBookmarks.length === 0) {
+      if (rawBookmarks.length === 0 && collections.length === 0) {
         toast.error("내보낼 북마크가 없습니다.");
         return;
       }
@@ -613,7 +586,7 @@ export const useSettings = ({
 
     try {
       const text = await file.text();
-      const parsedData = sanitizeImportPreviewData(JSON.parse(text));
+      const parsedData = parseBookmarkImport(JSON.parse(text));
 
       if (!parsedData) {
         toast.error("잘못된 파일 형식입니다.");
@@ -625,9 +598,7 @@ export const useSettings = ({
     } catch (error) {
       console.error("Import error:", error);
       toast.error("파일 읽기 중 오류가 발생했습니다.");
-    }
-
-    if (event.target) {
+    } finally {
       event.target.value = "";
     }
   };
@@ -645,7 +616,7 @@ export const useSettings = ({
       // Chrome 북마크 HTML 파싱
       const parsed = parseChromeBookmarks(text);
 
-      if (parsed.bookmarks.length === 0) {
+      if (parsed.bookmarks.length === 0 && parsed.collections.length === 0) {
         toast.error("북마크를 찾을 수 없습니다.");
         return;
       }
@@ -655,25 +626,12 @@ export const useSettings = ({
         return;
       }
 
-      // 앱 형식으로 변환
-      const converted = convertChromeBookmarksToAppFormat(parsed, user.uid);
-
-      // ImportPreviewData 형식으로 변환
-      const importData: ImportPreviewData = {
-        version: "1.0",
-        exportedAt: new Date().toISOString(),
-        bookmarks: converted.bookmarks as Array<Record<string, unknown>>,
-        collections: converted.collections as Array<Record<string, unknown>>,
-      };
-
-      setImportData(importData);
+      setImportData({ ...parsed, exportedAt: new Date().toISOString() });
       setShowImportModal(true);
     } catch (error) {
       console.error("Chrome bookmark import error:", error);
       toast.error("Chrome 북마크 파일 읽기 중 오류가 발생했습니다.");
-    }
-
-    if (event.target) {
+    } finally {
       event.target.value = "";
     }
   };

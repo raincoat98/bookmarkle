@@ -22,7 +22,8 @@ import {
   Trash2,
   Crown,
 } from "lucide-react";
-import { useSettings, type ImportPreviewData } from "../../hooks/settings/useSettings";
+import { useSettings } from "../../hooks/settings/useSettings";
+import type { ImportPreviewData } from "../../utils/bookmarkImport";
 import { GeneralSettings } from "./GeneralSettings";
 import { AccountSettings } from "./AccountSettings";
 import { AppearanceSettings } from "./AppearanceSettings";

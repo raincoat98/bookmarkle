@@ -3,7 +3,7 @@ import { Settings } from "../../components/settings/Settings";
 import { useAuthStore, useBookmarkStore, useCollectionStore } from "../../stores";
 import type { Bookmark, Collection } from "../../types";
 import { Drawer } from "../../components/layout/Drawer";
-import type { ImportPreviewData } from "../../hooks/settings/useSettings";
+import { mergeBookmarkImport, type ImportPreviewData } from "../../utils/bookmarkImport";
 
 export const SettingsPage: React.FC = () => {
   const { user } = useAuthStore();
@@ -48,55 +48,15 @@ export const SettingsPage: React.FC = () => {
 
   // 데이터 가져오기 함수
   const handleImportData = async (importData: ImportPreviewData) => {
-    try {
-      // 북마크 데이터 가져오기
-      if (importData.bookmarks && Array.isArray(importData.bookmarks)) {
-        for (const bookmark of importData.bookmarks) {
-          // 기존 북마크와 중복되지 않는 경우에만 추가
-          const existingBookmark = rawBookmarks.find(
-            (b) => b.url === bookmark.url
-          );
-          if (!existingBookmark) {
-            await addBookmark(
-              {
-                title: (bookmark.title as string) || "",
-                url: (bookmark.url as string) || "",
-                description: (bookmark.description as string) || "",
-                favicon: (bookmark.favicon as string) || "",
-                collection: (bookmark.collection as string) || "",
-                tags: (bookmark.tags as string[]) || [],
-                isFavorite: (bookmark.isFavorite as boolean) || false,
-              },
-              user?.uid || ""
-            );
-          }
-        }
-      }
+    const userId = user?.uid;
+    if (!userId) throw new Error("User not authenticated");
 
-      // 컬렉션 데이터 가져오기
-      if (importData.collections && Array.isArray(importData.collections)) {
-        for (const collection of importData.collections) {
-          // 기존 컬렉션과 중복되지 않는 경우에만 추가
-          const existingCollection = collections.find(
-            (c) => c.name === collection.name
-          );
-          if (!existingCollection) {
-            await addCollection(
-              {
-                name: (collection.name as string) || "",
-                description: (collection.description as string) || "",
-                icon: (collection.icon as string) || "Folder",
-                parentId: (collection.parentId as string) || null,
-              },
-              user?.uid || ""
-            );
-          }
-        }
-      }
-    } catch (error) {
-      console.error("Import error:", error);
-      throw error;
-    }
+    await mergeBookmarkImport(importData, {
+      bookmarks: useBookmarkStore.getState().rawBookmarks,
+      collections: useCollectionStore.getState().collections,
+      addCollection: (folder) => addCollection(folder, userId),
+      addBookmark: (bookmark) => addBookmark(bookmark, userId),
+    });
   };
 
   // 데이터 복원 함수

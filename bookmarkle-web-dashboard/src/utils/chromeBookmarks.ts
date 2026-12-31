@@ -1,4 +1,5 @@
 import type { Bookmark, Collection } from "../types";
+import { collectionsInParentOrder, type ImportPreviewData } from "./bookmarkImport";
 
 /**
  * Chrome 북마크 HTML 형식으로 내보내기
@@ -8,21 +9,24 @@ export const exportToChromeBookmarks = (
   bookmarks: Bookmark[],
   collections: Collection[]
 ): string => {
-  // 컬렉션을 맵으로 변환 (빠른 조회를 위해)
-  const collectionMap = new Map<string, Collection>();
-  collections.forEach((col) => {
-    collectionMap.set(col.id, col);
-  });
+  const childrenByParent = new Map<string | null, Collection[]>();
+  const collectionIds = new Set<string>();
+  for (const { collection, parentId } of collectionsInParentOrder(collections)) {
+    collectionIds.add(collection.id);
+    const children = childrenByParent.get(parentId);
+    if (children) children.push(collection);
+    else childrenByParent.set(parentId, [collection]);
+  }
 
-  // 컬렉션별로 북마크 그룹화
   const bookmarksByCollection = new Map<string | null, Bookmark[]>();
-  bookmarks.forEach((bookmark) => {
-    const collectionId = bookmark.collection || null;
-    if (!bookmarksByCollection.has(collectionId)) {
-      bookmarksByCollection.set(collectionId, []);
-    }
-    bookmarksByCollection.get(collectionId)!.push(bookmark);
-  });
+  for (const bookmark of bookmarks) {
+    const collectionId = bookmark.collection && collectionIds.has(bookmark.collection)
+      ? bookmark.collection
+      : null;
+    const entries = bookmarksByCollection.get(collectionId);
+    if (entries) entries.push(bookmark);
+    else bookmarksByCollection.set(collectionId, [bookmark]);
+  }
 
   // HTML 헤더
   let html = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
@@ -32,42 +36,40 @@ export const exportToChromeBookmarks = (
 <DL><p>
 `;
 
-  // 컬렉션이 없는 북마크 먼저 추가
-  const noCollectionBookmarks = bookmarksByCollection.get(null) || [];
-  noCollectionBookmarks.forEach((bookmark) => {
-    const addDate = Math.floor(
-      (bookmark.createdAt?.getTime() || Date.now()) / 1000
-    );
-    const href = escapeHtml(bookmark.url);
-    const title = escapeHtml(bookmark.title);
-    html += `    <DT><A HREF="${href}" ADD_DATE="${addDate}">${title}</A>\n`;
-  });
-
-  // 컬렉션별로 북마크 추가
-  collections.forEach((collection) => {
-    const collectionBookmarks = bookmarksByCollection.get(collection.id) || [];
-    if (collectionBookmarks.length === 0) return;
-
-    const addDate = Math.floor(
-      (collection.createdAt?.getTime() || Date.now()) / 1000
-    );
-    const folderName = escapeHtml(collection.name);
-    html += `    <DT><H3 ADD_DATE="${addDate}">${folderName}</H3>\n`;
-    html += `    <DL><p>\n`;
-
-    collectionBookmarks.forEach((bookmark) => {
-      const bookmarkAddDate = Math.floor(
+  const writeBookmarks = (collectionId: string | null, indent: string) => {
+    const entries = bookmarksByCollection.get(collectionId);
+    if (!entries) return;
+    for (const bookmark of entries) {
+      const addDate = Math.floor(
         (bookmark.createdAt?.getTime() || Date.now()) / 1000
       );
       const href = escapeHtml(bookmark.url);
       const title = escapeHtml(bookmark.title);
-      html += `        <DT><A HREF="${href}" ADD_DATE="${bookmarkAddDate}">${title}</A>\n`;
-    });
+      html += `${indent}<DT><A HREF="${href}" ADD_DATE="${addDate}">${title}</A>\n`;
+    }
+  };
 
-    html += `    </DL><p>\n`;
-  });
+  writeBookmarks(null, "    ");
+  const levels = [{ folders: childrenByParent.get(null), next: 0 }];
+  while (levels.length) {
+    const level = levels[levels.length - 1];
+    const indent = "    ".repeat(levels.length - 1);
+    const folder = level.folders?.[level.next++];
+    if (!folder) {
+      html += `${indent}</DL><p>\n`;
+      levels.pop();
+      continue;
+    }
 
-  html += `</DL><p>`;
+    const entryIndent = `${indent}    `;
+    const addDate = Math.floor(
+      (folder.createdAt?.getTime() || Date.now()) / 1000
+    );
+    html += `${entryIndent}<DT><H3 ADD_DATE="${addDate}">${escapeHtml(folder.name)}</H3>\n`;
+    html += `${entryIndent}<DL><p>\n`;
+    writeBookmarks(folder.id, `${entryIndent}    `);
+    levels.push({ folders: childrenByParent.get(folder.id), next: 0 });
+  }
 
   return html;
 };
@@ -75,150 +77,63 @@ export const exportToChromeBookmarks = (
 /**
  * Chrome 북마크 HTML 파일을 파싱하여 북마크와 컬렉션 추출
  */
-export interface ParsedChromeBookmark {
-  title: string;
-  url: string;
-  addDate?: number;
-  folder?: string;
-}
+export const parseChromeBookmarks = (html: string): ImportPreviewData => {
+  const result: ImportPreviewData = { bookmarks: [], collections: [] };
+  const doc = new DOMParser().parseFromString(html, "text/html");
 
-export const parseChromeBookmarks = (
-  html: string
-): {
-  bookmarks: ParsedChromeBookmark[];
-  collections: string[];
-} => {
-  const bookmarks: ParsedChromeBookmark[] = [];
-  const collections = new Set<string>();
+  const readList = (list: Element, parentId: string | null) => {
+    let pendingFolderId: string | null = null;
 
-  // HTML 파싱을 위한 임시 DOM 생성
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(html, "text/html");
-
-  // 재귀적으로 DOM 트리 순회
-  const processNode = (node: Node, currentFolder?: string): void => {
-    if (node.nodeType === Node.ELEMENT_NODE) {
-      const element = node as Element;
-      const tagName = element.tagName.toUpperCase();
-
-      // 폴더 (H3 태그) 처리
-      if (tagName === "H3") {
-        const folderName = element.textContent?.trim() || "";
-        if (folderName) {
-          collections.add(folderName);
-        }
-
-        // 다음 형제 노드 중 DL 태그 찾기
-        let nextSibling = element.nextElementSibling;
-        while (nextSibling) {
-          if (nextSibling.tagName.toUpperCase() === "DL") {
-            // 폴더 내부 처리
-            processNode(nextSibling, folderName);
+    const readEntries = (container: Element, description = false) => {
+      for (const entry of container.children) {
+        switch (entry.tagName) {
+          case "DT":
+          case "P":
+          case "DD":
+            // An omitted </DT> can put the folder DL inside the DT instead of after it.
+            readEntries(entry, description || entry.tagName === "DD");
+            break;
+          case "H3": {
+            if (description) break;
+            const name = entry.textContent?.trim();
+            pendingFolderId = name ? `folder-${result.collections.length}` : null;
+            if (name && pendingFolderId) {
+              result.collections.push({ id: pendingFolderId, name, parentId, icon: "📁" });
+            }
             break;
           }
-          nextSibling = nextSibling.nextElementSibling;
+          case "DL":
+            readList(entry, pendingFolderId ?? parentId);
+            pendingFolderId = null;
+            break;
+          case "A": {
+            if (description) break;
+            pendingFolderId = null;
+            const url = entry.getAttribute("HREF");
+            const title = entry.textContent?.trim();
+            if (url && title) {
+              result.bookmarks.push({
+                title,
+                url,
+                collection: parentId ?? "",
+                tags: [],
+                isFavorite: false,
+              });
+            }
+            break;
+          }
+          case "HR":
+            pendingFolderId = null;
+            break;
         }
       }
+    };
 
-      // 링크 (A 태그) 처리
-      if (tagName === "A") {
-        const href = element.getAttribute("HREF");
-        const title = element.textContent?.trim();
-        const addDate = element.getAttribute("ADD_DATE");
-
-        if (href && title) {
-          bookmarks.push({
-            title,
-            url: href,
-            addDate: addDate ? parseInt(addDate, 10) : undefined,
-            folder: currentFolder,
-          });
-        }
-      }
-
-      // 자식 노드 처리 (DL 태그 내부)
-      if (tagName === "DL" || tagName === "DT") {
-        for (let i = 0; i < element.childNodes.length; i++) {
-          processNode(element.childNodes[i], currentFolder);
-        }
-      }
-    }
+    readEntries(list);
   };
 
-  // 루트 DL 태그 찾기
-  const rootDL = doc.querySelector("DL");
-  if (rootDL) {
-    processNode(rootDL);
-  } else {
-    // DL 태그가 없으면 전체 문서에서 찾기
-    processNode(doc.body || doc.documentElement);
-  }
-
-  return {
-    bookmarks,
-    collections: Array.from(collections),
-  };
-};
-
-/**
- * Chrome 북마크 데이터를 Bookmark 및 Collection 형식으로 변환
- */
-export const convertChromeBookmarksToAppFormat = (
-  parsed: {
-    bookmarks: ParsedChromeBookmark[];
-    collections: string[];
-  },
-  userId: string
-): {
-  bookmarks: Omit<Bookmark, "id">[];
-  collections: Omit<Collection, "id">[];
-} => {
-  // 컬렉션 맵 생성 (이름 -> ID)
-  const collectionNameToId = new Map<string, string>();
-  const collections: Omit<Collection, "id">[] = [];
-
-  parsed.collections.forEach((name, index) => {
-    const collectionId = `collection_${index}_${Date.now()}`;
-    collectionNameToId.set(name, collectionId);
-    collections.push({
-      name,
-      description: "",
-      icon: "📁",
-      userId,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      parentId: null,
-      isPinned: false,
-    });
-  });
-
-  // 북마크 변환
-  const bookmarks: Omit<Bookmark, "id">[] = parsed.bookmarks.map(
-    (chromeBookmark) => {
-      const addDate = chromeBookmark.addDate
-        ? new Date(chromeBookmark.addDate * 1000)
-        : new Date();
-
-      return {
-        title: chromeBookmark.title,
-        url: chromeBookmark.url,
-        description: "",
-        favicon: "",
-        collection: chromeBookmark.folder
-          ? collectionNameToId.get(chromeBookmark.folder) || null
-          : null,
-        order: 0,
-        userId,
-        createdAt: addDate,
-        updatedAt: addDate,
-        tags: [],
-        isFavorite: false,
-        deletedAt: null,
-      };
-    }
-  );
-
-  return { bookmarks, collections };
+  readList(doc.body, null);
+  return result;
 };
 
 /**
