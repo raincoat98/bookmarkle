@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { LoginScreen } from "../components/auth/LoginScreen";
 import { AdminProtected } from "../components/admin/AdminProtected";
 import { SubscriptionAnnouncementModal } from "../components/subscription/SubscriptionAnnouncementModal";
+import { CommandPalette } from "../components/common/CommandPalette";
 import { getUserDefaultPage, auth } from "../firebase";
 import { useAuthStore } from "../stores";
 
@@ -55,6 +56,7 @@ function LayoutWrapper({ children }: { children: React.ReactNode }) {
   return (
     <>
       {showModal && <SubscriptionAnnouncementModal />}
+      {!!user && <CommandPalette />}
       {children}
     </>
   );

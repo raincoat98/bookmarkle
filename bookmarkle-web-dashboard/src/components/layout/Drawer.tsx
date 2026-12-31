@@ -17,6 +17,7 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  Search,
   Settings,
   Sun,
   UserRound,
@@ -164,6 +165,26 @@ export function Drawer({ children, ...collectionProps }: DrawerProps) {
         </div>
 
         <nav className="space-y-1" aria-label={t("common.appName")}>
+          <button
+            type="button"
+            onClick={() => {
+              if (!desktop) closeDrawer();
+              window.dispatchEvent(new CustomEvent("openCommandPalette"));
+            }}
+            title={collapsed ? `${t("common.search")} (⌘K)` : undefined}
+            aria-label={t("commandPalette.title", { defaultValue: "빠른 검색 및 실행" })}
+            className={`${navLink} w-full ${collapsed ? "justify-center" : "gap-3 px-3"}`}
+          >
+            <Search size={18} className="shrink-0" aria-hidden />
+            {!collapsed && (
+              <>
+                <span className="flex-1 truncate text-left">{t("common.search")}</span>
+                <kbd className="hidden rounded border border-[var(--rule)] bg-[var(--subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--muted)] lg:inline">
+                  ⌘K
+                </kbd>
+              </>
+            )}
+          </button>
           {navigation.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
