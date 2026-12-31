@@ -161,7 +161,7 @@
     "copyFailed": "コピーできませんでした。",
     "noWidgets": "ウィジェット編集で表示する項目を選択してください。",
     "viewAll": "すべて見る",
-    "searchAll": "タイトル、URL、タグでブックマークを検索"
+    "searchAll": "タイトル、URL、メモ、タグでブックマークを検索"
   },
   "bookmarks": {
     "title": "ブックマーク",

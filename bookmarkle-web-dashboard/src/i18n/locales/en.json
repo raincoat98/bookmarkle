@@ -161,7 +161,7 @@
     "copyFailed": "Couldn't copy the verse.",
     "noWidgets": "Choose what to show in Edit Widget.",
     "viewAll": "View all",
-    "searchAll": "Search bookmarks by title, URL or tag"
+    "searchAll": "Search by title, URL, note, or tag"
   },
   "bookmarks": {
     "title": "Bookmarks",

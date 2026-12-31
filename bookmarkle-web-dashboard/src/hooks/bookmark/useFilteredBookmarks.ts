@@ -45,14 +45,20 @@ export const useFilteredBookmarks = (
   );
 
   return useMemo(() => {
-    const term = searchTerm.trim().toLowerCase();
-    const filtered = term || selectedTag ? bookmarks.filter((bookmark) => {
+    const terms = searchTerm.toLowerCase().match(/\S+/g);
+    const filtered = terms || selectedTag ? bookmarks.filter((bookmark) => {
       if (selectedTag && !bookmark.tags?.includes(selectedTag)) return false;
-      return !term ||
-        bookmark.title.toLowerCase().includes(term) ||
-        bookmark.url.toLowerCase().includes(term) ||
-        bookmark.description?.toLowerCase().includes(term) ||
-        bookmark.tags?.some((tag) => tag.toLowerCase().includes(term));
+      if (!terms) return true;
+      const title = bookmark.title.toLowerCase();
+      const url = bookmark.url.toLowerCase();
+      const description = bookmark.description?.toLowerCase();
+      let tags: string | undefined;
+      return terms.every(term =>
+        title.includes(term) ||
+        url.includes(term) ||
+        description?.includes(term) ||
+        (tags ??= bookmark.tags?.join("\n").toLowerCase() ?? "").includes(term)
+      );
     }) : bookmarks;
 
     if (
