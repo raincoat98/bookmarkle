@@ -33,7 +33,7 @@ export const SortableBookmarkCard = ({
         selectionMode ? "cursor-pointer select-none" : ""
       } ${selected ? "ring-2 ring-[var(--accent)]" : ""} ${isDragging ? "z-10 opacity-80" : ""}`}
     >
-      <div className="-mr-2 flex items-start gap-2">
+      <div className="-mr-2 flex items-start gap-2.5">
         {selectionMode && onToggleSelect && (
           <input
             type="checkbox"
@@ -41,7 +41,7 @@ export const SortableBookmarkCard = ({
             onChange={() => onToggleSelect(bookmark.id)}
             onClick={(e) => e.stopPropagation()}
             aria-label={bookmark.title}
-            className="mt-2.5 size-4 shrink-0 cursor-pointer rounded accent-[var(--accent)]"
+            className="workspace-checkbox mt-2"
           />
         )}
         <a

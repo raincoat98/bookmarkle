@@ -272,8 +272,8 @@ function VerseSettings({ config, size, font, onApply, onFontChange, onClose }: {
           <input type="url" placeholder={t("dashboard.backgroundImage")} aria-label={t("dashboard.backgroundImage")}
             className="workspace-input w-full mt-3" value={bg.type === "image" ? bg.url : ""}
             onChange={e => e.target.value ? fixed({ type: "image", url: e.target.value }) : fixed({ type: "preset", id: "aurora" })} />
-          <label className="control-target mt-4 flex items-center gap-2 text-sm cursor-pointer">
-            <input type="checkbox" checked={behavior === "random"} className="size-4 shrink-0 accent-[var(--accent)]"
+          <label className="control-target mt-4 flex items-center gap-2.5 text-sm cursor-pointer">
+            <input type="checkbox" checked={behavior === "random"} className="workspace-checkbox"
               onChange={e => setDraft(e.target.checked ? { ...draft, behavior: "random", bg: randomPreset() } : draft)} />
             {t("dashboard.bgRandom")}
           </label>

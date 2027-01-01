@@ -65,7 +65,7 @@ const SortableIcon = ({ bookmark, options }: IconProps) => {
             onChange={() => onToggleSelect(bookmark.id)}
             onClick={(e) => e.stopPropagation()}
             aria-label={bookmark.title}
-            className="size-4 shrink-0 cursor-pointer rounded accent-[var(--accent)]"
+            className="workspace-checkbox"
           />
         </div>
       ) : isEditMode ? (

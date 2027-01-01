@@ -44,7 +44,7 @@ export const SortableBookmarkListItem = ({
           onChange={() => onToggleSelect(bookmark.id)}
           onClick={(e) => e.stopPropagation()}
           aria-label={bookmark.title}
-          className="ml-1 size-4 shrink-0 cursor-pointer rounded accent-[var(--accent)]"
+          className="workspace-checkbox ml-1.5"
         />
       )}
       <a
