@@ -21,6 +21,7 @@ import { GroupedBookmarkView } from "./GroupedBookmarkView";
 interface BookmarkListProps extends BookmarkListControls, BookmarkEmptyProps, BookmarkDragActions {
   data: FilteredBookmarksData;
   collections: Collection[];
+  selectedCollection?: string;
   toolbar: ReactNode;
   onEdit: (bookmark: Bookmark) => void;
   onDelete: (bookmark: Bookmark) => void;
@@ -37,6 +38,7 @@ const subscribe = (notify: () => void) => {
 export const BookmarkList = ({
   data,
   collections,
+  selectedCollection,
   tags,
   selectedTags,
   onToggleTag,
@@ -69,6 +71,13 @@ export const BookmarkList = ({
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [prevCollection, setPrevCollection] = useState(selectedCollection);
+  if (prevCollection !== selectedCollection) {
+    setPrevCollection(selectedCollection);
+    setSelectedIds(new Set());
+    setSelectionMode(false);
+    setIsEditMode(false);
+  }
   const [actionTarget, setActionTarget] = useState<Bookmark | null>(null);
   const [showChildren, setShowChildren] = useState(() => localStorage.getItem("showSubCollections") !== "false");
   const { faviconLoadingStates, handleRefreshFavicon } = useBookmarkActions({ onRefreshFavicon });

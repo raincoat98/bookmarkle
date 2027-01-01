@@ -112,6 +112,7 @@ export const BookmarksPage: React.FC = () => {
           }
           data={filteredBookmarksData}
           collections={collections}
+          selectedCollection={selectedCollection}
           collectionLabel={
             selectedCollection === "all"
               ? t("settings.totalBookmarks")
