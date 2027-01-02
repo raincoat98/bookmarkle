@@ -37,6 +37,7 @@ type BookmarkMutationActions = Pick<
   | "bulkMoveToCollection"
   | "bulkUpdateTags"
   | "bulkSetFavorite"
+  | "bulkUpdateFavicons"
   | "bulkDeleteBookmarks"
   | "bulkRestoreBookmarks"
   | "permanentlyDeleteBookmark"
@@ -251,6 +252,19 @@ export const createBookmarkMutations = (
     }
   },
 
+  bulkUpdateFavicons: async (updates: Array<{ id: string; favicon: string }>) => {
+    const clean = updates.filter((item) => item.id && item.favicon);
+    if (!clean.length) return;
+    const now = Timestamp.now();
+    for (let offset = 0; offset < clean.length; offset += 400) {
+      const batch = writeBatch(db);
+      clean.slice(offset, offset + 400).forEach(({ id, favicon }) => {
+        batch.update(bookmarkDocRef(id), { favicon, updatedAt: now });
+      });
+      await batch.commit();
+    }
+  },
+
   bulkDeleteBookmarks: async (bookmarkIds: string[]) => {
     if (!bookmarkIds.length) return;
     const now = Timestamp.now();
@@ -332,7 +346,6 @@ export const createBookmarkMutations = (
           if (deletedCount > 0) {
             try {
               await batch.commit();
-              console.log(`${deletedCount}개의 오래된 휴지통 항목이 삭제되었습니다.`);
             } catch (error) {
               console.error("휴지통 정리 오류:", error);
               unsubscribe();
@@ -346,9 +359,6 @@ export const createBookmarkMutations = (
         },
         (error: unknown) => {
           if (isIndexBuildingError(error)) {
-            console.log(
-              "휴지통 정리: 인덱스가 아직 빌드 중입니다. 나중에 다시 시도됩니다."
-            );
             unsubscribe();
             resolve();
             return;

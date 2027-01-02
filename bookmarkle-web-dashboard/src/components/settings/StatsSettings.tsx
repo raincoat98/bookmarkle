@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
@@ -7,22 +7,46 @@ import {
   BarChart3,
   BookOpen,
   Copy,
+  ExternalLink,
   FileText,
   Folder,
   Globe,
+  RefreshCw,
+  ShieldAlert,
   Sparkles,
+  Square,
   Tags,
   Trash2,
 } from "lucide-react";
 import type { Bookmark, Collection } from "../../types";
 import { useBookmarkStore } from "../../stores";
 import { collectDomainCounts, collectTagCounts } from "../../utils/bookmarkFilter";
+import { buildCollectionPath } from "../../utils/collectionPath";
 import { findDuplicateBookmarkGroups } from "../../utils/duplicateBookmarks";
+import { getFaviconUrl } from "../../utils/favicon";
 import { showUndoToast } from "../common/UndoToast";
 
 interface StatsSettingsProps {
   bookmarks: Bookmark[];
   collections: Collection[];
+}
+
+const isHttpUrl = (url: string) => /^https?:\/\//i.test(url.trim());
+
+async function probeReachable(url: string, signal: AbortSignal): Promise<boolean> {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 4000);
+  const onParentAbort = () => controller.abort();
+  signal.addEventListener("abort", onParentAbort, { once: true });
+  try {
+    await fetch(url, { method: "HEAD", mode: "no-cors", signal: controller.signal });
+    return true;
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(timeout);
+    signal.removeEventListener("abort", onParentAbort);
+  }
 }
 
 export const StatsSettings: React.FC<StatsSettingsProps> = ({
@@ -32,6 +56,15 @@ export const StatsSettings: React.FC<StatsSettingsProps> = ({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [cleaning, setCleaning] = useState(false);
+  const [refreshingFavicons, setRefreshingFavicons] = useState(false);
+  const [checkingLinks, setCheckingLinks] = useState(false);
+  const [checkProgress, setCheckProgress] = useState<{ done: number; total: number } | null>(null);
+  const [unreachable, setUnreachable] = useState<Bookmark[] | null>(null);
+  const checkAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => {
+    checkAbortRef.current?.abort();
+  }, []);
 
   const values = useMemo(
     () => ({
@@ -42,6 +75,11 @@ export const StatsSettings: React.FC<StatsSettingsProps> = ({
       untagged: bookmarks.filter((b) => !b.tags || b.tags.length === 0).length,
     }),
     [bookmarks, collections]
+  );
+
+  const missingFavicons = useMemo(
+    () => bookmarks.filter((b) => !b.favicon && getFaviconUrl(b.url)),
+    [bookmarks]
   );
 
   const duplicateGroups = useMemo(
@@ -60,7 +98,7 @@ export const StatsSettings: React.FC<StatsSettingsProps> = ({
   const distributionRows = useMemo(() => {
     const rows = collections.map((col) => ({
       id: col.id,
-      name: col.name,
+      name: buildCollectionPath(col.id, collections).map((c) => c.name).join(" / ") || col.name,
       count: bookmarks.filter((b) => b.collection === col.id).length,
       isUnassigned: false,
     }));
@@ -77,17 +115,19 @@ export const StatsSettings: React.FC<StatsSettingsProps> = ({
 
   const maxCount = Math.max(...distributionRows.map((r) => r.count), 1);
 
-  const handleTrashDuplicates = async (idsToTrash: string[]) => {
+  const handleTrashBookmarks = async (
+    idsToTrash: string[],
+    messageKey: "settings.duplicatesCleaned" | "bookmarks.bulkDeleted",
+    onDone?: () => void
+  ) => {
     if (!idsToTrash.length || cleaning) return;
     setCleaning(true);
     try {
       await useBookmarkStore.getState().bulkDeleteBookmarks(idsToTrash);
+      onDone?.();
       showUndoToast({
-        message: t("settings.duplicatesCleaned", {
-          count: idsToTrash.length,
-          defaultValue: `중복 북마크 ${idsToTrash.length}개를 휴지통으로 이동했습니다.`,
-        }),
-        undoLabel: t("bookmarks.undo", { defaultValue: "실행 취소" }),
+        message: t(messageKey, { count: idsToTrash.length }),
+        undoLabel: t("bookmarks.undo"),
         onUndo: async () => {
           try {
             await useBookmarkStore.getState().bulkRestoreBookmarks(idsToTrash);
@@ -104,18 +144,89 @@ export const StatsSettings: React.FC<StatsSettingsProps> = ({
     }
   };
 
+  const handleRefreshMissingFavicons = async () => {
+    if (!missingFavicons.length || refreshingFavicons) return;
+    setRefreshingFavicons(true);
+    try {
+      const updates = missingFavicons
+        .map((b) => ({ id: b.id, favicon: getFaviconUrl(b.url) }))
+        .filter((u) => u.favicon);
+      await useBookmarkStore.getState().bulkUpdateFavicons(updates);
+      toast.success(t("settings.faviconsRefreshed", { count: updates.length }));
+    } catch {
+      toast.error(t("bookmarks.bookmarkUpdateError"));
+    } finally {
+      setRefreshingFavicons(false);
+    }
+  };
+
+  const handleStopLinkCheck = () => {
+    checkAbortRef.current?.abort();
+    checkAbortRef.current = null;
+    setCheckingLinks(false);
+  };
+
+  const handleCheckLinks = async () => {
+    if (checkingLinks) {
+      handleStopLinkCheck();
+      return;
+    }
+    const candidates = bookmarks.filter((b) => isHttpUrl(b.url));
+    if (!candidates.length) {
+      setUnreachable([]);
+      setCheckProgress({ done: 0, total: 0 });
+      return;
+    }
+
+    const controller = new AbortController();
+    checkAbortRef.current = controller;
+    setCheckingLinks(true);
+    setUnreachable(null);
+    setCheckProgress({ done: 0, total: candidates.length });
+
+    const failed: Bookmark[] = [];
+    let index = 0;
+    let done = 0;
+    const workerCount = Math.min(6, candidates.length);
+
+    const worker = async () => {
+      while (!controller.signal.aborted && index < candidates.length) {
+        const current = candidates[index];
+        index += 1;
+        const ok = await probeReachable(current.url, controller.signal);
+        if (!controller.signal.aborted) {
+          if (!ok) failed.push(current);
+          done += 1;
+          setCheckProgress({ done, total: candidates.length });
+        }
+      }
+    };
+
+    try {
+      await Promise.all(Array.from({ length: workerCount }, () => worker()));
+      if (!controller.signal.aborted) {
+        setUnreachable(failed);
+      }
+    } finally {
+      if (checkAbortRef.current === controller) {
+        checkAbortRef.current = null;
+        setCheckingLinks(false);
+      }
+    }
+  };
+
   const stats = [
     { key: "total", icon: BookOpen, label: t("settings.totalBookmarks"), value: values.total },
     { key: "collections", icon: Folder, label: t("collections.title"), value: values.collections },
     { key: "favorites", icon: Sparkles, label: t("settings.favorites"), value: values.favorites },
     { key: "unassigned", icon: FileText, label: t("settings.unassigned"), value: values.unassigned },
-    { key: "untagged", icon: Tags, label: t("bookmarks.untaggedOnly", { defaultValue: "태그 없음" }), value: values.untagged },
-    { key: "duplicates", icon: Copy, label: t("settings.duplicatesCount", { defaultValue: "중복 링크" }), value: duplicateExtraCount },
+    { key: "untagged", icon: Tags, label: t("bookmarks.untaggedOnly"), value: values.untagged },
+    { key: "duplicates", icon: Copy, label: t("settings.duplicatesCount"), value: duplicateExtraCount },
   ] as const;
 
   const collectionName = (id: string | null) =>
     id
-      ? collections.find((c) => c.id === id)?.name ?? t("collections.noCollection")
+      ? buildCollectionPath(id, collections).map((c) => c.name).join(" / ") || t("collections.noCollection")
       : t("collections.noCollection");
 
   return (
@@ -155,7 +266,7 @@ export const StatsSettings: React.FC<StatsSettingsProps> = ({
                 className="tool-button text-[13px]"
                 onClick={() => navigate("/bookmarks?collection=none")}
               >
-                {t("settings.reviewUnassigned", { defaultValue: "미분류 정리하기" })}
+                {t("settings.reviewUnassigned")}
                 <ArrowRight size={14} />
               </button>
             )}
@@ -165,9 +276,124 @@ export const StatsSettings: React.FC<StatsSettingsProps> = ({
                 className="tool-button text-[13px]"
                 onClick={() => navigate("/bookmarks?filter=untagged")}
               >
-                {t("settings.reviewUntagged", { defaultValue: "태그 없는 북마크 보기" })}
+                {t("settings.reviewUntagged")}
                 <ArrowRight size={14} />
               </button>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* 파비콘 · 링크 점검 */}
+      <section className="surface p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="w-[18px] h-[18px] text-[var(--muted)]" strokeWidth={1.75} />
+              <h2 className="text-base font-semibold text-[var(--ink)]">
+                {t("settings.faviconHealthTitle")}
+              </h2>
+            </div>
+            <p className="text-[13px] text-[var(--muted)] mt-1">
+              {t("settings.faviconHealthDesc")}
+            </p>
+            <p className="text-xs text-[var(--muted)] mt-1">
+              {missingFavicons.length > 0
+                ? t("settings.missingFaviconsSummary", {
+                    missing: missingFavicons.length,
+                    total: values.total,
+                  })
+                : t("settings.allFaviconsPresent")}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={!missingFavicons.length || refreshingFavicons}
+              className="tool-button text-[13px]"
+              onClick={() => void handleRefreshMissingFavicons()}
+            >
+              <RefreshCw size={15} className={refreshingFavicons ? "motion-safe:animate-spin" : undefined} />
+              {t("settings.refreshMissingFavicons")}
+            </button>
+            <button
+              type="button"
+              disabled={!values.total}
+              className="tool-button text-[13px]"
+              onClick={() => void handleCheckLinks()}
+            >
+              {checkingLinks ? <Square size={14} /> : <Globe size={15} />}
+              {checkingLinks
+                ? t("settings.stopCheck")
+                : t("settings.checkLinks")}
+            </button>
+          </div>
+        </div>
+
+        <p className="mt-3 text-xs text-[var(--muted)]">{t("settings.linkCheckNote")}</p>
+
+        {checkingLinks && checkProgress && (
+          <div className="mt-3 space-y-1.5">
+            <p className="text-xs font-medium text-[var(--muted)] tabular-nums">
+              {t("settings.checkingLinks", checkProgress)}
+            </p>
+            <div className="h-1.5 bg-[var(--rule)] rounded-full overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[var(--accent)] transition-all duration-200"
+                style={{
+                  width: `${checkProgress.total ? (checkProgress.done / checkProgress.total) * 100 : 0}%`,
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {!checkingLinks && unreachable !== null && (
+          <div className="mt-4">
+            <p className="text-[13px] text-[var(--muted)]">
+              {unreachable.length > 0
+                ? t("settings.linkCheckUnreachable", { count: unreachable.length })
+                : t("settings.linkCheckOk", { total: checkProgress?.total ?? 0 })}
+            </p>
+            {unreachable.length > 0 && (
+              <ul className="mt-3 divide-y divide-[var(--rule)] max-h-80 overflow-y-auto pr-1">
+                {unreachable.map((item) => (
+                  <li key={item.id} className="flex items-center justify-between gap-3 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-[var(--ink)] truncate">{item.title}</p>
+                      <p className="text-xs text-[var(--muted)] truncate">
+                        {item.url} · {collectionName(item.collection)}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="tool-button px-2.5 text-xs"
+                        aria-label={t("settings.linkCheckOpen")}
+                        title={t("settings.linkCheckOpen")}
+                      >
+                        <ExternalLink size={14} />
+                      </a>
+                      <button
+                        type="button"
+                        disabled={cleaning}
+                        className="tool-button px-2.5 text-xs !text-[var(--danger)]"
+                        aria-label={t("common.delete")}
+                        title={t("common.delete")}
+                        onClick={() =>
+                          void handleTrashBookmarks([item.id], "bookmarks.bulkDeleted", () =>
+                            setUnreachable((prev) => prev?.filter((b) => b.id !== item.id) ?? null)
+                          )
+                        }
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
         )}
@@ -180,7 +406,7 @@ export const StatsSettings: React.FC<StatsSettingsProps> = ({
             <div className="flex items-center gap-2">
               <Copy className="w-[18px] h-[18px] text-[var(--muted)]" strokeWidth={1.75} />
               <h2 className="text-base font-semibold text-[var(--ink)]">
-                {t("settings.duplicateCleanupTitle", { defaultValue: "중복 링크 정리" })}
+                {t("settings.duplicateCleanupTitle")}
               </h2>
             </div>
             <p className="text-[13px] text-[var(--muted)] mt-1">
@@ -188,9 +414,8 @@ export const StatsSettings: React.FC<StatsSettingsProps> = ({
                 ? t("settings.duplicateCleanupSummary", {
                     groups: duplicateGroups.length,
                     extras: duplicateExtraCount,
-                    defaultValue: `중복 URL ${duplicateGroups.length}묶음(정리 가능 ${duplicateExtraCount}개)을 찾았습니다.`,
                   })
-                : t("settings.noDuplicatesFound", { defaultValue: "중복된 북마크가 없습니다." })}
+                : t("settings.noDuplicatesFound")}
             </p>
           </div>
           {duplicateExtraCount > 0 && (
@@ -199,13 +424,14 @@ export const StatsSettings: React.FC<StatsSettingsProps> = ({
               disabled={cleaning}
               className="tool-button !text-[var(--danger)]"
               onClick={() =>
-                void handleTrashDuplicates(
-                  duplicateGroups.flatMap((g) => g.bookmarks.slice(1).map((b) => b.id))
+                void handleTrashBookmarks(
+                  duplicateGroups.flatMap((g) => g.bookmarks.slice(1).map((b) => b.id)),
+                  "settings.duplicatesCleaned"
                 )
               }
             >
               <Trash2 size={15} />
-              {t("settings.cleanAllDuplicates", { defaultValue: "중복 일괄 정리" })}
+              {t("settings.cleanAllDuplicates")}
             </button>
           )}
         </div>
@@ -221,16 +447,16 @@ export const StatsSettings: React.FC<StatsSettingsProps> = ({
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-[var(--ink)] truncate">{group.key}</p>
                       <p className="text-xs text-[var(--muted)] mt-0.5">
-                        {t("settings.keepBookmark", { defaultValue: "유지" })}: {keep.title} ({collectionName(keep.collection)})
+                        {t("settings.keepBookmark")}: {keep.title} ({collectionName(keep.collection)})
                       </p>
                     </div>
                     <button
                       type="button"
                       disabled={cleaning}
                       className="tool-button shrink-0 px-2.5 text-xs !text-[var(--danger)]"
-                      onClick={() => void handleTrashDuplicates(extras.map((b) => b.id))}
+                      onClick={() => void handleTrashBookmarks(extras.map((b) => b.id), "settings.duplicatesCleaned")}
                     >
-                      {t("settings.removeExtras", { count: extras.length, defaultValue: `${extras.length}개 정리` })}
+                      {t("settings.removeExtras", { count: extras.length })}
                     </button>
                   </div>
                   <div className="pl-3 space-y-1 border-l-2 border-[var(--rule)]">
@@ -253,7 +479,7 @@ export const StatsSettings: React.FC<StatsSettingsProps> = ({
           <div className="flex items-center gap-2">
             <Globe className="w-[18px] h-[18px] text-[var(--muted)] shrink-0" strokeWidth={1.75} />
             <h2 className="text-base font-semibold text-[var(--ink)]">
-              {t("settings.topDomains", { defaultValue: "자주 저장한 도메인 TOP 8" })}
+              {t("settings.topDomains")}
             </h2>
           </div>
           <div className="mt-4 space-y-2.5">
@@ -290,7 +516,7 @@ export const StatsSettings: React.FC<StatsSettingsProps> = ({
           <div className="flex items-center gap-2">
             <Tags className="w-[18px] h-[18px] text-[var(--muted)] shrink-0" strokeWidth={1.75} />
             <h2 className="text-base font-semibold text-[var(--ink)]">
-              {t("settings.topTags", { defaultValue: "자주 쓰는 태그" })}
+              {t("settings.topTags")}
             </h2>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">

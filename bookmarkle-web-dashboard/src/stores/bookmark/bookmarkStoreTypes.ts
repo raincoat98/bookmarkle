@@ -42,6 +42,7 @@ export interface BookmarkActions {
     removeTags?: string[]
   ) => Promise<void>;
   bulkSetFavorite: (bookmarkIds: string[], isFavorite: boolean) => Promise<void>;
+  bulkUpdateFavicons: (updates: Array<{ id: string; favicon: string }>) => Promise<void>;
   bulkDeleteBookmarks: (bookmarkIds: string[]) => Promise<void>;
   bulkRestoreBookmarks: (bookmarkIds: string[]) => Promise<void>;
   permanentlyDeleteBookmark: (bookmarkId: string) => Promise<void>;
