@@ -103,10 +103,10 @@ export const LandingPage: React.FC = () => {
   ];
 
   const stats = [
-    { value: t("landing.stats.bookmarksValue", { defaultValue: "500+" }), label: t("landing.stats.bookmarks") },
-    { value: t("landing.stats.collectionsValue", { defaultValue: "10+" }), label: t("landing.stats.collections") },
-    { value: t("landing.stats.languagesValue", { defaultValue: "3 langs" }), label: t("landing.stats.languages", { defaultValue: "Languages" }) },
-    { value: t("landing.stats.freeValue", { defaultValue: "Free" }), label: t("landing.stats.free", { defaultValue: "Start now" }) },
+    { value: t("landing.stats.bookmarksValue"), label: t("landing.stats.bookmarks") },
+    { value: t("landing.stats.collectionsValue"), label: t("landing.stats.collections") },
+    { value: t("landing.stats.languagesValue"), label: t("landing.stats.languages") },
+    { value: t("landing.stats.freeValue"), label: t("landing.stats.free") },
   ];
 
   const steps = [
@@ -446,10 +446,10 @@ export const LandingPage: React.FC = () => {
           </p>
           <div className="flex flex-wrap items-center justify-center gap-x-4 text-xs text-gray-400 dark:text-gray-500">
             <a href={CHROME_STORE_URL} target="_blank" rel="noopener noreferrer" className="control-target inline-flex items-center hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
-              {t("landing.footer.store", { defaultValue: "Chrome Web Store" })}
+              {t("landing.footer.store")}
             </a>
             <button onClick={() => navigate("/")} className="control-target hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
-              {t("landing.footer.login", { defaultValue: "Sign in" })}
+              {t("landing.footer.login")}
             </button>
           </div>
         </div>

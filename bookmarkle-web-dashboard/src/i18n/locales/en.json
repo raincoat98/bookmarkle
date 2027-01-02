@@ -245,7 +245,39 @@
     "reorderError": "An error occurred while reordering bookmarks.",
     "editMode": "Edit Mode",
     "longPressHint": "Long press to edit",
-    "deleteConfirm": "Delete this bookmark?"
+    "deleteConfirm": "Delete this bookmark?",
+    "undo": "Undo",
+    "untaggedOnly": "Untagged",
+    "selectedTagsCount": "{{count}} tags",
+    "allDomains": "All domains",
+    "domainFilter": "Domain",
+    "dateFilter": "Date filter",
+    "dateAll": "All time",
+    "date7d": "Last 7 days",
+    "date30d": "Last 30 days",
+    "date90d": "Last 90 days",
+    "filterByDomain": "Filter by domain",
+    "select": "Select",
+    "bulkActions": "Bulk actions",
+    "selectedCount": "{{count}} selected",
+    "selectAll": "Select all",
+    "moveCollection": "Move",
+    "editTags": "Tags",
+    "bulkMoveTitle": "Move selected bookmarks",
+    "selectCollection": "Target collection",
+    "bulkTagsTitle": "Bulk edit tags",
+    "bulkAddTags": "Tags to add (comma-separated)",
+    "bulkRemoveTags": "Tags to remove (comma-separated)",
+    "bulkTagsAvailable": "Existing tags (click to toggle)",
+    "bulkTagsHint": "Type comma-separated tags or click chips below.",
+    "bulkMoveSuccess": "Moved {{count}} bookmarks.",
+    "bulkTagsSuccess": "Updated tags for {{count}} bookmarks.",
+    "bulkFavoriteSuccess": "Added {{count}} bookmarks to favorites.",
+    "bulkFavoriteRemoveSuccess": "Removed {{count}} bookmarks from favorites.",
+    "bulkDeleted": "Moved {{count}} bookmarks to Trash.",
+    "copyUrls": "Copy URLs",
+    "urlsCopied": "Copied {{count}} URLs.",
+    "copyError": "Failed to copy."
   },
   "collections": {
     "title": "Collections",
@@ -434,13 +466,43 @@
     "refreshBackups": "Refresh",
     "downloadBackupJson": "Download JSON",
     "noBackups": "No backups yet. Create one now.",
-    "autoDeleteSoon": "Auto-deleting soon"
+    "autoDeleteSoon": "Auto-deleting soon",
+    "backupTooLarge": "Backup data exceeds the 10MB cloud limit. Please export as a JSON file.",
+    "backupCreatedChunked": "Large backup saved across multiple chunks.",
+    "duplicatesCount": "Duplicate links",
+    "duplicatesCleaned": "Moved {{count}} duplicate bookmarks to Trash.",
+    "reviewUnassigned": "Organize unassigned",
+    "reviewUntagged": "View untagged bookmarks",
+    "duplicateCleanupTitle": "Duplicate link cleanup",
+    "duplicateCleanupSummary": "Found {{groups}} duplicate URL groups ({{extras}} removable).",
+    "noDuplicatesFound": "No duplicate bookmarks found.",
+    "cleanAllDuplicates": "Clean all duplicates",
+    "keepBookmark": "Keep",
+    "removeExtras": "Remove {{count}}",
+    "topDomains": "Top 8 domains",
+    "topTags": "Popular tags",
+    "faviconHealthTitle": "Favicon & link check",
+    "faviconHealthDesc": "Fill missing favicons or scan bookmarks for unreachable links.",
+    "missingFaviconsSummary": "{{missing}} missing favicons / {{total}} total",
+    "allFaviconsPresent": "All bookmarks have a favicon set.",
+    "refreshMissingFavicons": "Refresh missing favicons",
+    "faviconsRefreshed": "Refreshed favicons for {{count}} bookmarks.",
+    "faviconsRefreshProgress": "Refreshing favicons ({{done}}/{{total}})",
+    "checkLinks": "Check links",
+    "checkingLinks": "Checking ({{done}}/{{total}})",
+    "stopCheck": "Stop",
+    "linkCheckNote": "Due to browser CORS limits, HTTP errors like 404 cannot be detected directly; only network failures and timeouts are shown.",
+    "linkCheckOk": "No unreachable or timed-out links found ({{total}} checked).",
+    "linkCheckUnreachable": "Found {{count}} unreachable or timed-out links.",
+    "linkCheckOpen": "Open"
   },
   "header": {
     "themeToggle": "Toggle theme",
     "currentTheme": "Current: {{theme}} mode",
     "adminDashboard": "Admin Dashboard",
-    "premiumSubscription": "Premium Subscription"
+    "premiumSubscription": "Premium Subscription",
+    "openMenu": "Open menu",
+    "collapseMenu": "Collapse menu"
   },
   "admin": {
     "title": "Admin",
@@ -493,7 +555,8 @@
     "expiryDate": "Expiry Date",
     "earlyUserStatus": "Early User Status",
     "earlyUserDesc": "User joined during beta period",
-    "regularUser": "Regular User"
+    "regularUser": "Regular User",
+    "description": "Manage users and review platform statistics."
   },
   "extension": {
     "title": "Extension",
@@ -840,5 +903,18 @@
       "login": "Sign in",
       "copyright": "© {{year}} Bookmarkle. All rights reserved."
     }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The page you requested does not exist or may have moved.",
+    "goBack": "Go back",
+    "goHome": "Go home",
+    "goDashboard": "Go to dashboard",
+    "helpText": "If this issue persists, please contact support."
+  },
+  "commandPalette": {
+    "title": "Quick search & commands",
+    "placeholder": "Search bookmarks, collections, or run a command...",
+    "actions": "Quick actions"
   }
 }

@@ -109,7 +109,7 @@ export function CommandPalette() {
         id: "action-stats",
         group: "action",
         label: t("settings.statistics"),
-        subtitle: t("settings.duplicateCleanupTitle", { defaultValue: "중복 정리 및 도메인 통계" }),
+        subtitle: t("settings.duplicateCleanupTitle"),
         icon: BarChart3,
         keywords: "stats duplicate cleanup 통계 중복 정리",
         run: closeAnd(() => navigate("/settings?tab=stats")),
@@ -188,7 +188,7 @@ export function CommandPalette() {
   if (!open || !user) return null;
 
   const groupLabels: Record<PaletteItem["group"], string> = {
-    action: t("commandPalette.actions", { defaultValue: "빠른 작업" }),
+    action: t("commandPalette.actions"),
     collection: t("collections.title"),
     bookmark: t("bookmarks.title"),
   };
@@ -200,7 +200,7 @@ export function CommandPalette() {
       className="fixed inset-0 z-[100] flex items-start justify-center bg-slate-950/40 px-4 pt-[12vh] backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label={t("commandPalette.title", { defaultValue: "빠른 검색 및 실행" })}
+      aria-label={t("commandPalette.title")}
       onClick={(e) => {
         if (e.target === e.currentTarget) setOpen(false);
       }}
@@ -228,9 +228,7 @@ export function CommandPalette() {
                 setOpen(false);
               }
             }}
-            placeholder={t("commandPalette.placeholder", {
-              defaultValue: "북마크, 컬렉션 검색 또는 명령 실행...",
-            })}
+            placeholder={t("commandPalette.placeholder")}
             className="min-w-0 flex-1 bg-transparent text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)]"
           />
           <kbd className="hidden rounded-md border border-[var(--rule)] bg-[var(--subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--muted)] sm:inline">

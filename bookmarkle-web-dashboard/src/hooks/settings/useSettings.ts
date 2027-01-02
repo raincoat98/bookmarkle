@@ -404,7 +404,7 @@ export const useSettings = ({
       if (result.ok) {
         syncBackups();
       } else if (result.reason === "too_large") {
-        toast.error(t("settings.backupTooLarge", { defaultValue: "데이터 크기가 클라우드 백업 한도(10MB)를 초과했습니다. JSON 파일로 내보내기 해주세요." }));
+        toast.error(t("settings.backupTooLarge"));
       }
     }
   };
@@ -442,13 +442,13 @@ export const useSettings = ({
       if (result.ok) {
         toast.success(
           result.chunked
-            ? t("settings.backupCreatedChunked", { defaultValue: "대용량 백업이 분할 저장되었습니다." })
+            ? t("settings.backupCreatedChunked")
             : "새 백업이 생성되었습니다.",
           { id: toastId }
         );
       } else if (result.reason === "too_large") {
         toast.error(
-          t("settings.backupTooLarge", { defaultValue: "데이터 크기가 클라우드 백업 한도(10MB)를 초과했습니다. JSON 파일로 내보내기 해주세요." }),
+          t("settings.backupTooLarge"),
           { id: toastId, duration: 4000 }
         );
       } else {

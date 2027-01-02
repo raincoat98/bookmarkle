@@ -77,7 +77,7 @@ function ThemeButton() {
 }
 
 export function Drawer({ children, ...collectionProps }: DrawerProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const loading = useCollectionStore((state) => !!collectionProps.collections && state.loading);
   const { isDrawerOpen, openDrawer, closeDrawer, isDrawerCollapsed, setIsDrawerCollapsed } =
@@ -122,13 +122,8 @@ export function Drawer({ children, ...collectionProps }: DrawerProps) {
     };
   }
 
-  const language = i18n.resolvedLanguage;
-  const openLabel = t("header.openMenu", {
-    defaultValue: language === "ja" ? "メニューを開く" : language === "en" ? "Open menu" : "메뉴 열기",
-  });
-  const collapseLabel = t("header.collapseMenu", {
-    defaultValue: language === "ja" ? "メニューを折りたたむ" : language === "en" ? "Collapse menu" : "메뉴 접기",
-  });
+  const openLabel = t("header.openMenu");
+  const collapseLabel = t("header.collapseMenu");
   const toggleLabel = !desktop ? t("common.close") : collapsed ? openLabel : collapseLabel;
   const Toggle = !desktop ? X : collapsed ? PanelLeftOpen : PanelLeftClose;
   const brand = (
@@ -172,7 +167,7 @@ export function Drawer({ children, ...collectionProps }: DrawerProps) {
               window.dispatchEvent(new CustomEvent("openCommandPalette"));
             }}
             title={collapsed ? `${t("common.search")} (⌘K)` : undefined}
-            aria-label={t("commandPalette.title", { defaultValue: "빠른 검색 및 실행" })}
+            aria-label={t("commandPalette.title")}
             className={`${navLink} w-full ${collapsed ? "justify-center" : "gap-3 px-3"}`}
           >
             <Search size={18} className="shrink-0" aria-hidden />

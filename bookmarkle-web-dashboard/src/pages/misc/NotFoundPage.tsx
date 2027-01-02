@@ -34,15 +34,10 @@ export const NotFoundPage: React.FC = () => {
         {/* 메시지 */}
         <div className="mb-8">
           <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
-            {t("notFound.title", {
-              defaultValue: "페이지를 찾을 수 없습니다",
-            })}
+            {t("notFound.title")}
           </h2>
           <p className="text-gray-600 dark:text-gray-400 text-lg">
-            {t("notFound.description", {
-              defaultValue:
-                "요청하신 페이지가 존재하지 않거나 이동되었을 수 있습니다.",
-            })}
+            {t("notFound.description")}
           </p>
         </div>
 
@@ -60,25 +55,21 @@ export const NotFoundPage: React.FC = () => {
             className="button-cta flex items-center justify-center gap-2 px-6 py-2 bg-white dark:bg-[#111113] text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-white/[0.06] rounded-lg hover:bg-gray-50 dark:hover:bg-white/[0.08] transition-colors font-medium"
           >
             <ArrowLeft className="w-5 h-5 shrink-0" />
-            {t("notFound.goBack", { defaultValue: "이전 페이지" })}
+            {t("notFound.goBack")}
           </button>
           <button
             onClick={handleGoHome}
             className="button-cta flex items-center justify-center gap-2 px-6 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg transition-colors font-medium"
           >
             <Home className="w-5 h-5 shrink-0" />
-            {t("notFound.goHome", {
-              defaultValue: user ? "대시보드로 이동" : "홈으로 이동",
-            })}
+            {user ? t("notFound.goDashboard") : t("notFound.goHome")}
           </button>
         </div>
 
         {/* 추가 안내 */}
         <div className="mt-12 pt-8 border-t border-gray-200 dark:border-gray-800">
           <p className="text-sm text-gray-500 dark:text-gray-500">
-            {t("notFound.helpText", {
-              defaultValue: "문제가 계속되면 고객 지원팀에 문의해주세요.",
-            })}
+            {t("notFound.helpText")}
           </p>
         </div>
       </div>

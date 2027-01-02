@@ -18,11 +18,11 @@ export interface TagFilterProps {
   onToggleUntagged?: () => void;
 }
 
-const DATE_RANGES: { value: DateRangeFilter; key: string; fallback: string }[] = [
-  { value: "all", key: "bookmarks.dateAll", fallback: "전체 기간" },
-  { value: "7d", key: "bookmarks.date7d", fallback: "최근 7일" },
-  { value: "30d", key: "bookmarks.date30d", fallback: "최근 30일" },
-  { value: "90d", key: "bookmarks.date90d", fallback: "최근 90일" },
+const DATE_RANGES: { value: DateRangeFilter; key: string }[] = [
+  { value: "all", key: "bookmarks.dateAll" },
+  { value: "7d", key: "bookmarks.date7d" },
+  { value: "30d", key: "bookmarks.date30d" },
+  { value: "90d", key: "bookmarks.date90d" },
 ];
 
 export function TagChoices({ tags, selectedTags, onToggleTag, onClearTags, untaggedOnly, onToggleUntagged }: TagFilterProps) {
@@ -53,7 +53,7 @@ export function TagChoices({ tags, selectedTags, onToggleTag, onClearTags, untag
           aria-pressed={!!untaggedOnly}
           onClick={() => { onClearTags(); onToggleUntagged(); setQuery(""); }}
         >
-          <span className="truncate">{t("bookmarks.untaggedOnly", { defaultValue: "태그 없음" })}</span>
+          <span className="truncate">{t("bookmarks.untaggedOnly")}</span>
         </button>
       )}
       {matches.map((tag) => (
@@ -106,9 +106,9 @@ export function TagFilter(props: TagFilterProps) {
         <button type="button" onClick={() => setOpenModal("tags")} aria-haspopup="dialog" className="tool-button gap-1.5 px-2.5 text-[13px]">
           <Tags size={15} />
           {selectedTags.length > 0
-            ? t("bookmarks.selectedTagsCount", { count: selectedTags.length, defaultValue: `태그 ${selectedTags.length}` })
+            ? t("bookmarks.selectedTagsCount", { count: selectedTags.length })
             : untaggedOnly
-            ? t("bookmarks.untaggedOnly", { defaultValue: "태그 없음" })
+            ? t("bookmarks.untaggedOnly")
             : t("bookmarks.allTags")}
           <ChevronDown size={14} />
         </button>
@@ -122,7 +122,7 @@ export function TagFilter(props: TagFilterProps) {
           className={`tool-button gap-1.5 px-2.5 text-[13px] ${selectedDomain ? "!bg-[var(--selected)] !text-[var(--accent)]" : ""}`}
         >
           <Globe size={15} />
-          <span className="max-w-36 truncate">{selectedDomain ?? t("bookmarks.allDomains", { defaultValue: "도메인" })}</span>
+          <span className="max-w-36 truncate">{selectedDomain ?? t("bookmarks.domainFilter")}</span>
           <ChevronDown size={14} />
         </button>
       )}
@@ -130,14 +130,14 @@ export function TagFilter(props: TagFilterProps) {
         <label className={`tool-button relative gap-1.5 px-2.5 text-[13px] ${dateRange !== "all" ? "!bg-[var(--selected)] !text-[var(--accent)]" : ""}`}>
           <Calendar size={15} className="shrink-0" />
           <select
-            aria-label={t("bookmarks.dateFilter", { defaultValue: "기간 필터" })}
+            aria-label={t("bookmarks.dateFilter")}
             value={dateRange}
             onChange={(e) => onDateRangeChange(e.target.value as DateRangeFilter)}
             className="cursor-pointer appearance-none bg-transparent pr-3 outline-none"
           >
             {DATE_RANGES.map((opt) => (
               <option key={opt.value} value={opt.value} className="bg-[var(--panel)] text-[var(--ink)]">
-                {t(opt.key, { defaultValue: opt.fallback })}
+                {t(opt.key)}
               </option>
             ))}
           </select>
@@ -152,7 +152,7 @@ export function TagFilter(props: TagFilterProps) {
           onClick={onToggleUntagged}
           className="control-target flex items-center gap-1.5 rounded-[10px] bg-[var(--selected)] px-3 font-medium text-[var(--accent)]"
         >
-          <span>{t("bookmarks.untaggedOnly", { defaultValue: "태그 없음" })}</span>
+          <span>{t("bookmarks.untaggedOnly")}</span>
           <X size={14} className="shrink-0" />
         </button>
       )}
@@ -206,7 +206,7 @@ export function TagFilter(props: TagFilterProps) {
         </WorkspaceDialog>
       )}
       {openModal === "domain" && onSelectDomain && (
-        <WorkspaceDialog compact title={t("bookmarks.filterByDomain", { defaultValue: "도메인별 필터" })} onClose={() => setOpenModal(null)}>
+        <WorkspaceDialog compact title={t("bookmarks.filterByDomain")} onClose={() => setOpenModal(null)}>
           <div className="max-h-[45dvh] space-y-1 overflow-y-auto p-1">
             <button
               type="button"
@@ -214,7 +214,7 @@ export function TagFilter(props: TagFilterProps) {
               aria-pressed={!selectedDomain}
               onClick={() => { onSelectDomain(null); setOpenModal(null); }}
             >
-              <span>{t("bookmarks.allDomains", { defaultValue: "모든 도메인" })}</span>
+              <span>{t("bookmarks.allDomains")}</span>
             </button>
             {domains.map(({ domain, count }) => (
               <button

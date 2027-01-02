@@ -22,7 +22,7 @@ interface HeaderProps {
 }
 
 export const Header = ({ showMenuButton = false }: HeaderProps) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
   const { theme, setTheme } = useThemeStore();
@@ -75,9 +75,7 @@ export const Header = ({ showMenuButton = false }: HeaderProps) => {
               <button
                 type="button"
                 onClick={() => setIsDrawerOpen(true)}
-                aria-label={t("header.openMenu", {
-                  defaultValue: i18n.resolvedLanguage === "ja" ? "メニューを開く" : i18n.resolvedLanguage === "en" ? "Open menu" : "메뉴 열기",
-                })}
+                aria-label={t("header.openMenu")}
                 className="control-target flex shrink-0 items-center justify-center text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white rounded-lg hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors lg:hidden touch-manipulation"
               >
                 <Menu className="w-5 h-5" />

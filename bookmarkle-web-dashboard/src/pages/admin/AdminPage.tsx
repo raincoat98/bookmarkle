@@ -24,9 +24,7 @@ export function AdminPage() {
             </h1>
           </div>
           <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400">
-            {t("admin.description", {
-              defaultValue: "전체 사용자를 관리하고 통계를 확인할 수 있습니다.",
-            })}
+            {t("admin.description")}
           </p>
         </div>
 

@@ -245,7 +245,39 @@
     "reorderError": "ブックマークの順序変更中にエラーが発生しました。",
     "editMode": "編集モード",
     "longPressHint": "長押しで編集モード",
-    "deleteConfirm": "削除しますか？"
+    "deleteConfirm": "削除しますか？",
+    "undo": "元に戻す",
+    "untaggedOnly": "タグなし",
+    "selectedTagsCount": "タグ {{count}}",
+    "allDomains": "すべてのドメイン",
+    "domainFilter": "ドメイン",
+    "dateFilter": "期間フィルター",
+    "dateAll": "全期間",
+    "date7d": "過去7日",
+    "date30d": "過去30日",
+    "date90d": "過去90日",
+    "filterByDomain": "ドメインで絞り込み",
+    "select": "選択",
+    "bulkActions": "一括操作",
+    "selectedCount": "{{count}}件選択中",
+    "selectAll": "すべて選択",
+    "moveCollection": "移動",
+    "editTags": "タグ",
+    "bulkMoveTitle": "選択したブックマークを移動",
+    "selectCollection": "移動先のコレクション",
+    "bulkTagsTitle": "タグを一括編集",
+    "bulkAddTags": "追加するタグ（カンマ区切り）",
+    "bulkRemoveTags": "削除するタグ（カンマ区切り）",
+    "bulkTagsAvailable": "既存のタグ（クリックで切替）",
+    "bulkTagsHint": "カンマ区切りで入力するか、下のチップをクリックしてください。",
+    "bulkMoveSuccess": "{{count}}件のブックマークを移動しました。",
+    "bulkTagsSuccess": "{{count}}件のブックマークのタグを更新しました。",
+    "bulkFavoriteSuccess": "{{count}}件のブックマークをお気に入りに追加しました。",
+    "bulkFavoriteRemoveSuccess": "{{count}}件のブックマークをお気に入りから解除しました。",
+    "bulkDeleted": "{{count}}件のブックマークをゴミ箱へ移動しました。",
+    "copyUrls": "URLをコピー",
+    "urlsCopied": "{{count}}件のURLをコピーしました。",
+    "copyError": "コピーに失敗しました。"
   },
   "collections": {
     "title": "コレクション",
@@ -434,13 +466,43 @@
     "refreshBackups": "更新",
     "downloadBackupJson": "JSONダウンロード",
     "noBackups": "バックアップがありません。新規作成してください。",
-    "autoDeleteSoon": "まもなく自動削除"
+    "autoDeleteSoon": "まもなく自動削除",
+    "backupTooLarge": "データサイズがクラウドバックアップ上限(10MB)を超えました。JSONファイルでエクスポートしてください。",
+    "backupCreatedChunked": "大容量バックアップを分割保存しました。",
+    "duplicatesCount": "重複リンク",
+    "duplicatesCleaned": "重複ブックマーク{{count}}件をゴミ箱へ移動しました。",
+    "reviewUnassigned": "未分類を整理",
+    "reviewUntagged": "タグなしを表示",
+    "duplicateCleanupTitle": "重複リンク整理",
+    "duplicateCleanupSummary": "重複URL {{groups}}組（整理可能 {{extras}}件）が見つかりました。",
+    "noDuplicatesFound": "重複するブックマークはありません。",
+    "cleanAllDuplicates": "重複を一括整理",
+    "keepBookmark": "保持",
+    "removeExtras": "{{count}}件整理",
+    "topDomains": "よく保存するドメイン TOP 8",
+    "topTags": "よく使うタグ",
+    "faviconHealthTitle": "ファビコン・リンク点検",
+    "faviconHealthDesc": "未設定のファビコンを補完したり、接続できないリンクを確認します。",
+    "missingFaviconsSummary": "ファビコン未設定 {{missing}}件 / 全{{total}}件",
+    "allFaviconsPresent": "すべてのブックマークにファビコンが設定されています。",
+    "refreshMissingFavicons": "ファビコン一括更新",
+    "faviconsRefreshed": "{{count}}件のブックマークのファビコンを更新しました。",
+    "faviconsRefreshProgress": "ファビコン更新中 ({{done}}/{{total}})",
+    "checkLinks": "リンク接続確認",
+    "checkingLinks": "確認中 ({{done}}/{{total}})",
+    "stopCheck": "停止",
+    "linkCheckNote": "ブラウザのCORS制限により404等は直接検知できないため、ネットワークエラー・タイムアウト項目のみ表示します。",
+    "linkCheckOk": "接続失敗やタイムアウトの疑いがある項目はありません。（全{{total}}件確認）",
+    "linkCheckUnreachable": "接続失敗・タイムアウト {{count}}件が見つかりました。",
+    "linkCheckOpen": "開く"
   },
   "header": {
     "themeToggle": "テーマ変更",
     "currentTheme": "現在: {{theme}}モード",
     "adminDashboard": "管理者ダッシュボード",
-    "premiumSubscription": "プレミアム購読"
+    "premiumSubscription": "プレミアム購読",
+    "openMenu": "メニューを開く",
+    "collapseMenu": "メニューを折りたたむ"
   },
   "admin": {
     "title": "管理者",
@@ -493,7 +555,8 @@
     "expiryDate": "有効期限",
     "earlyUserStatus": "アーリーユーザー状態",
     "earlyUserDesc": "ベータ期間中に登録したユーザーです",
-    "regularUser": "通常ユーザー"
+    "regularUser": "通常ユーザー",
+    "description": "全ユーザーの管理と統計を確認できます。"
   },
   "extension": {
     "title": "拡張機能",
@@ -840,5 +903,18 @@
       "login": "ログイン",
       "copyright": "© {{year}} Bookmarkle. All rights reserved."
     }
+  },
+  "notFound": {
+    "title": "ページが見つかりません",
+    "description": "お探しのページは存在しないか、移動した可能性があります。",
+    "goBack": "前のページ",
+    "goHome": "ホームへ移動",
+    "goDashboard": "ダッシュボードへ移動",
+    "helpText": "問題が続く場合はサポートへお問い合わせください。"
+  },
+  "commandPalette": {
+    "title": "クイック検索・実行",
+    "placeholder": "ブックマーク・コレクション検索またはコマンド実行...",
+    "actions": "クイック操作"
   }
 }

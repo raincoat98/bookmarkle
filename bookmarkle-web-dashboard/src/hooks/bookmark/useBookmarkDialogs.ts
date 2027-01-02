@@ -71,7 +71,7 @@ export function useBookmarkDialogs(user: User | null, enabled: boolean) {
       close();
       showUndoToast({
         message: t("bookmarks.bookmarkDeleted"),
-        undoLabel: t("bookmarks.undo", { defaultValue: "실행 취소" }),
+        undoLabel: t("bookmarks.undo"),
         onUndo: async () => {
           try {
             await useBookmarkStore.getState().restoreBookmark(id);
