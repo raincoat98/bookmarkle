@@ -19,13 +19,9 @@ export function usePeriodicTrashCleanup() {
       const err = error as { code?: string; message?: string };
       // 인덱스 빌드 중이면 일시적 — 조용히 지나가고 다음 주기에 재시도
       if (
-        err?.code === "failed-precondition" &&
-        err?.message?.includes("index is currently building")
+        !(err?.code === "failed-precondition" &&
+          err?.message?.includes("index is currently building"))
       ) {
-        console.log(
-          "휴지통 자동 정리: 인덱스 빌드 중입니다. 나중에 다시 시도됩니다."
-        );
-      } else {
         console.error("휴지통 자동 정리 오류:", error);
       }
     };

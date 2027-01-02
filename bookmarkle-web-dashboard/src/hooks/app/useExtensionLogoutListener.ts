@@ -11,7 +11,6 @@ export function useExtensionLogoutListener() {
       if (event.origin !== window.location.origin) return;
 
       if (event.data?.type === "EXTENSION_LOGOUT") {
-        console.log("🔓 Extension으로부터 로그아웃 메시지 수신");
         logout().catch((error) => {
           console.error("Extension 로그아웃 처리 중 오류:", error);
         });

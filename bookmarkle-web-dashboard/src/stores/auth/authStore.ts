@@ -61,7 +61,6 @@ export const useAuthStore = create<AuthState & AuthActions>((set, get) => ({
   // Google 로그인 (firebase.ts에서 처리)
   login: async () => {
     try {
-      console.log("🔄 Google 로그인 시작...");
       await loginWithGoogle();
     } catch (error) {
       console.error("로그인 실패:", error);
@@ -147,13 +146,11 @@ export const useAuthStore = create<AuthState & AuthActions>((set, get) => ({
         event.data.type === "TOKEN_REQUEST" &&
         event.origin === window.location.origin
       ) {
-        console.log("🔐 Extension으로부터 토큰 요청 수신");
         const currentState = get();
 
         if (currentState.user && currentState.idToken) {
           // 최신 토큰 가져오기
           currentState.user.getIdToken(true).then((freshToken) => {
-            console.log("🔐 Extension에 갱신된 토큰 전송");
             window.postMessage(
               {
                 type: "TOKEN_RESPONSE",

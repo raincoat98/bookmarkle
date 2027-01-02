@@ -27,7 +27,6 @@ export function getRefreshToken(): string | null {
 
     const tokenManager = (user as StsTokenUser).stsTokenManager;
     if (tokenManager?.refreshToken) {
-      console.log("✅ Refresh Token 추출 완료 (stsTokenManager)");
       return tokenManager.refreshToken;
     }
 
@@ -39,7 +38,6 @@ export function getRefreshToken(): string | null {
         const parsed = parseStoredAuthUser(authUserData);
         const refreshToken = parsed.stsTokenManager?.refreshToken;
         if (refreshToken) {
-          console.log("✅ Refresh Token 추출 완료 (localStorage)");
           return refreshToken;
         }
       } catch (parseError) {

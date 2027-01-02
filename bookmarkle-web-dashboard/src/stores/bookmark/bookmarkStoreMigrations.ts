@@ -36,7 +36,6 @@ export const createBookmarkMigrations = (
 
     if (updatedCount > 0) {
       await batch.commit();
-      console.log(`${updatedCount}개의 북마크 파비콘이 마이그레이션되었습니다.`);
     }
   },
 
@@ -63,9 +62,6 @@ export const createBookmarkMigrations = (
 
     if (updatedCount > 0) {
       await batch.commit();
-      console.log(
-        `${updatedCount}개의 북마크 isFavorite 필드가 마이그레이션되었습니다.`
-      );
     }
   },
 });

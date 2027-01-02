@@ -66,16 +66,13 @@ export const SettingsPage: React.FC = () => {
   }) => {
     // 중복 복원 방지
     if (isRestoring) {
-      console.log("이미 복원 중입니다.");
       return;
     }
 
     try {
       setIsRestoring(true);
-      console.log("백업 복원 시작:", backupData);
 
       // 기존 데이터 전체 삭제
-      console.log("기존 데이터 삭제 중...");
       for (const bookmark of rawBookmarks) {
         if (bookmark.id) await deleteBookmark(bookmark.id);
       }
@@ -89,8 +86,6 @@ export const SettingsPage: React.FC = () => {
 
       // 1단계: 컬렉션 먼저 복원 (부모 컬렉션부터)
       if (backupData.collections && Array.isArray(backupData.collections)) {
-        console.log("컬렉션 복원 중...");
-
         // 부모 컬렉션을 먼저 복원하기 위해 정렬
         const sortedCollections = [...backupData.collections].sort((a, b) => {
           // parentId가 null이거나 undefined인 컬렉션을 먼저
@@ -118,17 +113,12 @@ export const SettingsPage: React.FC = () => {
           // 원본 ID와 새 ID 매핑 저장
           if (collection.id) {
             collectionIdMap.set(collection.id, newCollectionId);
-            console.log(
-              `컬렉션 ID 매핑: ${collection.id} -> ${newCollectionId} (${collection.name})`
-            );
           }
         }
       }
 
       // 2단계: 북마크 복원 (컬렉션 ID 매핑 적용)
       if (backupData.bookmarks && Array.isArray(backupData.bookmarks)) {
-        console.log("북마크 복원 중...");
-
         for (const bookmark of backupData.bookmarks) {
           // 컬렉션 ID 매핑 적용
           const newCollectionId = bookmark.collection
@@ -150,8 +140,6 @@ export const SettingsPage: React.FC = () => {
           );
         }
       }
-
-      console.log("백업 복원 완료");
     } catch (error) {
       console.error("Restore error:", error);
       throw error;

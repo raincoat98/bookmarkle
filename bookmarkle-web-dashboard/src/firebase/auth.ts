@@ -45,10 +45,8 @@ const removeMatchingStorageKeys = (storage: Storage): number => {
 
 export async function loginWithGoogle() {
   try {
-    console.log("🔄 Attempting signInWithPopup...");
     const result = await signInWithPopup(auth, googleProvider);
 
-    console.log("✅ Login successful:", result.user.email);
     await saveUserToFirestore(result.user);
 
     return result;
@@ -56,7 +54,6 @@ export async function loginWithGoogle() {
     const err = error as PopupLoginError;
 
     if (isPopupBlockedError(err)) {
-      console.log("⚠️ Popup blocked, falling back to redirect...");
       await signInWithRedirect(auth, googleProvider);
       return;
     }

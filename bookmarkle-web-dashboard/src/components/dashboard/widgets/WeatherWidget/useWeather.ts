@@ -82,7 +82,7 @@ export const useWeather = () => {
           resolve(newLocation);
         },
         (error) => {
-          console.log("위치 정보 가져오기 실패:", error);
+          console.warn("위치 정보 가져오기 실패:", error);
           // 서울역 좌표로 기본값 설정
           resolve({ lat: 37.5547, lon: 126.9706 });
         },
@@ -143,7 +143,7 @@ export const useWeather = () => {
 
       setHourlyWeather(hourlyData);
     } catch (error) {
-      console.log("시간별 날씨 정보 가져오기 실패:", error);
+      console.warn("시간별 날씨 정보 가져오기 실패:", error);
       setHourlyWeather([]);
     }
   }, [weatherLanguage]);
@@ -215,7 +215,7 @@ export const useWeather = () => {
 
       setWeeklyWeather(weeklyData.slice(0, 7)); // 최대 7일
     } catch (error) {
-      console.log("주간 날씨 정보 가져오기 실패:", error);
+      console.warn("주간 날씨 정보 가져오기 실패:", error);
       setWeeklyWeather(getDefaultWeeklyWeather(locale));
     }
   }, [locale, weatherLanguage]);
@@ -261,7 +261,7 @@ export const useWeather = () => {
           fetchHourlyWeather(lat, lon),
         ]);
       } catch (error) {
-        console.log("날씨 정보 가져오기 실패:", error);
+        console.warn("날씨 정보 가져오기 실패:", error);
         setError("날씨 정보를 가져올 수 없습니다");
 
         // 기본 날씨 데이터 (API 실패 시)
@@ -311,7 +311,6 @@ export const useWeather = () => {
         try {
           // 먼저 Firestore에 저장
           await setUserWeatherLocation(user.uid, location);
-          console.log("위치 저장 완료:", location);
 
           // 저장 후 즉시 날씨 정보 업데이트 (저장한 위치와 도시 이름 사용)
           await fetchWeatherWithLocation(

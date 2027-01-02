@@ -265,7 +265,6 @@ export const useCollectionStore = create<CollectionState & CollectionActions>(
           where("collection", "==", collectionId)
         );
         const bookmarksSnapshot = await getDocs(bookmarksQuery);
-        console.log("Found bookmarks to delete:", bookmarksSnapshot.size);
 
         // 2. 배치를 사용하여 연결된 북마크들을 모두 삭제
         if (bookmarksSnapshot.size > 0) {

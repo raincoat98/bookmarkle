@@ -70,12 +70,9 @@ export const validateFaviconUrl = async (url: string): Promise<string> => {
 
 // 파비콘 재가져오기 (안정적인 방법)
 export const refreshFavicon = async (url: string): Promise<string> => {
-  console.log("파비콘 재가져오기 시작:", url);
-
   try {
     // URL이 이미 이미지 URL인지 확인
     if (isImageUrl(url)) {
-      console.log("직접 이미지 URL 사용:", url);
       const status = await checkFaviconStatus(url);
       if (status.valid) {
         return url;
@@ -84,7 +81,6 @@ export const refreshFavicon = async (url: string): Promise<string> => {
 
     // Google 파비콘 서비스를 우선적으로 사용 (가장 안정적)
     const googleFavicon = getFaviconUrl(url);
-    console.log("Google 파비콘 서비스 사용:", googleFavicon);
 
     // 파비콘 유효성 검사
     const status = await checkFaviconStatus(googleFavicon);
@@ -104,7 +100,6 @@ export const refreshFavicon = async (url: string): Promise<string> => {
         try {
           const status = await checkFaviconStatus(serviceUrl);
           if (status.valid) {
-            console.log("대체 파비콘 서비스 사용:", serviceUrl);
             return serviceUrl;
           }
         } catch (error) {
