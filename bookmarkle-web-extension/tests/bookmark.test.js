@@ -184,3 +184,27 @@ test("a failed duplicate lookup never falls through to a write", async (t) => {
   assert.equal((await save()).success, false);
   assert.equal(writes.length, 0);
 });
+
+test("saveBookmark preserves safe tab.favIconUrl and falls back to domain favicon", async (t) => {
+  const f = fixture(t);
+  f.source.favIconUrl = "https://cdn.example.test/icon.png";
+  assert.equal((await f.save()).success, true);
+  assert.deepEqual(f.writes[0].favicon, string("https://cdn.example.test/icon.png"));
+
+  f.source.url = "https://other.example.test/page";
+  f.source.favIconUrl = "chrome://favicon/size/16/https://other.example.test";
+  assert.equal((await f.save()).success, true);
+  assert.deepEqual(
+    f.writes[1].favicon,
+    string("https://www.google.com/s2/favicons?domain=other.example.test&sz=32")
+  );
+});
+
+test("resolveBookmarkDuplicate keeps original tab.favIconUrl on save anyway", async (t) => {
+  const f = fixture(t, { bookmarks: [existing(legacyUrl)] });
+  f.source.favIconUrl = "https://cdn.example.test/original.ico";
+  const warning = await f.save();
+  f.source.favIconUrl = "https://cdn.example.test/changed.ico";
+  assert.equal((await f.choose(warning, "save")).success, true);
+  assert.deepEqual(f.writes[0].favicon, string("https://cdn.example.test/original.ico"));
+});

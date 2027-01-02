@@ -2,7 +2,7 @@ import { ensureFreshToken } from "./auth.js";
 import { currentUser, currentIdToken } from "./state.js";
 import { addFirestoreDocument, runFirestoreQuery } from "./firestore.js";
 import { sendBookmarkSavedNotification } from "./notifications.js";
-import { getFaviconUrl } from "./utils.js";
+import { resolveFaviconUrl } from "./utils.js";
 
 const staleTarget = { success: false, errorKey: "duplicate.staleTarget" };
 const confirmationKey = (tabId) => `bookmarkDuplicate:${tabId}`;
@@ -73,7 +73,10 @@ function buildBookmarkData(tab, userId, extraData = {}) {
     title: tab.title,
     url: tab.url,
     description: extraData.description || "",
-    favicon: getFaviconUrl(tab.url),
+    favicon:
+      typeof extraData.favicon === "string" && extraData.favicon.trim()
+        ? extraData.favicon.trim()
+        : resolveFaviconUrl(tab.url, tab.favIconUrl),
     collection:
       typeof extraData.collection === "string" && extraData.collection.length
         ? extraData.collection
@@ -136,7 +139,12 @@ export function saveBookmark({ tabId, url, bookmarkData = {} }) {
     }
 
     if (currentUser?.uid !== userId) return staleTarget;
-    const source = { url: tab.url, title: tab.title, windowId: tab.windowId };
+    const source = {
+      url: tab.url,
+      title: tab.title,
+      windowId: tab.windowId,
+      favIconUrl: typeof tab.favIconUrl === "string" ? tab.favIconUrl : "",
+    };
     const duplicate = await findDuplicate(source.url, userId, idToken);
     if (currentUser?.uid !== userId) return staleTarget;
     if (!duplicate) return persistBookmark(source, userId, bookmarkData);

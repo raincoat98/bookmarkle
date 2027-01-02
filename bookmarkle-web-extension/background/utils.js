@@ -33,7 +33,25 @@ function getDomainFromUrl(url) {
 export function getFaviconUrl(url) {
   const domain = getDomainFromUrl(url);
   if (!domain) return "";
-  return `https://www.google.com/s2/favicons?domain=${domain}&sz=32`;
+  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`;
+}
+
+// 탭의 실제 favIconUrl이 안전하게 재사용 가능한지 확인 후 반환, 아니면 Google 파비콘으로 폴백
+export function resolveFaviconUrl(tabUrl, tabFavIconUrl) {
+  if (typeof tabFavIconUrl === "string" && tabFavIconUrl.trim()) {
+    try {
+      const parsed = new URL(tabFavIconUrl.trim());
+      const isLocalHttp =
+        parsed.protocol === "http:" &&
+        (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
+      if (parsed.protocol === "https:" || isLocalHttp) {
+        return parsed.href;
+      }
+    } catch {
+      // 잘못된 favIconUrl은 무시하고 도메인 기반 폴백 사용
+    }
+  }
+  return getFaviconUrl(tabUrl);
 }
 
 // fetch 응답에서 에러 메시지 파싱
