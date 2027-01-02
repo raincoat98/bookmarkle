@@ -50,7 +50,24 @@ export const getFaviconUrl = (url: string): string => {
   const domain = getDomainFromUrl(url);
   if (!domain) return "";
 
-  return `https://www.google.com/s2/favicons?domain=${domain}&sz=32`;
+  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`;
+};
+
+// 저장된 파비콘이 실패할 때 순서대로 시도할 후보 URL 목록
+export const getFaviconCandidates = (url: string, savedFavicon?: string): string[] => {
+  const candidates: string[] = [];
+  const add = (value?: string) => {
+    const trimmed = value?.trim();
+    if (trimmed && !candidates.includes(trimmed)) candidates.push(trimmed);
+  };
+  add(savedFavicon);
+  const google = getFaviconUrl(url);
+  add(google);
+  const domain = getDomainFromUrl(url);
+  if (domain) {
+    add(`https://icon.horse/icon/${encodeURIComponent(domain)}`);
+  }
+  return candidates;
 };
 
 // 파비콘 URL 검증

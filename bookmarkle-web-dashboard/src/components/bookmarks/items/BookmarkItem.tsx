@@ -4,6 +4,7 @@ import { Ellipsis, Folder, Globe, GripVertical, LoaderCircle, Star } from "lucid
 import { useTranslation } from "react-i18next";
 import type { Bookmark, Collection } from "../../../types";
 import { buildCollectionPath } from "../../../utils/collectionPath";
+import { getFaviconCandidates } from "../../../utils/favicon";
 import { renderCollectionIcon } from "../../../utils/iconRenderer";
 
 export interface BookmarkItemProps {
@@ -25,23 +26,38 @@ export const BookmarkIcon = ({
   faviconLoading,
   large = false,
 }: Pick<BookmarkItemProps, "bookmark" | "faviconLoading"> & { large?: boolean }) => {
-  const [failedUrl, setFailedUrl] = useState<string>();
+  const candidates = useMemo(
+    () => getFaviconCandidates(bookmark.url, bookmark.favicon),
+    [bookmark.url, bookmark.favicon]
+  );
+  const candidatesKey = candidates.join("|");
+  const [failedState, setFailedState] = useState<{ key: string; index: number }>({
+    key: candidatesKey,
+    index: 0,
+  });
+  const candidateIndex = failedState.key === candidatesKey ? failedState.index : 0;
+  const src = candidates[candidateIndex];
   const size = large ? 28 : 20;
 
   return (
     <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-[10px] border border-[var(--rule)] bg-[var(--panel)] text-[var(--muted)] ${large ? "size-11" : "size-9"}`}>
       {faviconLoading ? (
         <LoaderCircle className="motion-safe:animate-spin" size={size} />
-      ) : bookmark.favicon && failedUrl !== bookmark.favicon ? (
+      ) : src ? (
         <img
           alt=""
           loading="lazy"
-          src={bookmark.favicon}
+          src={src}
           width={size}
           height={size}
           draggable={false}
           className="aspect-square rounded object-contain"
-          onError={() => setFailedUrl(bookmark.favicon)}
+          onError={() =>
+            setFailedState((prev) => ({
+              key: candidatesKey,
+              index: (prev.key === candidatesKey ? prev.index : 0) + 1,
+            }))
+          }
         />
       ) : (
         <Globe size={size} strokeWidth={1.6} />

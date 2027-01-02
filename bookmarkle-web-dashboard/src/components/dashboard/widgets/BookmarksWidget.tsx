@@ -3,7 +3,7 @@ import { ArrowUpRight, ChevronDown, Clock3, Ellipsis, Globe, Pencil, Star, Trash
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import type { Bookmark, Collection } from "../../../types";
-import { getDomainFromUrl } from "../../../utils/favicon";
+import { getDomainFromUrl, getFaviconCandidates } from "../../../utils/favicon";
 import { sortBookmarks } from "../../../utils/sortBookmarks";
 
 interface BookmarkActions {
@@ -37,10 +37,20 @@ interface RowProps extends BookmarkActions {
 
 function BookmarkRow({ bookmark, collection, date, onEdit, onDelete, onToggleFavorite }: RowProps) {
   const { t } = useTranslation();
-  const [failedIcon, setFailedIcon] = useState<string>();
   const [open, setOpen] = useState(false);
   const url = /^https?:\/\//i.test(bookmark.url) ? bookmark.url : `https://${bookmark.url}`;
   const domain = getDomainFromUrl(url).replace(/^www\./, "");
+  const candidates = useMemo(
+    () => getFaviconCandidates(url, bookmark.favicon),
+    [url, bookmark.favicon]
+  );
+  const candidatesKey = candidates.join("|");
+  const [failedState, setFailedState] = useState<{ key: string; index: number }>({
+    key: candidatesKey,
+    index: 0,
+  });
+  const candidateIndex = failedState.key === candidatesKey ? failedState.index : 0;
+  const iconSrc = candidates[candidateIndex];
 
   return (
     <li className="flex items-center gap-0.5 rounded-[10px] px-1 hover:bg-[var(--subtle)] focus-within:bg-[var(--subtle)]">
@@ -49,8 +59,20 @@ function BookmarkRow({ bookmark, collection, date, onEdit, onDelete, onToggleFav
         className="flex items-center gap-3 min-w-0 flex-1 py-2.5 pl-1.5 rounded-lg"
       >
         <span className="flex items-center justify-center shrink-0 w-9 h-9 rounded-[10px] bg-[var(--panel)] border border-[var(--rule)]">
-          {bookmark.favicon && failedIcon !== bookmark.favicon ? (
-            <img src={bookmark.favicon} onError={() => setFailedIcon(bookmark.favicon)} alt="" width="20" height="20" className="object-contain max-h-5 rounded" />
+          {iconSrc ? (
+            <img
+              src={iconSrc}
+              onError={() =>
+                setFailedState((prev) => ({
+                  key: candidatesKey,
+                  index: (prev.key === candidatesKey ? prev.index : 0) + 1,
+                }))
+              }
+              alt=""
+              width="20"
+              height="20"
+              className="object-contain max-h-5 rounded"
+            />
           ) : <Globe className="text-[var(--muted)]" size={18} />}
         </span>
         <span className="min-w-0 flex-1">

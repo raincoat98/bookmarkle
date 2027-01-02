@@ -7,6 +7,7 @@ import {
   parseBookmarkImport,
 } from "./bookmarkImport.ts";
 import { buildCollectionPath } from "./collectionPath.ts";
+import { getFaviconCandidates } from "./favicon.ts";
 import { sortBookmarks } from "./sortBookmarks.ts";
 
 const BASE_TIME = new Date("2027-01-01T00:00:00Z").getTime();
@@ -176,4 +177,29 @@ test("mergeBookmarkImport reuses existing folders, remaps child ids, and skips d
   assert.equal(addedBookmarks.length, 1);
   assert.equal(addedBookmarks[0].url, "https://new.example.com");
   assert.equal(addedBookmarks[0].collection, "new-1");
+});
+
+test("getFaviconCandidates deduplicates saved favicon, google s2, and icon.horse fallback", () => {
+  assert.deepEqual(
+    getFaviconCandidates("https://docs.example.com/guide", "https://cdn.example.com/favicon.svg"),
+    [
+      "https://cdn.example.com/favicon.svg",
+      "https://www.google.com/s2/favicons?domain=docs.example.com&sz=32",
+      "https://icon.horse/icon/docs.example.com",
+    ]
+  );
+  assert.deepEqual(
+    getFaviconCandidates(
+      "https://docs.example.com/guide",
+      "https://www.google.com/s2/favicons?domain=docs.example.com&sz=32"
+    ),
+    [
+      "https://www.google.com/s2/favicons?domain=docs.example.com&sz=32",
+      "https://icon.horse/icon/docs.example.com",
+    ]
+  );
+  assert.deepEqual(getFaviconCandidates("https://docs.example.com/guide", ""), [
+    "https://www.google.com/s2/favicons?domain=docs.example.com&sz=32",
+    "https://icon.horse/icon/docs.example.com",
+  ]);
 });
