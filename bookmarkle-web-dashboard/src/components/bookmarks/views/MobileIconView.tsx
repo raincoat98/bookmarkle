@@ -50,7 +50,7 @@ const SortableIcon = ({ bookmark, options }: IconProps) => {
   return (
     <div
       ref={setNodeRef}
-      onClick={selectionMode && onToggleSelect ? () => onToggleSelect(bookmark.id) : undefined}
+      onClick={selectionMode && onToggleSelect ? (e) => onToggleSelect(bookmark.id, e.shiftKey) : undefined}
       className={`surface relative flex flex-col gap-2 px-1.5 py-2.5 min-[360px]:px-2.5 ${
         selectionMode ? "cursor-pointer select-none" : ""
       } ${selected ? "ring-2 ring-[var(--accent)]" : ""} ${isDragging ? "z-10 opacity-80" : ""}`}
@@ -62,8 +62,11 @@ const SortableIcon = ({ bookmark, options }: IconProps) => {
           <input
             type="checkbox"
             checked={selected}
-            onChange={() => onToggleSelect(bookmark.id)}
-            onClick={(e) => e.stopPropagation()}
+            onChange={() => undefined}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleSelect(bookmark.id, e.shiftKey);
+            }}
             aria-label={bookmark.title}
             className="workspace-checkbox"
           />

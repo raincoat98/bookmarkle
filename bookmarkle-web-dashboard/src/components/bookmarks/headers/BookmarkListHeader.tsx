@@ -38,9 +38,7 @@ export const BookmarkListHeader = ({
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const editLabel = t(isEditMode ? "common.done" : "common.edit");
-  const selectLabel = t(selectionMode ? "common.done" : "bookmarks.select", {
-    defaultValue: selectionMode ? "완료" : "선택",
-  });
+  const selectLabel = t(selectionMode ? "common.done" : "bookmarks.select");
   const viewButtons = views.map(({ mode, icon: Icon, label }) => (
     <button
       key={mode} type="button" onClick={() => onViewModeChange(mode)}
@@ -71,6 +69,8 @@ export const BookmarkListHeader = ({
             type="button"
             onClick={onToggleSelectionMode}
             aria-pressed={!!selectionMode}
+            aria-label={selectLabel}
+            title={selectLabel}
             className={`${selectionMode ? "primary-button" : "tool-button"} px-2.5 text-[13px]`}
           >
             <CheckSquare size={15} />

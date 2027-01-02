@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Globe, X } from "lucide-react";
 import toast from "react-hot-toast";
@@ -71,6 +71,7 @@ export const BookmarkList = ({
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const lastSelectedIdRef = useRef<string | null>(null);
   const [prevCollection, setPrevCollection] = useState(selectedCollection);
   if (prevCollection !== selectedCollection) {
     setPrevCollection(selectedCollection);
@@ -105,30 +106,99 @@ export const BookmarkList = ({
     setShowChildren(!showChildren);
   };
 
-  const toggleSelect = useCallback((id: string) => {
+  const toggleSelect = useCallback((id: string, shiftKey = false) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
+      const anchor = lastSelectedIdRef.current;
+      if (shiftKey && anchor) {
+        const ids = visible.map((b) => b.id);
+        const start = ids.indexOf(anchor);
+        const end = ids.indexOf(id);
+        if (start !== -1 && end !== -1) {
+          const [from, to] = start < end ? [start, end] : [end, start];
+          for (let i = from; i <= to; i += 1) next.add(ids[i]);
+          lastSelectedIdRef.current = id;
+          return next;
+        }
+      }
       if (next.has(id)) next.delete(id);
       else next.add(id);
+      lastSelectedIdRef.current = id;
       return next;
     });
-  }, []);
+  }, [visible]);
 
   const clearSelection = useCallback(() => {
     setSelectedIds(new Set());
     setSelectionMode(false);
+    lastSelectedIdRef.current = null;
   }, []);
 
-  const activeSelectedIds = useMemo(() => {
-    const visibleSet = new Set(visible.map((b) => b.id));
-    const filtered = Array.from(selectedIds).filter((id) => visibleSet.has(id));
-    return filtered;
-  }, [selectedIds, visible]);
+  useEffect(() => {
+    if (!selectionMode) {
+      lastSelectedIdRef.current = null;
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
+      if (document.querySelector('dialog[open], [role="dialog"]')) return;
+      const target = event.target as HTMLElement | null;
+      const isTextField =
+        target &&
+        (target.isContentEditable ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          (target.tagName === "INPUT" && (target as HTMLInputElement).type !== "checkbox"));
+      if (isTextField) return;
+
+      if (event.key === "Escape") {
+        event.preventDefault();
+        clearSelection();
+      } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "a" && visible.length > 0) {
+        event.preventDefault();
+        setSelectedIds(new Set(visible.map((b) => b.id)));
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectionMode, visible, clearSelection]);
+
+  const selectedBookmarks = useMemo(
+    () => visible.filter((b) => selectedIds.has(b.id)),
+    [selectedIds, visible]
+  );
+
+  const activeSelectedIds = useMemo(
+    () => selectedBookmarks.map((b) => b.id),
+    [selectedBookmarks]
+  );
+
+  const allSelectedFavorite =
+    selectedBookmarks.length > 0 && selectedBookmarks.every((b) => b.isFavorite);
+
+  const removableTags = useMemo(() => {
+    const tagSet = new Set<string>();
+    for (const bookmark of selectedBookmarks) {
+      for (const tag of bookmark.tags ?? []) tagSet.add(tag);
+    }
+    return Array.from(tagSet).sort((a, b) => a.localeCompare(b, "ko"));
+  }, [selectedBookmarks]);
+
+  const handleCopyUrls = async () => {
+    const urls = selectedBookmarks.map((b) => b.url).join("\n");
+    if (!urls) return;
+    try {
+      await navigator.clipboard.writeText(urls);
+      toast.success(t("bookmarks.urlsCopied", { count: selectedBookmarks.length }));
+    } catch {
+      toast.error(t("bookmarks.copyError"));
+    }
+  };
 
   const handleBulkMove = async (collectionId: string | null) => {
     try {
       await useBookmarkStore.getState().bulkMoveToCollection(activeSelectedIds, collectionId);
-      toast.success(t("bookmarks.bulkMoveSuccess", { count: activeSelectedIds.length, defaultValue: `${activeSelectedIds.length}개 북마크를 이동했습니다.` }));
+      toast.success(t("bookmarks.bulkMoveSuccess", { count: activeSelectedIds.length }));
       clearSelection();
     } catch {
       toast.error(t("bookmarks.reorderError"));
@@ -138,7 +208,7 @@ export const BookmarkList = ({
   const handleBulkTags = async (addTags: string[], removeTags: string[]) => {
     try {
       await useBookmarkStore.getState().bulkUpdateTags(activeSelectedIds, addTags, removeTags);
-      toast.success(t("bookmarks.bulkTagsSuccess", { count: activeSelectedIds.length, defaultValue: `${activeSelectedIds.length}개 북마크의 태그를 수정했습니다.` }));
+      toast.success(t("bookmarks.bulkTagsSuccess", { count: activeSelectedIds.length }));
       clearSelection();
     } catch {
       toast.error(t("bookmarks.bookmarkUpdateError"));
@@ -148,7 +218,12 @@ export const BookmarkList = ({
   const handleBulkFavorite = async (isFavorite: boolean) => {
     try {
       await useBookmarkStore.getState().bulkSetFavorite(activeSelectedIds, isFavorite);
-      toast.success(t("bookmarks.bulkFavoriteSuccess", { count: activeSelectedIds.length, defaultValue: `${activeSelectedIds.length}개 북마크를 즐겨찾기에 추가했습니다.` }));
+      toast.success(
+        t(
+          isFavorite ? "bookmarks.bulkFavoriteSuccess" : "bookmarks.bulkFavoriteRemoveSuccess",
+          { count: activeSelectedIds.length }
+        )
+      );
       clearSelection();
     } catch {
       toast.error(t("bookmarks.favoriteToggleError"));
@@ -161,8 +236,8 @@ export const BookmarkList = ({
       await useBookmarkStore.getState().bulkDeleteBookmarks(ids);
       clearSelection();
       showUndoToast({
-        message: t("bookmarks.bulkDeleted", { count: ids.length, defaultValue: `${ids.length}개 북마크를 휴지통으로 이동했습니다.` }),
-        undoLabel: t("bookmarks.undo", { defaultValue: "실행 취소" }),
+        message: t("bookmarks.bulkDeleted", { count: ids.length }),
+        undoLabel: t("bookmarks.undo"),
         onUndo: async () => {
           try {
             await useBookmarkStore.getState().bulkRestoreBookmarks(ids);
@@ -270,7 +345,7 @@ export const BookmarkList = ({
           )}
           {untaggedOnly && onToggleUntagged && (
             <button type="button" onClick={onToggleUntagged} className="control-target flex items-center gap-1.5 rounded-lg bg-[var(--selected)] px-3 text-[var(--accent)]">
-              <span>{t("bookmarks.untaggedOnly", { defaultValue: "태그 없음" })}</span><X size={14} className="shrink-0" />
+              <span>{t("bookmarks.untaggedOnly")}</span><X size={14} className="shrink-0" />
             </button>
           )}
           {selectedTags.map((tag) => (
@@ -316,8 +391,12 @@ export const BookmarkList = ({
           selectedCount={activeSelectedIds.length}
           totalVisibleCount={visible.length}
           collections={collections}
+          availableTags={tags}
+          removableTags={removableTags}
+          allSelectedFavorite={allSelectedFavorite}
           onSelectAll={() => setSelectedIds(new Set(visible.map((b) => b.id)))}
           onClearSelection={clearSelection}
+          onCopyUrls={handleCopyUrls}
           onBulkMove={handleBulkMove}
           onBulkTags={handleBulkTags}
           onBulkFavorite={handleBulkFavorite}

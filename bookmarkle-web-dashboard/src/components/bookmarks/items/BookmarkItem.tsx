@@ -15,7 +15,7 @@ export interface BookmarkItemProps {
   onActions: (bookmark: Bookmark) => void;
   selectionMode?: boolean;
   selected?: boolean;
-  onToggleSelect?: (id: string) => void;
+  onToggleSelect?: (id: string, shiftKey?: boolean) => void;
 }
 
 type BookmarkProps = Pick<BookmarkItemProps, "bookmark">;

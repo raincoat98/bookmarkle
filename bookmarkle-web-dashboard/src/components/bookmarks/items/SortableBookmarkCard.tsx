@@ -28,7 +28,7 @@ export const SortableBookmarkCard = ({
     <article
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      onClick={selectionMode && onToggleSelect ? () => onToggleSelect(bookmark.id) : undefined}
+      onClick={selectionMode && onToggleSelect ? (e) => onToggleSelect(bookmark.id, e.shiftKey) : undefined}
       className={`surface relative flex min-w-0 flex-col gap-3 px-4 pb-3 pt-4 hover:border-[var(--muted)] ${
         selectionMode ? "cursor-pointer select-none" : ""
       } ${selected ? "ring-2 ring-[var(--accent)]" : ""} ${isDragging ? "z-10 opacity-80" : ""}`}
@@ -38,8 +38,11 @@ export const SortableBookmarkCard = ({
           <input
             type="checkbox"
             checked={!!selected}
-            onChange={() => onToggleSelect(bookmark.id)}
-            onClick={(e) => e.stopPropagation()}
+            onChange={() => undefined}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleSelect(bookmark.id, e.shiftKey);
+            }}
             aria-label={bookmark.title}
             className="workspace-checkbox mt-2"
           />
